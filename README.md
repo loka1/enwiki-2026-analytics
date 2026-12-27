@@ -168,3 +168,5 @@ The Arabic Wikipedia project lives under `arwiki/` and is served at **https://lo
 - With bots included: **4,212,103** namespace 0 edits, **57,066** non-redirect articles created (**84,732** pages incl. redirects), **44,214** active users.
 - Header **Include bots** toggle (default off) switches all pages between both datasets.
 - Full details and rebuild instructions: [`arwiki/README.md`](arwiki/README.md) and [`arwiki/DOCUMENTATION.md`](arwiki/DOCUMENTATION.md).
+
+- See `PAGE_HELP_TRACKER.md` for the page-by-page help coverage checklist across all 1,953 pages.

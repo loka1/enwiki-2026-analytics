@@ -19,7 +19,7 @@ TEMPLATE = """<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227g" />
+  <link rel="stylesheet" href="style.css?v=20261227h" />
 </head>
 <body data-page="{page}" data-month="{month}" data-date="{date}">
   <div class="wrap">
@@ -59,7 +59,7 @@ TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   {extra_scripts}<script src="{script}"></script>
-  <script src="number-help.js?v=20261227g"></script>
+  <script src="number-help.js?v=20261227h"></script>
 </body>
 </html>
 """

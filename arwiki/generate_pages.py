@@ -19,7 +19,7 @@ TEMPLATE = """<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227g" />
+  <link rel="stylesheet" href="style.css?v=20261227h" />
 </head>
 <body data-page="{page}" data-month="{month}" data-date="{date}">
   <div class="wrap">
@@ -59,7 +59,7 @@ TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="{script}"></script>
-  <script src="../number-help.js?v=20261227g"></script>
+  <script src="../number-help.js?v=20261227h"></script>
 </body>
 </html>
 """
@@ -90,7 +90,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227g" />
+  <link rel="stylesheet" href="style.css?v=20261227h" />
 </head>
 <body data-page="case-study" data-lang="ar">
   <div class="wrap">
@@ -133,7 +133,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
   <script src="../five-wiki-case.js?v=20261227d"></script>
   <script src="../five-wiki-case-part2.js?v=20261227d"></script>
   <script src="case-study-ar.js?v=20261227d"></script>
-  <script src="../number-help.js?v=20261227g"></script>
+  <script src="../number-help.js?v=20261227h"></script>
 </body>
 </html>
 """

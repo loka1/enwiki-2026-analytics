@@ -590,6 +590,17 @@
     if (!entry) return '';
     return IS_AR ? (entry.howAr || entry.howEn || '') : (entry.howEn || '');
   }
+  function cautionFor(entry) {
+    if (!entry) return '';
+    switch (entry.policy) {
+      case 'size': return T('Do not compare raw totals directly between wikis: larger wikis naturally have larger totals. Use per-editor or per-100k rates.', 'لا تقارن الأعداد الخام مباشرة بين الويكيبيديات: الويكيبيديا الأكبر طبيعي أن أعدادها أكبر. استخدم المعدلات لكل محرر أو لكل 100 ألف.');
+      case 'relative': return T('The ±10% band is a comparison aid around Arabic Wikipedia, not a quality grade. Some numbers change when the bot switch is changed.', 'نطاق ±10% أداة مقارنة حول ويكيبيديا العربية وليس درجة جودة. بعض الأرقام تتغير عند تبديل زر البوتات.');
+      case 'reconc': return T('Small differences are normal aggregation effects; investigate differences above the tolerance.', 'الفروق الصغيرة آثار تجميع طبيعية؛ راجع الفروق الأعلى من الهامش.');
+      case 'individual': return T('This is one user or one article; do not generalise it to the whole community.', 'هذه قيمة مستخدم أو مقالة واحدة؛ لا تعممها على المجتمع كله.');
+      case 'meta': return T('This labels a period, rank or category; it is not a performance measure.', 'هذا يصف فترة أو ترتيبًا أو فئة؛ وليس مقياس أداء.');
+      default: return T('This is descriptive context. Read it together with its column heading and the page guide above.', 'هذا سياق وصفي. اقرأه مع عنوان العمود ودليل الصفحة أعلاه.');
+    }
+  }
 
   /* ---------- DOM helpers ---------- */
   function cleanLabel(el) {
@@ -688,6 +699,7 @@
     if (info.how) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('How to read it', 'كيف تقرأه'))}</div><div class="np-v">${escapeHtml(info.how)}</div></div>`);
     rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Acceptable margin', 'الهامش المقبول'))}</div><div class="np-v">${escapeHtml(info.margin || '')}</div></div>`);
     if (info.formula) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T("How it's counted", 'كيف يُحسب'))}</div><div class="np-v">${escapeHtml(info.formula)}</div></div>`);
+    if (info.caution) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Keep in mind', 'انتبه'))}</div><div class="np-v">${escapeHtml(info.caution)}</div></div>`);
     rows.push(`<div class="np-status"><span class="num-status-chip chip-${escapeHtml(info.statusCls || 'neutral')}">${escapeHtml(info.statusText || '')}</span></div>`);
     e.innerHTML = `<div class="np-title">${escapeHtml(info.title || '')}</div>${rows.join('')}`;
   }
@@ -806,7 +818,7 @@
     // one clear help icon per stat: remove the old label-level ? and use our rich popover
     stat.querySelectorAll('.label .help').forEach((x) => x.remove());
     const btn = registerHelp({
-      title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
+      title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry), caution: cautionFor(entry),
       formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
     });
     btn.classList.add('num-help-stat');
@@ -870,7 +882,7 @@
         cell.appendChild(main);
         cell.classList.add('has-num-help', 'cell-' + status.cls);
         const btn = registerHelp({
-          title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
+          title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry), caution: cautionFor(entry),
           formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
         }, 'num-help-cell');
         cell.appendChild(btn);
@@ -911,11 +923,168 @@
     const titleRow = card.querySelector('.chart-title');
     if (titleRow) {
       const btn = registerHelp({
-        title: title || shortName(entry), value: '', meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
+        title: title || shortName(entry), value: '', meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry), caution: cautionFor(entry),
         formula: formulaFor(entry), statusText: T('Applies to every value in this chart', 'ينطبق على كل قيمة في هذا الرسم'), statusCls: 'neutral'
       }, 'num-help-chart');
       titleRow.appendChild(btn);
     }
+  }
+
+  /* ---------- page-by-page help guide ---------- */
+  const WIKI_NAMES = {
+    en: { en: 'English Wikipedia', ar: 'ويكيبيديا الإنجليزية' },
+    ar: { en: 'Arabic Wikipedia', ar: 'ويكيبيديا العربية' },
+    it: { en: 'Italian Wikipedia', ar: 'ويكيبيديا الإيطالية' },
+    uk: { en: 'Ukrainian Wikipedia', ar: 'ويكيبيديا الأوكرانية' },
+    zh: { en: 'Chinese Wikipedia', ar: 'ويكيبيديا الصينية' }
+  };
+  const MONTH_NAMES_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MONTH_NAMES_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+  function currentMonthText() {
+    const ym = PAGE_MONTH || '';
+    const m = Number(String(ym).split('-')[1]);
+    if (!m || m < 1 || m > 12) return '';
+    return IS_AR ? MONTH_NAMES_AR[m - 1] : MONTH_NAMES_EN[m - 1];
+  }
+  function pageType() {
+    if (IS_CASE || PAGE === 'case-study') return 'case-study';
+    if (IS_HUB || PAGE === 'wikis') return 'wikis';
+    if (IS_BLOCKS || PAGE === 'blocks') return 'blocks';
+    if (PAGE === 'month') return 'month';
+    if (PAGE === 'day') return 'day';
+    if (PAGE === 'groups') return 'groups';
+    if (PAGE === 'top-year' || PAGE === 'top-month') return 'top';
+    if (PAGE === 'all') return 'all';
+    if (PAGE === 'index' || !PAGE) return 'index';
+    return 'other';
+  }
+
+  function pageGuideContent(type) {
+    const wn = (WIKI_NAMES[currentWiki] || WIKI_NAMES.en);
+    const wikiName = IS_AR ? wn.ar : wn.en;
+    const mode = includeBots ? T('Bots are currently included', 'البوتات مضمنة حاليًا') : T('Bots are currently excluded (default)', 'البوتات مستبعدة حاليًا (الافتراضي)');
+    const guide = {
+      index: {
+        title: T('How to read this overview page', 'كيف تقرأ صفحة النظرة العامة هذه'),
+        intro: T(`This page summarises ${wikiName} for the 2026 year-to-date snapshot in one place. All counts use namespace 0 (article pages) only and UTC time. ${mode}.`, `تلخص هذه الصفحة ${wikiName} للقطة 2026 حتى تاريخه في مكان واحد. جميع الأعداد تتعلق بنطاق المقالات (النطاق 0) فقط وبتوقيت UTC. ${mode}.`),
+        bullets: [
+          T('Top cards show total volume for the year: edits, new articles, bytes added/net, active users and averages. Click the ? icon beside any number to see what it means, how to read it and its reference margin.', 'تعرض البطاقات العلوية الحجم الإجمالي للسنة: التعديلات، والمقالات الجديدة، والبايتات المضافة/الصافية، والمستخدمين النشطون، والمتوسطات. اضغط على أيقونة ? بجانب أي رقم لمعرفة معناه وكيف تقرأه وهامشه المرجعي.'),
+          T('Raw totals grow with wiki size. For fair comparisons use the per-editor averages or open the Case Study, where Arabic Wikipedia is marked as the 1.00× baseline.', 'الأعداد الخام تكبر مع حجم الويكي. للمقارنة العادلة استخدم المتوسطات لكل محرر أو افتح دراسة الحالة حيث ويكيبيديا العربية مرجع 1.00×.'),
+          T('Monthly summary links open each month; user-group tables put every account in one exclusive highest-role tier; top-user tables show names only in leaderboards.', 'روابط الملخص الشهري تفتح كل شهر؛ وجداول مجموعات المستخدمين تضع كل حساب في فئة واحدة حسب أعلى دور؛ وجداول أفضل المستخدمين تعرض الأسماء فقط في قوائم المتصدرين.'),
+          T('Use the switch at the top to include or exclude bot accounts everywhere; every card, table and explanation updates automatically.', 'استخدم المفتاح بالأعلى لتضمين أو استبعاد حسابات البوت في كل الصفحات؛ تتحدث كل البطاقات والجداول والشروحات تلقائيًا.')
+        ]
+      },
+      month: {
+        title: T('How to read this monthly page', 'كيف تقرأ صفحة الشهر هذه'),
+        intro: T(`This page covers ${currentMonthText() || 'one month'} of 2026 for ${wikiName}. All numbers are namespace 0 (articles) only, UTC, and ${mode.toLowerCase()}.`, `تغطي هذه الصفحة ${currentMonthText() || 'شهرًا واحدًا'} من 2026 في ${wikiName}. جميع الأرقام لنطاق المقالات (النطاق 0) فقط، بتوقيت UTC، و${mode}.`),
+        bullets: [
+          T('Monthly totals are for this month only; compare them with the yearly overview or with the previous/next month using the month navigation.', 'الإجماليات الشهرية تخص هذا الشهر فقط؛ قارنها بالنظرة السنوية أو بالشهر السابق/التالي عبر شريط الأشهر.'),
+          T('Each day has its own page; day pages show what happened on that UTC date and do not sum to the month for distinct users or pages because the same editor/article can appear on several days.', 'لكل يوم صفحته؛ تعرض صفحات الأيام ما حدث في ذلك التاريخ بتوقيت UTC ولا تُجمع لتساوي الشهر في المستخدمين أو الصفحات المتميزة لأن المحرر أو المقالة قد يظهران في عدة أيام.'),
+          T('“Avg” values divide totals by active users, edits or pages as stated in the heading; click ? beside any number for the exact meaning and margin.', 'قيم «المتوسط» تقسم الإجماليات على المستخدمين النشطين أو التعديلات أو الصفحات كما هو مذكور في العنوان؛ اضغط ? بجانب أي رقم للمعنى والهامش بدقة.'),
+          T('Bots are excluded by default; toggle them at the top to see how automated edits and bytes change the picture.', 'البوتات مستبعدة افتراضيًا؛ بدّلها من الأعلى لترى كيف تغيّر التعديلات والبايتات الآلية الصورة.')
+        ]
+      },
+      day: {
+        title: T('How to read this daily page', 'كيف تقرأ صفحة اليوم هذه'),
+        intro: T(`This page shows one UTC day (${(document.body && document.body.dataset && document.body.dataset.date) || ''}) for ${wikiName}. ${mode}.`, `تعرض هذه الصفحة يومًا واحدًا بتوقيت UTC (${(document.body && document.body.dataset && document.body.dataset.date) || ''}) في ${wikiName}. ${mode}.`),
+        bullets: [
+          T('A single day can be quiet or unusually busy; read it together with month-to-date context and the monthly page before drawing conclusions.', 'قد يكون اليوم هادئًا أو مزدحمًا بشكل غير معتاد؛ اقرأه مع سياق الشهر حتى التاريخ وصفحة الشهر قبل الاستنتاج.'),
+          T('Daily edits, new articles and bytes are additive over days, but distinct active users and distinct articles edited are not additive because the same actor/page can appear on many days.', 'تعديلات اليوم والمقالات الجديدة والبايتات قابلة للجمع عبر الأيام، أما المستخدمون النشطون المتميزون والمقالات المتميزة المعدلة فغير قابلة للجمع لأن الفاعل أو الصفحة قد تظهر في أيام كثيرة.'),
+          T('Use the ? icons for definitions; use the month navigation to jump between dates and months.', 'استخدم أيقونات ? للتعريفات؛ واستخدم شريط الأشهر للتنقل بين التواريخ والأشهر.')
+        ]
+      },
+      all: {
+        title: T('How to read the full-year page', 'كيف تقرأ صفحة السنة الكاملة'),
+        intro: T(`This is the detailed 2026 year-to-date analysis for ${wikiName}: totals, monthly trends, creation dynamics, user groups, activity rhythm, distributions and namespaces. ${mode}.`, `هذا التحليل التفصيلي لعام 2026 حتى تاريخه في ${wikiName}: الإجماليات، والاتجاهات الشهرية، وديناميكية الإنشاء، ومجموعات المستخدمين، وإيقاع النشاط، والتوزيعات، والنطاقات. ${mode}.`),
+        bullets: [
+          T('Read totals first, then rates: raw edits and bytes scale with wiki size, while edits per active editor, new articles per 1,000 edits and shares are easier to compare across wikis.', 'اقرأ الإجماليات أولًا ثم المعدلات: التعديلات والبايتات الخام تتأثر بحجم الويكي، بينما التعديلات لكل محرر نشط والمقالات الجديدة لكل 1000 تعديل والحصص أسهل في المقارنة بين الويكيبيديات.'),
+          T('Creation gaps are minutes between consecutive new articles by the same creator: a smaller gap means faster creation, not better articles.', 'فجوات الإنشاء هي الدقائق بين المقالات الجديدة المتتالية للمنشئ نفسه: الفجوة الأصغر تعني إنشاءً أسرع لا مقالات أفضل.'),
+          T('Distributions and histograms show inequality and typical values; averages can be pulled up by a few very active editors, so check medians and P90 as well.', 'التوزيعات والمدرجات تُظهر التفاوت والقيم المعتادة؛ قد ترفع المتوسطاتَ قلةٌ من المحررين النشطين جدًا، لذا راجع الوسيط والشريحة 90 أيضًا.'),
+          T('Each number has a ? icon with a plain-language explanation, formula, margin and status. Bot switch changes all tables and charts.', 'لكل رقم أيقونة ? فيها شرح مبسط وصيغة وهامش وحالة. مفتاح البوتات يغيّر كل الجداول والمخططات.')
+        ]
+      },
+      groups: {
+        title: T('How to read the user-groups page', 'كيف تقرأ صفحة مجموعات المستخدمين'),
+        intro: T(`This page analyses ${wikiName} contributors by exclusive primary group (highest role) for 2026. ${mode}.`, `تحلل هذه الصفحة مساهمي ${wikiName} حسب المجموعة الأساسية الحصرية (أعلى دور) لعام 2026. ${mode}.`),
+        bullets: [
+          T('Each account is assigned to exactly one tier — anonymous/temp, new registered, autoconfirmed, editor/extended-confirmed, advanced rights, sysop, high privilege or bot — so group totals add up without double-counting.', 'يُخصص لكل حساب فئة واحدة فقط — مجهول/مؤقت، مسجل جديد، مؤكد تلقائيًا، محرر/مؤكد موسّع، صلاحيات متقدمة، إداري، صلاحيات عليا أو بوت — لذا تُجمع إجماليات المجموعات دون عد مزدوج.'),
+          T('Group averages are per user in that group; a small group of very active accounts can have a high average without representing the whole community.', 'متوسطات المجموعات لكل مستخدم في تلك المجموعة؛ المجموعة الصغيرة من الحسابات النشطة جدًا قد تملك متوسطًا مرتفعًا دون تمثيل المجتمع كله.'),
+          T('The group chart uses edit shares, while tables show counts, averages and distributions. Use the ? icon on each number for definitions and reference margins.', 'مخطط المجموعات يستخدم حصص التعديلات، بينما الجداول تعرض الأعداد والمتوسطات والتوزيعات. استخدم أيقونة ? لكل رقم للتعريفات والهوامش المرجعية.'),
+          T('Group rights differ between wikis (for example editor vs extended-confirmed); the case study harmonises them for fair five-wiki comparison.', 'صلاحيات المجموعات تختلف بين الويكيبيديات (مثل editor وextended-confirmed)؛ وتنسّق دراسة الحالة بينها لمقارنة عادلة بين الويكيبيديات الخمس.')
+        ]
+      },
+      top: {
+        title: T('How to read the top-users page', 'كيف تقرأ صفحة أفضل المستخدمين'),
+        intro: T(`Leaderboards for ${wikiName}: top users are ranked by edits, new articles, bytes added and active days, for the year or selected month. ${mode}.`, `قوائم المتصدرين في ${wikiName}: يُرتّب المستخدمون حسب التعديلات والمقالات الجديدة والبايتات المضافة وأيام النشاط، للسنة أو للشهر المحدد. ${mode}.`),
+        bullets: [
+          T('Usernames appear here because these are leaderboards; group pages show only aggregates.', 'تظهر أسماء المستخدمين هنا لأنها قوائم متصدرين؛ أما صفحات المجموعات فتعرض مجاميع فقط.'),
+          T('Rankings are descriptive counts, not a measure of editor value or article quality; a very active account can lead by making many small edits.', 'الترتيب أعداد وصفية وليس مقياس قيمة المحرر أو جودة المقالة؛ حساب نشط جدًا قد يتصدر عبر تعديلات صغيرة كثيرة.'),
+          T('Toggle bots to see whether automated accounts are included in the list; the ? icon next to each value explains the metric and margin.', 'بدّل البوتات لترى هل الحسابات الآلية مضمّنة في القائمة؛ أيقونة ? بجانب كل قيمة تشرح المقياس والهامش.')
+        ]
+      },
+      blocks: {
+        title: T('How to read the block-log page', 'كيف تقرأ صفحة سجل المنع'),
+        intro: T(`2026 block-log analytics for ${wikiName}. ${mode}.`, `تحليلات سجل المنع لعام 2026 في ${wikiName}. ${mode}.`),
+        bullets: [
+          T('A “block action” here means a new block plus a re-block; unblocks, hidden entries and other log events are reported separately so totals do not mix.', '«إجراء المنع» هنا يعني منعًا جديدًا وإعادة منع؛ وتُعرض حالات رفع المنع والمدخلات المخفية والأحداث الأخرى منفصلة حتى لا تختلط الإجماليات.'),
+          T('Block actions per 100,000 active users removes wiki size. Raw block counts are not directly comparable between wikis of different size.', 'إجراءات المنع لكل 100 ألف مستخدم نشط تزيل أثر حجم الويكي. الأعداد الخام للمنع غير قابلة للمقارنة المباشرة بين ويكيبيديات مختلفة الحجم.'),
+          T('Reason categories are assigned from cleaned free-text summaries with shared keyword rules; they describe documented reasons, not a complete audit of admin reasoning.', 'تُصنّف الأسباب من ملخصات حرة منقّحة بقواعد كلمات مشتركة؛ وهي تصف أسبابًا موثقة وليست تدقيقًا كاملًا لأسباب الإداريين.'),
+          T('AI-related blocks are keyword-detected (AI, LLM, ChatGPT, agents, AI-generated content, etc.) and should be read as documented indicators, not true prevalence.', 'المنع المرتبط بالذكاء الاصطناعي يُكتشف بالكلمات المفتاحية (AI، LLM، ChatGPT، وكلاء، محتوى مولّد...) ويجب قراءته كمؤشرات موثقة لا انتشار فعلي.'),
+          T('Durations and target types come from parsed log parameters; use the ? icons for each number’s meaning, margin and colour status.', 'المدد وأنواع الأهداف مستخرجة من معاملات السجل؛ استخدم أيقونات ? لمعرفة معنى كل رقم وهامشه وحالته اللونية.')
+        ]
+      },
+      wikis: {
+        title: T('How to read the five-wiki hub', 'كيف تقرأ مركز الويكيبيديات الخمس'),
+        intro: T('A side-by-side overview of English, Arabic, Italian, Ukrainian and Chinese Wikipedia for 2026, with Arabic Wikipedia as the explicit 1.00× reference.', 'نظرة جنبًا إلى جنب على ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية لعام 2026، مع ويكيبيديا العربية كمرجع 1.00× صريح.'),
+        bullets: [
+          T('Raw totals reflect wiki size; scale-free measures (per active user, per 100k active users, percentages) are the fair comparison.', 'الأعداد الخام تعكس حجم الويكي؛ المقاييس المستقلة عن الحجم (لكل مستخدم نشط، لكل 100 ألف نشط، النسب) هي المقارنة العادلة.'),
+          T('Each ratio compares a wiki with Arabic Wikipedia; 1.00× means equal to Arabic, above 1.00× is higher and below is lower. The ±10% band is a reading aid, not a grade.', 'كل نسبة تقارن ويكيبيديا بويكيبيديا العربية؛ 1.00× تعني مساوية للعربية، وما فوقها أعلى وما تحتها أدنى. نطاق ±10% أداة قراءة لا درجة.'),
+          T('Open any wiki’s own site for monthly, daily, group and block-log pages; use the Case Study for full tables and side-by-side lists.', 'افتح موقع أي ويكي لصفحات الأشهر والأيام والمجموعات وسجل المنع؛ واستخدم دراسة الحالة للجداول الكاملة والقوائم جنبًا إلى جنب.'),
+          T('All values honor the shared bot switch; click any ? icon for details.', 'جميع القيم تحترم مفتاح البوتات المشترك؛ اضغط أي أيقونة ? للتفاصيل.')
+        ]
+      },
+      'case-study': {
+        title: T('How to read this case study', 'كيف تقرأ دراسة الحالة هذه'),
+        intro: T('This study compares five Wikipedias in 2026. Part 1 compares all five wikis against Arabic Wikipedia as the 1.00× baseline; Part 2 provides detailed five-wiki tables and side-by-side leaderboards.', 'تقارن هذه الدراسة خمس ويكيبيديات في 2026. يقارن الجزء 1 الويكيبيديات الخمس مقابل ويكيبيديا العربية كمرجع 1.00×؛ ويقدم الجزء 2 جداول تفصيلية وقوائم متصدرين جنبًا إلى جنب للويكيبيديات الخمس.'),
+        bullets: [
+          T('Start with Part 1: each table has a column for all five wikis and every non-Arabic value shows its ratio to Arabic (1.00×). The ±10% band is a reference margin, not a quality score.', 'ابدأ بالجزء 1: كل جدول فيه عمود للويكيبيديات الخمس وكل قيمة غير عربية تعرض نسبتها إلى العربية (1.00×). نطاق ±10% هامش مرجعي لا درجة جودة.'),
+          T('Use the ? icon beside any number for its meaning, how to read it, acceptable margin, formula, caution and status (inside/outside margin, high/elevated).', 'استخدم أيقونة ? بجوار أي رقم لمعرفة معناه وكيف تقرأه والهامش المقبول والصيغة والتنبيه والحالة (داخل/خارج الهامش، مرتفع/مرتفع جدًا).'),
+          T('Raw counts are not compared as pass/fail margins because they follow wiki size; read them with per-editor and per-100k rates. Reconciliation differences use ±0.5%; block-log/AI blocks depend on administrator wording.', 'الأعداد الخام لا تقارن كهامش نجاح/رسوب لأنها تتبع حجم الويكي؛ اقرأها مع المعدلات لكل محرر ولكل 100 ألف. فروق المطابقة تستخدم ±0.5%؛ وسجل المنع والذكاء يعتمد على صياغة الإداريين.'),
+          T('The header bot switch recomputes all numbers and statuses; use the topbar language switch for the Arabic RTL version.', 'مفتاح البوتات بالأعلى يعيد حساب كل الأرقام والحالات؛ واستخدم مبدّل اللغة بالأعلى للنسخة العربية RTL.')
+        ]
+      },
+      other: {
+        title: T('How to read this page', 'كيف تقرأ هذه الصفحة'),
+        intro: T(`Helpful context for reading the numbers on this ${wikiName} page. ${mode}.`, `سياق مفيد لقراءة الأرقام في هذه الصفحة الخاصة بـ${wikiName}. ${mode}.`),
+        bullets: [
+          T('Click or hover the ? icon beside any number for its meaning, how to read it, acceptable margin and status.', 'اضغط أو مرّر على أيقونة ? بجوار أي رقم لمعرفة معناه وكيف تقرأه والهامش المقبول والحالة.'),
+          T('Raw totals follow wiki size; compare rates per active user or per 100,000 active users for fair comparisons.', 'الأعداد الخام تتبع حجم الويكي؛ قارن المعدلات لكل مستخدم نشط أو لكل 100 ألف مستخدم نشط لمقارنة عادلة.'),
+          T('Use the header switch to include or exclude bots; all numbers update everywhere.', 'استخدم مفتاح الترويسة لتضمين أو استبعاد البوتات؛ تتحدث كل الأرقام في كل مكان.')
+        ]
+      }
+    };
+    return guide[type] || guide.other;
+  }
+
+  function injectPageGuide() {
+    const main = document.getElementById('main') || document.getElementById('app');
+    if (!main || document.getElementById('page-guide-box')) return;
+    const type = pageType();
+    const g = pageGuideContent(type);
+    const el = document.createElement('section');
+    el.id = 'page-guide-box';
+    el.className = 'section page-guide';
+    el.innerHTML = `<div class="pg-head"><div><div class="pg-eyebrow">${escapeHtml(T('Page guide', 'دليل الصفحة'))}</div><h2 class="pg-title">${escapeHtml(g.title)}</h2></div><button type="button" class="pg-toggle" aria-expanded="true">${escapeHtml(T('Hide guide', 'إخفاء الدليل'))}</button></div>
+      <p class="pg-intro">${escapeHtml(g.intro)}</p>
+      <ul class="pg-list">${g.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`;
+    main.insertBefore(el, main.firstChild);
+    const btn = el.querySelector('.pg-toggle');
+    if (btn) btn.addEventListener('click', () => {
+      const hidden = el.classList.toggle('pg-collapsed');
+      btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+      btn.textContent = hidden ? T('Show guide', 'إظهار الدليل') : T('Hide guide', 'إخفاء الدليل');
+    });
   }
 
   let annotating = false;
@@ -925,6 +1094,7 @@
     if (!main) return;
     annotating = true;
     try {
+      injectPageGuide();
       main.querySelectorAll('.stat').forEach(annotateStat);
       main.querySelectorAll('.table-wrap table').forEach(annotateTable);
       main.querySelectorAll('.chart-card').forEach(annotateChartCard);

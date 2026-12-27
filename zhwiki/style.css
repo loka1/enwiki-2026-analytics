@@ -459,3 +459,19 @@ html[dir="rtl"] #num-popover .np-k { letter-spacing: 0; text-transform: none; }
 @media (max-width: 560px) {
   #num-popover .np-row { grid-template-columns: 1fr; gap: 1px; padding: 5px 0; }
 }
+
+/* Page-level plain-language guide */
+#page-guide-box.page-guide { margin: 18px 0 8px; padding: 15px 18px; border: 1px solid rgba(96, 165, 250, .28); border-radius: 14px; background: linear-gradient(135deg, rgba(96, 165, 250, .09), rgba(45, 212, 191, .05) 55%, rgba(8, 13, 26, .35)); }
+.page-guide .pg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.page-guide .pg-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #93c5fd; margin-bottom: 2px; }
+.page-guide .pg-title { margin: 0; font-size: 16px; letter-spacing: -.01em; color: #f1f5f9; }
+.page-guide .pg-toggle { flex: 0 0 auto; border: 1px solid rgba(148, 163, 184, .35); background: rgba(15, 23, 42, .5); color: #cbd5e1; border-radius: 999px; font-size: 10.5px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
+.page-guide .pg-toggle:hover { border-color: var(--gold); color: var(--gold); }
+.page-guide .pg-intro { margin: 0 0 7px; color: #dbe7f8; font-size: 12.2px; line-height: 1.55; }
+.page-guide .pg-list { margin: 0; padding-inline-start: 18px; color: var(--muted); font-size: 11.8px; line-height: 1.6; }
+.page-guide .pg-list li { margin: 0 0 4px; }
+.page-guide.pg-collapsed .pg-intro, .page-guide.pg-collapsed .pg-list { display: none; }
+html[dir="rtl"] .page-guide .pg-eyebrow { letter-spacing: 0; text-transform: none; }
+@media (max-width: 640px) {
+  .page-guide .pg-head { flex-direction: column; }
+}

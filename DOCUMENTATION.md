@@ -156,3 +156,6 @@ python3 -m http.server 8080
 ```
 
 Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: **392 root HTML pages** (English site: 389 standard pages + `case-study.html` + `blocks.html` + `wikis.html` 5-wiki hub), **391 Arabic pages** under `arwiki/` (including `arwiki/case-study.html` and `arwiki/blocks.html`), and **390 pages each** for `itwiki/`, `ukwiki/` and `zhwiki/` (390 = 389 standard + `blocks.html`; cross-wiki case study is shared at root/arwiki). Total: 1,953 HTML pages, plus ten editing datasets, five `blocks.json` files, `app.js`, `case-study.js`, `blocks.js`, `wikis.js`, `arwiki/case-study-ar.js` and `style.css` copies.
+
+- **Help coverage tracker:** `PAGE_HELP_TRACKER.md` lists every page type, exact counts (1,953 total), all 36 case-study sections and the 6 block-log sections covered by the page guide and `?` help popovers.
+- **Page guides:** every page injects a collapsible “How to read this page” guide (English, or Arabic for RTL case study) with 3–5 plain-language bullets explaining the page, UTC scope, bot state and key cautions.
