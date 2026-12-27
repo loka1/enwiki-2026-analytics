@@ -15,6 +15,15 @@ Single repository and single GitHub Pages site hosting **five Wikipedia analytic
 Top navigation has a **🌐 Wikis** dropdown linking all five sites, an **All Wikis** link to the 5-wiki overview hub (`wikis.html`), and the **Case Study** page. Every page has a header **Include bots** switch (off by default) that flips between `data-nobot.json` and `data.json`; the preference is shared across all five sites via `localStorage` (`wiki2026_include_bots`).
 
 
+### Number explanations, margins and status colours (all pages)
+
+Every HTML page loads `page-annotations.js` (after the page renderer) plus shared CSS styles. It automatically adds, under each statistic card, table number and chart value/caption, a plain-language explanation of what the number means, the acceptable margin policy and its current status:
+
+- **Default reference margin:** ±10% around Arabic Wikipedia as the 1.00× baseline (`0.90×–1.10×`). When a value is outside the band the page shows how many times outside (for example `Outside margin ×1.8`).
+- **Data-consistency margin:** reconciliation differences should stay within ±0.5% of the annual total (or within ±5 raw events).
+- **Colours and default text:** high / elevated values receive red / amber classes on their numbers and cells; values with no fixed good/bad threshold display explicit default text (“descriptive value — no fixed good/bad threshold”), including on Arabic Wikipedia pages. Thresholds are configured in `page-annotations.js`.
+- **Coverage:** all 1,953 generated HTML files in the five projects (main site, month/day/top/group pages, block pages, five-wiki hub, English and Arabic case studies) include the annotation script and styles. It re-runs automatically after client rendering and when the bot switch changes the dataset.
+
 ## Five-wiki overview hub
 
 `wikis.html` (rendered by `wikis.js`) compares all five projects in one place: raw headline table, scale-free per-active-user/per-100k metrics, average article size, block-log and AI-related-block rates, monthly edit seasonality, and links to every project site. It honors the shared bot toggle and loads all ten editing datasets (`data.json` / `data-nobot.json` for each wiki) plus all five `blocks.json` files.

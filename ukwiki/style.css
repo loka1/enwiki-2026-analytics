@@ -412,3 +412,26 @@ html[dir="rtl"] .cs-toc-part-title { letter-spacing: 0; }
 th a { color: #dbe7f8; text-decoration: none; }
 th a:hover { color: var(--gold); text-decoration: underline; }
 html[dir="rtl"] th { text-align: right; }
+
+/* Number explanations, margins and status colours (all pages) */
+.num-explain { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(148, 163, 184, .18); font-size: 10.6px; line-height: 1.45; color: var(--muted); text-align: start; }
+.num-explain b { color: #cbd5e1; font-weight: 700; }
+.num-explain code { font-size: 9.8px; color: #bae6fd; background: rgba(15, 23, 42, .55); padding: 1px 4px; border-radius: 4px; }
+.num-explain .num-status-line { margin-top: 3px; }
+.num-status-chip, .num-status-mini { display: inline-block; border-radius: 999px; padding: 1px 6px; font-size: 9.7px; font-weight: 700; border: 1px solid rgba(148, 163, 184, .25); line-height: 1.45; white-space: normal; }
+.num-explain-sm { margin-top: 4px; padding-top: 3px; font-size: 9.6px; line-height: 1.35; }
+.num-explain-sm .num-short { display: block; color: #cbd5e1; margin-bottom: 2px; }
+.num-explain-sm .num-status-mini { display: inline-block; max-width: 100%; white-space: normal; }
+.chip-good { color: #86efac; background: rgba(34, 197, 94, .10); border-color: rgba(34, 197, 94, .35); }
+.chip-warn { color: #fcd34d; background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .40); }
+.chip-high { color: #fca5a5; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .45); }
+.chip-neutral { color: #cbd5e1; background: rgba(148, 163, 184, .10); border-color: rgba(148, 163, 184, .25); }
+td.has-num-explain .num-main { display: inline; }
+.stat .value.num-high, td.cell-high .num-main, .hbar-val.num-high, .bar-val.num-high { color: #f87171 !important; }
+.stat .value.num-warn, td.cell-warn .num-main, .hbar-val.num-warn, .bar-val.num-warn { color: #fbbf24 !important; }
+.stat .value.num-good, td.cell-good .num-main, .hbar-val.num-good, .bar-val.num-good { color: #86efac !important; }
+.chart-explain { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, .18); font-size: 10.8px; line-height: 1.5; color: var(--muted); }
+.chart-explain b { color: #cbd5e1; }
+.bar-col .num-status-mini { display: block; margin: 3px auto 0; font-size: 8.6px; padding: 0 4px; }
+.hbar-row .num-status-mini { grid-column: 1 / -1; font-size: 9px; padding: 0 4px; display: inline-block; margin-top: 1px; justify-self: start; }
+html[dir="rtl"] .num-explain, html[dir="rtl"] .chart-explain { text-align: right; }

@@ -60,6 +60,7 @@ TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="{script}"></script>
+  <script src="../page-annotations.js?v=20261227c"></script>
 </body>
 </html>
 """

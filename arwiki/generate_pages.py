@@ -59,6 +59,7 @@ TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="{script}"></script>
+  <script src="../page-annotations.js?v=20261227c"></script>
 </body>
 </html>
 """
@@ -132,6 +133,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
   <script src="../five-wiki-case.js?v=20261227d"></script>
   <script src="../five-wiki-case-part2.js?v=20261227d"></script>
   <script src="case-study-ar.js?v=20261227d"></script>
+  <script src="../page-annotations.js?v=20261227c"></script>
 </body>
 </html>
 """
