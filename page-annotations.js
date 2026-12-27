@@ -172,142 +172,196 @@
     reconc: T('Data-consistency tolerance: difference should stay within ±0.5% of the annual total (or ±5 in raw counts).', 'هامش اتساق البيانات: يجب أن يبقى الفرق في حدود ±0.5% من الإجمالي السنوي (أو ±5 في الأعداد الخام).'),
     descriptive: T('Descriptive measure: no fixed good/bad threshold; compare with the ±10% Arabic reference band.', 'مقياس وصفي: لا يوجد حد ثابت جيد/سيئ؛ قارن بنطاق المرجع العربي ±10%.'),
     individual: T('Individual leaderboard value: no acceptable margin applies.', 'قيمة فردية في قائمة متصدرين: لا ينطبق عليها هامش قبول.'),
-    meta: T('Meta-information (count/date/rank): no acceptable margin applies.', 'معلومة وصفية (عدد/تاريخ/ترتيب): لا ينطبق عليها هامش قبول.')
+    meta: T('Meta-information (count/date/rank): no acceptable margin applies.', 'معلومة وصفية (عدد/تاريخ/ترتيب): لا ينطبق عليها هامش قبول.'),
+    size: T('No pass/fail margin for raw totals — they grow with wiki size. The ratio to Arabic is shown for reference only; use per-editor or per-100k rates for a fair comparison.', 'لا يوجد هامش قبول للأعداد الخام — فهي تكبر مع حجم الويكي. النسبة إلى العربية للاستدلال فقط؛ استخدم المعدلات لكل محرر أو لكل 100 ألف لمقارنة عادلة.')
   };
 
   /* each rule: id, test regex, en/ar name, meaning, short, formula, policy, severity, extract key */
   const RULES = [
-    { id: 'reconc', test: /difference|فرق|reconcil|اتساق|monthly sum|sum of monthly/i, en: 'Reconciliation difference', ar: 'فرق المطابقة',
+    { id: 'reconc', test: /difference|فرق|reconcil|اتساق|monthly sum|sum of monthly/i, en: 'Data check / difference', ar: 'فحص البيانات / الفرق',
       meaningEn: 'How much a monthly or group sum differs from the annual total.', meaningAr: 'مدى اختلاف مجموع الشهور أو المجموعات عن الإجمالي السنوي.',
+      howEn: 'Near zero is expected. Small differences come from aggregation timing; large differences need checking.', howAr: 'القرب من الصفر متوقع. الفروق الصغيرة سببها توقيت التجميع؛ والفروق الكبيرة تحتاج مراجعة.',
       shortEn: 'consistency check', shortAr: 'فحص اتساق', formulaEn: 'sum − annual total', formulaAr: 'المجموع − الإجمالي السنوي', policy: 'reconc', sev: 'reconc' },
     { id: 'aiRate', test: /ai[- ]?related.*(per 100|per 100,?000|100k)|ai.*100k|ذكاء.*100 ألف/i, en: 'AI-related blocks per 100k active users', ar: 'منع الذكاء لكل 100 ألف نشط',
       meaningEn: 'Documented AI-related block actions per 100,000 active article editors.', meaningAr: 'إجراءات المنع الموثقة المرتبطة بالذكاء الاصطناعي لكل 100 ألف محرر نشط.',
-      shortEn: 'AI blocks / 100k', shortAr: 'منع ذكاء/100 ألف', formulaEn: 'AI-related blocks ÷ active users × 100,000', formulaAr: 'منع الذكاء ÷ المستخدمون النشطون × 100,000', policy: 'relative', sev: 'aiRate' },
-    { id: 'aiBase', test: /ai[- ]?related\s+(block actions?|blocks?)|المنع المرتبط بالذكاء|ai-related blocks$/i, en: 'AI-related block actions', ar: 'إجراءات المنع المرتبط بالذكاء',
-      meaningEn: 'Block actions whose free-text summary mentions AI, LLMs, AI agents or AI-generated content.', meaningAr: 'إجراءات منع يذكر ملخصها الحر الذكاء الاصطناعي أو النماذج أو الوكلاء أو المحتوى المولّد.',
-      shortEn: 'AI-related blocks', shortAr: 'منع مرتبط بالذكاء', formulaEn: 'count of matched block + reblock events', formulaAr: 'عدد أحداث block + reblock المطابقة', policy: 'relative', sev: 'count' },
+      howEn: 'Higher means more documented AI-related blocks per active editor. Depends on administrator wording, not true AI misuse.', howAr: 'الأعلى يعني منعًا موثقًا أكثر مرتبطًا بالذكاء لكل محرر نشط. يعتمد على صياغة الإداريين لا الانتشار الفعلي.',
+      shortEn: 'AI blocks per 100k editors', shortAr: 'منع ذكاء/100 ألف', formulaEn: 'AI-related blocks ÷ active users × 100,000', formulaAr: 'منع الذكاء ÷ المستخدمون النشطون × 100,000', policy: 'relative', sev: 'aiRate' },
     { id: 'blockRate', test: /block actions?.*(per 100|per 100,?000|100k)|block.*100k|إجراءات منع.*100 ألف/i, en: 'Block actions per 100,000 active users', ar: 'إجراءات المنع لكل 100 ألف نشط',
       meaningEn: 'Blocking actions normalised per 100,000 active article editors.', meaningAr: 'إجراءات المنع مطبعة لكل 100 ألف محرر نشط.',
-      shortEn: 'block actions / 100k', shortAr: 'منع/100 ألف', formulaEn: 'block + reblock actions ÷ active users × 100,000', formulaAr: 'block + reblock ÷ المستخدمون النشطون × 100,000', policy: 'relative', sev: 'blockRate' },
-    { id: 'blockActions', test: /block actions|إجراءات المنع|reblocks?|new blocks?|unblocks?|partial blocks share|largest reason category/i, en: 'Block-log activity', ar: 'نشاط سجل المنع',
-      meaningEn: 'Count or share of MediaWiki block-log events in 2026.', meaningAr: 'عدد أو حصة أحداث سجل المنع في ميدياويكي خلال 2026.',
-      shortEn: 'block-log event', shortAr: 'حدث منع', formulaEn: 'raw log events (block, reblock, unblock)', formulaAr: 'أحداث السجل الخام (block، reblock، unblock)', policy: 'relative', sev: 'shareOrCount' },
-    { id: 'uniqueTargets', test: /unique (blocked )?targets|أهداف.*متميز|unique.*block/i, en: 'Unique blocked targets', ar: 'أهداف منع متميزة',
-      meaningEn: 'Distinct accounts/IPs/ranges that received a block.', meaningAr: 'حسابات أو عناوين IP أو نطاقات متميزة تعرضت للمنع.',
-      shortEn: 'unique targets', shortAr: 'أهداف متميزة', formulaEn: 'COUNT(DISTINCT target)', formulaAr: 'عدّ الأهداف المتميزة', policy: 'relative', sev: 'count' },
+      howEn: 'Higher means more blocking activity per active editor. Check the reason mix before judging.', howAr: 'الأعلى يعني نشاط منع أكثر لكل محرر نشط. راجع أسباب المنع قبل الحكم.',
+      shortEn: 'blocks per 100k editors', shortAr: 'منع/100 ألف', formulaEn: 'block + reblock actions ÷ active users × 100,000', formulaAr: 'block + reblock ÷ المستخدمون النشطون × 100,000', policy: 'relative', sev: 'blockRate' },
+    { id: 'blockShare', test: /largest reason category|partial blocks share|share of block actions|حصة.*المنع|أكبر فئة/i, en: 'Share of block actions', ar: 'حصة من إجراءات المنع',
+      meaningEn: 'Percentage share of block actions in the stated category.', meaningAr: 'النسبة المئوية لحصة إجراءات المنع في الفئة المذكورة.',
+      howEn: 'A high share (50%+) means one category dominates; not necessarily bad or good by itself.', howAr: 'الحصة المرتفعة (50%+) تعني هيمنة فئة واحدة؛ وليست جيدة أو سيئة بذاتها.',
+      shortEn: 'share of blocks', shortAr: 'حصة من المنع', formulaEn: 'category count ÷ all block actions', formulaAr: 'عدد الفئة ÷ جميع إجراءات المنع', policy: 'relative', sev: 'share' },
     { id: 'topEditShare', test: /top[- ]?10.*(share|edit)|top 10.*share|حصة أفضل 10/i, en: 'Top-10 editors’ share of edits', ar: 'حصة أفضل 10 محررين من التعديلات',
       meaningEn: 'How concentrated editing is: the share of all edits made by the 10 highest-edit users.', meaningAr: 'مدى تركّز التحرير: حصة جميع التعديلات التي قام بها أعلى 10 مستخدمين.',
+      howEn: 'Higher means a smaller group does more of the work; below 30% is relatively shared.', howAr: 'الأعلى يعني أن مجموعة أصغر تقوم بمعظم العمل؛ وأقل من 30% يعتبر أكثر توزيعًا.',
       shortEn: 'top-10 concentration', shortAr: 'تركّز أفضل 10', formulaEn: 'top 10 users’ edits ÷ all edits', formulaAr: 'تعديلات أفضل 10 ÷ جميع التعديلات', policy: 'relative', sev: 'share' },
     { id: 'top20Art', test: /top[- ]?20.*article|أفضل 20 مقالة/i, en: 'Top-20 articles’ share of monthly edits', ar: 'حصة أفضل 20 مقالة من تعديلات الشهر',
       meaningEn: 'Average share of monthly edits going to the 20 most-edited articles.', meaningAr: 'متوسط حصة التعديلات الشهرية التي تذهب إلى أكثر 20 مقالة تعديلًا.',
+      howEn: 'Higher means monthly effort concentrates on fewer pages.', howAr: 'الأعلى يعني تركّز الجهد الشهري على صفحات أقل.',
       shortEn: 'top-20 article concentration', shortAr: 'تركّز أفضل 20 مقالة', formulaEn: 'top-20 monthly article edits ÷ monthly edits', formulaAr: 'تعديلات أفضل 20 مقالة ÷ تعديلات الشهر', policy: 'relative', sev: 'share' },
     { id: 'anonShare', test: /anonymous.*share|anonymous \/ temp|مجهول|anonymous\/temp|share of edits.*anonymous/i, en: 'Anonymous/temporary share of edits', ar: 'حصة المجهولين/المؤقتين من التعديلات',
       meaningEn: 'Share of edits made by anonymous IP or temporary accounts.', meaningAr: 'حصة التعديلات التي قامت بها عناوين IP أو حسابات مؤقتة.',
+      howEn: 'Higher means more editing comes from accounts without a stable login.', howAr: 'الأعلى يعني أن نسبة أكبر من التعديلات تأتي من حسابات دون تسجيل دخول ثابت.',
       shortEn: 'anonymous edit share', shortAr: 'حصة المجهولين', formulaEn: 'anonymous/temp group edits ÷ all edits', formulaAr: 'تعديلات المجهولين/المؤقتين ÷ جميع التعديلات', policy: 'relative', sev: 'anonShare' },
     { id: 'botShare', test: /bot share|bots.*share|bot.*edits|حصة البوتات|bot share of edits/i, en: 'Bot share of edits', ar: 'حصة البوتات من التعديلات',
       meaningEn: 'Share of edits made by accounts classified as bots.', meaningAr: 'حصة التعديلات التي قامت بها حسابات مصنفة كبوتات.',
+      howEn: 'Higher means automated accounts do more edits. Switch bots on/off in the header to compare.', howAr: 'الأعلى يعني قيام حسابات آلية بتعديلات أكثر. بدّل البوتات من الترويسة للمقارنة.',
       shortEn: 'bot edit share', shortAr: 'حصة البوتات', formulaEn: 'bot-group edits ÷ all edits', formulaAr: 'تعديلات البوتات ÷ جميع التعديلات', policy: 'relative', sev: 'botShare' },
     { id: 'redirectShare', test: /redirect share|redirect.*share|حصة التحويلات/i, en: 'Redirect share of new pages', ar: 'حصة التحويلات من الصفحات الجديدة',
       meaningEn: 'Share of newly created article-namespace pages that are redirects.', meaningAr: 'حصة الصفحات المنشأة حديثًا في نطاق المقالات التي تكون تحويلات.',
+      howEn: 'Higher means more new pages are redirects rather than full articles.', howAr: 'الأعلى يعني أن الصفحات الجديدة تحويلات أكثر منها مقالات كاملة.',
       shortEn: 'redirect share', shortAr: 'حصة التحويلات', formulaEn: 'redirect creations ÷ all new pages', formulaAr: 'إنشاءات التحويلات ÷ جميع الصفحات الجديدة', policy: 'relative', sev: 'share' },
     { id: 'minorShare', test: /minor edit share|minor.*share|حصة التعديلات الطفيفة/i, en: 'Minor edit share', ar: 'حصة التعديلات الطفيفة',
       meaningEn: 'Share of edits marked as minor by their editors.', meaningAr: 'حصة التعديلات التي وُسمت كطفيفة من محرريها.',
+      howEn: 'Descriptive only: a high share does not mean higher or lower quality.', howAr: 'وصفي فقط: الحصة المرتفعة لا تعني جودة أعلى أو أقل.',
       shortEn: 'minor edit share', shortAr: 'حصة التعديلات الطفيفة', formulaEn: 'minor edits ÷ all edits', formulaAr: 'التعديلات الطفيفة ÷ جميع التعديلات', policy: 'relative', sev: 'share' },
     { id: 'gap', test: /creation gap|gap \(|gap \(min\)|median gap|avg gap|p90 gap|فجوة|gap$/i, en: 'Creation gap', ar: 'فجوة الإنشاء',
-      meaningEn: 'Minutes between two consecutive new non-redirect articles by the same creator.', meaningAr: 'الدقائق بين مقالتين جديدتين غير تحويلتين متتاليتين للمنشئ نفسه.',
-      shortEn: 'minutes between creations', shortAr: 'دقائق بين الإنشاءات', formulaEn: 'median/avg minutes between creations', formulaAr: 'وسيط/متوسط الدقائق بين الإنشاءات', policy: 'relative', sev: 'gap' },
-    { id: 'namespace0', test: /namespace 0 edits?|article edits|total edits|^edits$|^edits\b|تعديلات النطاق|تعديلات نطاق|^التعديلات$/i, en: 'Namespace 0 edits', ar: 'تعديلات نطاق المقالات',
-      meaningEn: 'Number of revisions made to article pages (namespace 0).', meaningAr: 'عدد المراجعات التي تمت على صفحات المقالات (النطاق 0).',
-      shortEn: 'article edits', shortAr: 'تعديلات المقالات', formulaEn: 'count of namespace 0 revisions', formulaAr: 'عدد مراجعات النطاق 0', policy: 'relative', sev: 'count' },
-    { id: 'articlesEdited', test: /articles edited|pages edited|avg articles edited|المقالات المعدلة/i, en: 'Articles edited', ar: 'المقالات المعدلة',
-      meaningEn: 'Distinct article pages that received at least one edit.', meaningAr: 'صفحات المقالات المتميزة التي تلقت تعديلًا واحدًا على الأقل.',
-      shortEn: 'distinct articles edited', shortAr: 'مقالات متميزة معدلة', formulaEn: 'COUNT(DISTINCT namespace 0 pages)', formulaAr: 'عدّ صفحات النطاق 0 المتميزة', policy: 'relative', sev: 'count' },
-    { id: 'articlesCreated', test: /articles created|new articles|non[- ]?redirect|avg new[- ]?article size|avg creation size|المقالات الجديدة/i, en: 'New articles created', ar: 'المقالات الجديدة المنشأة',
-      meaningEn: 'Non-redirect article pages created for the first time.', meaningAr: 'صفحات مقالات جديدة غير تحويلية أُنشئت لأول مرة.',
-      shortEn: 'new non-redirect articles', shortAr: 'مقالات جديدة غير تحويلية', formulaEn: 'revision with parent id 0 and not a redirect', formulaAr: 'مراجعة بمعرّف أب 0 وليست تحويلة', policy: 'relative', sev: 'count' },
-    { id: 'newPages', test: /new pages|pages created|creations\b/i, en: 'New pages incl. redirects', ar: 'صفحات جديدة مع التحويلات',
-      meaningEn: 'All new article-namespace pages, including redirects.', meaningAr: 'جميع الصفحات الجديدة في نطاق المقالات بما فيها التحويلات.',
-      shortEn: 'new pages incl. redirects', shortAr: 'صفحات جديدة', formulaEn: 'all namespace 0 creations', formulaAr: 'جميع إنشاءات النطاق 0', policy: 'relative', sev: 'count' },
-    { id: 'activeUsers', test: /active users|active accounts|المستخدمون النشطون/i, en: 'Active users', ar: 'المستخدمون النشطون',
-      meaningEn: 'Distinct accounts, IPs or temporary accounts with at least one article edit.', meaningAr: 'حسابات أو عناوين IP أو حسابات مؤقتة متميزة قامت بتعديل مقالة واحد على الأقل.',
-      shortEn: 'active editors', shortAr: 'محررون نشطون', formulaEn: 'COUNT(DISTINCT actor) with ≥1 namespace 0 edit', formulaAr: 'عدّ الفاعلين المتميزين بتعديل واحد على الأقل', policy: 'relative', sev: 'count' },
-    { id: 'creators', test: /creators|creator/i, en: 'Creators of new articles', ar: 'منشئو المقالات الجديدة',
-      meaningEn: 'Users who created at least one new non-redirect article.', meaningAr: 'المستخدمون الذين أنشأوا مقالة جديدة غير تحويلية واحدة على الأقل.',
-      shortEn: 'new-article creators', shortAr: 'منشئو مقالات', formulaEn: 'COUNT(DISTINCT creator of new articles)', formulaAr: 'عدّ منشئي المقالات المتميزين', policy: 'relative', sev: 'count' },
-    { id: 'bytesAdded', test: /bytes added|total bytes added|bytes added per|بايتات مضافة/i, en: 'Bytes added', ar: 'البايتات المضافة',
-      meaningEn: 'Sum of positive byte changes from article edits.', meaningAr: 'مجموع تغيّرات البايتات الموجبة الناتجة عن تعديلات المقالات.',
-      shortEn: 'positive bytes added', shortAr: 'بايتات مضافة', formulaEn: 'Σ positive (new_len − old_len)', formulaAr: 'مجموع الفروق الموجبة', policy: 'relative', sev: 'count' },
-    { id: 'netBytes', test: /net bytes|net byte|صافي البايتات/i, en: 'Net bytes', ar: 'صافي البايتات',
-      meaningEn: 'Sum of all signed byte changes: bytes added minus bytes removed.', meaningAr: 'مجموع جميع تغيّرات البايتات: المضاف ناقص المحذوف.',
-      shortEn: 'net byte change', shortAr: 'صافي تغيّر البايتات', formulaEn: 'Σ (new_len − old_len)', formulaAr: 'مجموع الفروق بالإشارة', policy: 'relative', sev: 'count' },
-    { id: 'avgSize', test: /avg article size|average article size|mean article length|avg size|avg_revision_size|متوسط طول المقالة/i, en: 'Mean article length', ar: 'متوسط طول المقالة',
-      meaningEn: 'Average length of an article page after each edit, in bytes.', meaningAr: 'متوسط طول صفحة المقالة بعد كل تعديل بالبايت.',
-      shortEn: 'mean article length', shortAr: 'متوسط طول المقالة', formulaEn: 'Σ revision lengths ÷ edits', formulaAr: 'مجموع أطوال المراجعات ÷ التعديلات', policy: 'relative', sev: 'size' },
-    { id: 'avgNewSize', test: /avg new[- ]?article|avg creation size|avg new article|متوسط حجم المقالة الجديدة/i, en: 'Average new-article size', ar: 'متوسط حجم المقالة الجديدة',
-      meaningEn: 'Average byte length of newly created non-redirect articles.', meaningAr: 'متوسط طول المقالات الجديدة غير التحويلية بالبايت.',
-      shortEn: 'new-article size', shortAr: 'حجم المقالة الجديدة', formulaEn: 'Σ creation lengths ÷ new articles', formulaAr: 'مجموع أطوال المقالات الجديدة ÷ عددها', policy: 'relative', sev: 'size' },
-    { id: 'bytesPerEdit', test: /bytes added per edit|avg bytes added per edit|bytes\/edit|bytes added per article|بايتات مضافة لكل تعديل/i, en: 'Bytes added per edit', ar: 'البايتات المضافة لكل تعديل',
-      meaningEn: 'Average positive bytes added per article edit.', meaningAr: 'متوسط البايتات الموجبة المضافة لكل تعديل مقالة.',
-      shortEn: 'bytes added per edit', shortAr: 'بايتات مضافة/تعديل', formulaEn: 'bytes added ÷ edits', formulaAr: 'البايتات المضافة ÷ التعديلات', policy: 'relative', sev: 'size' },
-    { id: 'editsPerUser', test: /avg edits|edits per active user|edits \/ active|edits per user|edits\/user|تعديلات لكل مستخدم/i, en: 'Edits per active user', ar: 'التعديلات لكل مستخدم نشط',
+      meaningEn: 'Time (minutes) between two consecutive new non-redirect articles by the same creator.', meaningAr: 'الوقت (بالدقائق) بين مقالتين جديدتين غير تحويلتين متتاليتين للمنشئ نفسه.',
+      howEn: 'Lower means articles are created faster in a row; faster is not automatically better.', howAr: 'الأقل يعني إنشاءً أسرع للمقالات المتتالية؛ والأسرع ليس أفضل تلقائيًا.',
+      shortEn: 'minutes between creations', shortAr: 'دقائق بين الإنشاءات', formulaEn: 'minutes between consecutive creations by same user', formulaAr: 'الدقائق بين الإنشاءات المتتالية للمستخدم نفسه', policy: 'relative', sev: 'gap' },
+    { id: 'editsPerUser', test: /avg edits|edits per active user|edits \/ active|edits per user|edits\/user|تعديلات لكل مستخدم|متوسط التعديلات/i, en: 'Edits per active user', ar: 'التعديلات لكل مستخدم نشط',
       meaningEn: 'Average number of article edits per active editor.', meaningAr: 'متوسط عدد تعديلات المقالات لكل محرر نشط.',
-      shortEn: 'edits per active user', shortAr: 'تعديلات/مستخدم نشط', formulaEn: 'edits ÷ active users', formulaAr: 'التعديلات ÷ المستخدمون النشطون', policy: 'relative', sev: 'rate' },
-    { id: 'creationsPerUser', test: /articles created per active|avg articles created|articles created \/ editor|new articles per active|creations per user|مقالات جديدة لكل/i, en: 'New articles per active user', ar: 'المقالات الجديدة لكل مستخدم نشط',
-      meaningEn: 'Average number of new non-redirect articles per active editor.', meaningAr: 'متوسط عدد المقالات الجديدة غير التحويلية لكل محرر نشط.',
-      shortEn: 'new articles per active user', shortAr: 'مقالات جديدة/نشط', formulaEn: 'new articles ÷ active users', formulaAr: 'المقالات الجديدة ÷ المستخدمون النشطون', policy: 'relative', sev: 'rate' },
+      howEn: 'Higher means each active editor makes more edits on average. Size of the wiki is removed.', howAr: 'الأعلى يعني أن كل محرر نشط يقوم بتعديلات أكثر في المتوسط. أثر حجم الويكي مُزال.',
+      shortEn: 'edits per active editor', shortAr: 'تعديلات/محرر نشط', formulaEn: 'total edits ÷ active editors', formulaAr: 'التعديلات ÷ المحررون النشطون', policy: 'relative', sev: 'rate' },
+    { id: 'creationsPerUser', test: /articles created per active|avg articles created|articles created \/ editor|new articles per active|creations per user|مقالات جديدة لكل|مقالات جديدة created/i, en: 'New articles per active user', ar: 'المقالات الجديدة لكل مستخدم نشط',
+      meaningEn: 'Average number of brand-new non-redirect articles per active editor.', meaningAr: 'متوسط عدد المقالات الجديدة غير التحويلية لكل محرر نشط.',
+      howEn: 'Higher means each active editor starts more new articles. Compare per 100k active users too.', howAr: 'الأعلى يعني أن كل محرر نشط يبدأ مقالات جديدة أكثر. قارن أيضًا لكل 100 ألف نشط.',
+      shortEn: 'new articles per active editor', shortAr: 'مقالات جديدة/نشط', formulaEn: 'new non-redirect articles ÷ active editors', formulaAr: 'المقالات الجديدة غير التحويلية ÷ المحررون النشطون', policy: 'relative', sev: 'rate' },
     { id: 'bytesPerUser', test: /bytes added per (active )?user|bytes added \/ user|avg bytes added \/ (editor|user)|بايتات مضافة لكل مستخدم/i, en: 'Bytes added per active user', ar: 'البايتات المضافة لكل مستخدم نشط',
-      meaningEn: 'Average positive bytes added per active editor.', meaningAr: 'متوسط البايتات الموجبة المضافة لكل محرر نشط.',
-      shortEn: 'bytes added per active user', shortAr: 'بايتات/مستخدم نشط', formulaEn: 'bytes added ÷ active users', formulaAr: 'البايتات المضافة ÷ المستخدمون النشطون', policy: 'relative', sev: 'rate' },
+      meaningEn: 'Average amount of new text added per active editor.', meaningAr: 'متوسط كمية النص الجديد المضاف لكل محرر نشط.',
+      howEn: 'Higher means each active editor adds more new text on average.', howAr: 'الأعلى يعني أن كل محرر نشط يضيف نصًا جديدًا أكثر في المتوسط.',
+      shortEn: 'bytes added per active editor', shortAr: 'بايتات/محرر نشط', formulaEn: 'bytes added ÷ active editors', formulaAr: 'البايتات المضافة ÷ المحررون النشطون', policy: 'relative', sev: 'rate' },
+    { id: 'bytesPerEdit', test: /bytes added per edit|avg bytes added per edit|bytes\/edit|bytes added per article|بايتات مضافة لكل تعديل/i, en: 'Bytes added per edit', ar: 'البايتات المضافة لكل تعديل',
+      meaningEn: 'Average amount of new text added by each article edit.', meaningAr: 'متوسط كمية النص الجديد المضاف في كل تعديل مقالة.',
+      howEn: 'Higher means individual edits add more new text.', howAr: 'الأعلى يعني أن كل تعديل يضيف نصًا جديدًا أكثر.',
+      shortEn: 'bytes added per edit', shortAr: 'بايتات/تعديل', formulaEn: 'bytes added ÷ article edits', formulaAr: 'البايتات المضافة ÷ تعديلات المقالات', policy: 'relative', sev: 'size' },
+    { id: 'avgNewSize', test: /avg new[- ]?article|avg creation size|avg new article|متوسط حجم المقالة الجديدة/i, en: 'Average new-article size', ar: 'متوسط حجم المقالة الجديدة',
+      meaningEn: 'Average size in bytes of newly created non-redirect articles.', meaningAr: 'متوسط حجم المقالات الجديدة غير التحويلية بالبايت.',
+      howEn: 'Higher means new articles start larger; not a quality score.', howAr: 'الأعلى يعني أن المقالات الجديدة تبدأ أكبر؛ وليس درجة جودة.',
+      shortEn: 'new-article size', shortAr: 'حجم المقالة الجديدة', formulaEn: 'total size of new articles ÷ number of new articles', formulaAr: 'إجمالي حجم المقالات الجديدة ÷ عددها', policy: 'relative', sev: 'size' },
+    { id: 'avgSize', test: /avg article size|average article size|mean article length|avg size|avg_revision_size|متوسط طول المقالة/i, en: 'Mean article length', ar: 'متوسط طول المقالة',
+      meaningEn: 'Average length of an article page after each edit, in bytes.', meaningAr: 'متوسط طول صفحة المقالة بعد كل تعديل، بالبايت.',
+      howEn: 'Higher means articles are longer on average after edits; not a quality score.', howAr: 'الأعلى يعني أن المقالات أطول في المتوسط بعد التعديلات؛ وليس درجة جودة.',
+      shortEn: 'mean article length', shortAr: 'متوسط طول المقالة', formulaEn: 'total article length after edits ÷ edits', formulaAr: 'إجمالي طول المقالات بعد التعديلات ÷ التعديلات', policy: 'relative', sev: 'size' },
     { id: 'activeDays', test: /active days|avg active days|أيام النشاط/i, en: 'Active days', ar: 'أيام النشاط',
       meaningEn: 'Number of distinct UTC days on which the user or group edited articles.', meaningAr: 'عدد أيام UTC المتميزة التي عدّل فيها المستخدم أو المجموعة مقالات.',
-      shortEn: 'active days', shortAr: 'أيام نشاط', formulaEn: 'COUNT(DISTINCT UTC date)', formulaAr: 'عدد تواريخ UTC المتميزة', policy: 'relative', sev: 'count' },
+      howEn: 'More days means activity was spread across more of the year.', howAr: 'الأيام الأكثر تعني توزّع النشاط على أيام أكثر من السنة.',
+      shortEn: 'active days', shortAr: 'أيام نشاط', formulaEn: 'count of distinct UTC dates with edits', formulaAr: 'عدد تواريخ UTC المتميزة بالتعديلات', policy: 'relative', sev: 'count' },
     { id: 'activeHours', test: /active hours|avg active hours|ساعات النشاط/i, en: 'Active hours', ar: 'ساعات النشاط',
-      meaningEn: 'Distinct UTC date-hour buckets in which article edits happened.', meaningAr: 'خانات ساعة اليوم UTC المتميزة التي حدثت فيها تعديلات مقالات.',
-      shortEn: 'active hours', shortAr: 'ساعات نشاط', formulaEn: 'COUNT(DISTINCT date+hour)', formulaAr: 'عدد خانات التاريخ+الساعة المتميزة', policy: 'relative', sev: 'count' },
+      meaningEn: 'Distinct UTC date-hour slots in which article edits happened.', meaningAr: 'خانات ساعة اليوم UTC المتميزة التي حدثت فيها تعديلات مقالات.',
+      howEn: 'More hours means editing was spread across more times of day.', howAr: 'الساعات الأكثر تعني توزّع التحرير على أوقات أكثر من اليوم.',
+      shortEn: 'active hours', shortAr: 'ساعات نشاط', formulaEn: 'count of distinct UTC date-hours with edits', formulaAr: 'عدد خانات التاريخ+الساعة المتميزة', policy: 'relative', sev: 'count' },
     { id: 'editsPerDay', test: /edits per active day|edits\/active day|edits\/day|تعديلات\/يوم/i, en: 'Edits per active day', ar: 'تعديلات لكل يوم نشاط',
-      meaningEn: 'Average article edits per active UTC day.', meaningAr: 'متوسط تعديلات المقالات لكل يوم نشاط بتوقيت UTC.',
+      meaningEn: 'Average number of article edits per active UTC day.', meaningAr: 'متوسط عدد تعديلات المقالات لكل يوم نشاط بتوقيت UTC.',
+      howEn: 'Higher means more edits are packed into each active day.', howAr: 'الأعلى يعني تركّز تعديلات أكثر في كل يوم نشاط.',
       shortEn: 'edits per active day', shortAr: 'تعديلات/يوم نشط', formulaEn: 'edits ÷ active days', formulaAr: 'التعديلات ÷ أيام النشاط', policy: 'relative', sev: 'rate' },
     { id: 'editsPerHour', test: /edits per active hour|edits\/active hour|edits\/hour|تعديلات\/ساعة/i, en: 'Edits per active hour', ar: 'تعديلات لكل ساعة نشاط',
-      meaningEn: 'Average article edits per active UTC hour.', meaningAr: 'متوسط تعديلات المقالات لكل ساعة نشاط بتوقيت UTC.',
+      meaningEn: 'Average number of article edits per active UTC hour.', meaningAr: 'متوسط عدد تعديلات المقالات لكل ساعة نشاط بتوقيت UTC.',
+      howEn: 'Higher means more edits happen within each active hour.', howAr: 'الأعلى يعني حدوث تعديلات أكثر داخل كل ساعة نشاط.',
       shortEn: 'edits per active hour', shortAr: 'تعديلات/ساعة نشطة', formulaEn: 'edits ÷ active hours', formulaAr: 'التعديلات ÷ ساعات النشاط', policy: 'relative', sev: 'rate' },
+    { id: 'aiBase', test: /ai[- ]?related\s+(block actions?|blocks?)|المنع المرتبط بالذكاء|ai-related blocks$/i, en: 'AI-related block actions', ar: 'إجراءات المنع المرتبط بالذكاء',
+      meaningEn: 'Block actions whose free-text summary mentions AI, LLMs, AI agents or AI-generated content.', meaningAr: 'إجراءات منع يذكر ملخصها الحر الذكاء الاصطناعي أو النماذج أو الوكلاء أو المحتوى المولّد.',
+      howEn: 'This is a raw count of documented cases; use the per-100k rate for comparisons.', howAr: 'هذا عدد خام لحالات موثقة؛ استخدم المعدل لكل 100 ألف عند المقارنة.',
+      shortEn: 'AI-related blocks', shortAr: 'منع مرتبط بالذكاء', formulaEn: 'matched block + reblock events', formulaAr: 'أحداث block + reblock المطابقة', policy: 'size', sev: 'count' },
+    { id: 'blockActions', test: /block actions|إجراءات المنع|reblocks?|new blocks?|unblocks?/i, en: 'Block-log activity', ar: 'نشاط سجل المنع',
+      meaningEn: 'Count of MediaWiki block-log events in 2026.', meaningAr: 'عدد أحداث سجل المنع في ميدياويكي خلال 2026.',
+      howEn: 'Raw counts follow wiki size; compare block actions per 100,000 active editors.', howAr: 'الأعداد الخام تتبع حجم الويكي؛ قارن إجراءات المنع لكل 100 ألف محرر نشط.',
+      shortEn: 'block-log events', shortAr: 'أحداث منع', formulaEn: 'block, reblock and unblock log events', formulaAr: 'أحداث السجل block وreblock وunblock', policy: 'size', sev: 'count' },
+    { id: 'uniqueTargets', test: /unique (blocked )?targets|أهداف.*متميز|unique.*block/i, en: 'Unique blocked targets', ar: 'أهداف منع متميزة',
+      meaningEn: 'Distinct accounts, IPs or ranges that received a block.', meaningAr: 'حسابات أو عناوين IP أو نطاقات متميزة تعرضت للمنع.',
+      howEn: 'A raw count; compare with active users or block actions instead of directly.', howAr: 'عدد خام؛ قارن مع المستخدمين النشطين أو إجراءات المنع بدل المقارنة المباشرة.',
+      shortEn: 'unique blocked targets', shortAr: 'أهداف منع متميزة', formulaEn: 'distinct blocked targets', formulaAr: 'الأهداف المتميزة الممنوعة', policy: 'size', sev: 'count' },
+    { id: 'namespace0', test: /namespace 0 edits?|article edits|total edits|^edits$|^edits\b|تعديلات النطاق|تعديلات نطاق|^التعديلات$/i, en: 'Article edits (namespace 0)', ar: 'تعديلات المقالات (النطاق 0)',
+      meaningEn: 'Total saved changes to article pages in 2026. Each saved revision counts once.', meaningAr: 'إجمالي التغييرات المحفوظة على صفحات المقالات في 2026. كل مراجعة محفوظة تُحسب مرة واحدة.',
+      howEn: 'Raw totals mostly reflect wiki size. Compare edits per active editor for a fair view.', howAr: 'الإجماليات الخام تعكس حجم الويكي غالبًا. قارن التعديلات لكل محرر نشط لمقارنة عادلة.',
+      shortEn: 'article edits', shortAr: 'تعديلات مقالات', formulaEn: 'number of saved edits to article pages', formulaAr: 'عدد التعديلات المحفوظة على صفحات المقالات', policy: 'size', sev: 'count' },
+    { id: 'articlesEdited', test: /articles edited|pages edited|avg articles edited|المقالات المعدلة/i, en: 'Articles edited', ar: 'المقالات المعدلة',
+      meaningEn: 'Different article pages that received at least one edit.', meaningAr: 'صفحات مقالات مختلفة تلقّت تعديلًا واحدًا على الأقل.',
+      howEn: 'A raw total of distinct pages; compare with active users for intensity.', howAr: 'عدد خام للصفحات المتميزة؛ قارنه بالمستخدمين النشطين لقياس الكثافة.',
+      shortEn: 'distinct articles edited', shortAr: 'مقالات متميزة معدلة', formulaEn: 'number of different article pages edited', formulaAr: 'عدد صفحات المقالات المختلفة المعدلة', policy: 'size', sev: 'count' },
+    { id: 'articlesCreated', test: /articles created|new articles|non[- ]?redirect|المقالات الجديدة/i, en: 'New articles created', ar: 'المقالات الجديدة المنشأة',
+      meaningEn: 'Brand-new article pages created in 2026. Redirect pages are not counted.', meaningAr: 'صفحات مقالات جديدة أُنشئت في 2026. صفحات التحويل غير محسوبة.',
+      howEn: 'Raw totals follow wiki size; compare new articles per 100,000 active users.', howAr: 'الإجماليات الخام تتبع حجم الويكي؛ قارن المقالات الجديدة لكل 100 ألف مستخدم نشط.',
+      shortEn: 'new non-redirect articles', shortAr: 'مقالات جديدة غير تحويلية', formulaEn: 'new article pages created, excluding redirects', formulaAr: 'صفحات المقالات الجديدة المنشأة دون التحويلات', policy: 'size', sev: 'count' },
+    { id: 'newPages', test: /new pages|pages created|creations\b|صفحات جديدة/i, en: 'New pages incl. redirects', ar: 'صفحات جديدة مع التحويلات',
+      meaningEn: 'All new article-namespace pages, including redirect pages.', meaningAr: 'جميع الصفحات الجديدة في نطاق المقالات بما فيها صفحات التحويل.',
+      howEn: 'Includes redirects; compare with new articles to see how many pages are redirects.', howAr: 'تشمل التحويلات؛ قارنها بالمقالات الجديدة لمعرفة نسبة التحويلات.',
+      shortEn: 'new pages incl. redirects', shortAr: 'صفحات جديدة', formulaEn: 'all new article pages incl. redirects', formulaAr: 'جميع صفحات المقالات الجديدة مع التحويلات', policy: 'size', sev: 'count' },
+    { id: 'activeUsers', test: /active users|active accounts|المستخدمون النشطون/i, en: 'Active users', ar: 'المستخدمون النشطون',
+      meaningEn: 'People or accounts that edited at least one article in 2026. Not total registered accounts and not readers.', meaningAr: 'الأشخاص أو الحسابات الذين عدّلوا مقالة واحدة على الأقل في 2026. ليسوا إجمالي الحسابات المسجلة ولا القراء.',
+      howEn: 'Higher means more people edited articles; raw totals mostly reflect wiki size.', howAr: 'الأعلى يعني أن عددًا أكبر من الناس عدّلوا المقالات؛ والأعداد الخام تعكس حجم الويكي غالبًا.',
+      shortEn: 'active editors', shortAr: 'محررون نشطون', formulaEn: 'accounts/IPs with at least one article edit', formulaAr: 'الحسابات/العناوين بتعديل واحد على الأقل', policy: 'size', sev: 'count' },
+    { id: 'creators', test: /creators|creator/i, en: 'Creators of new articles', ar: 'منشئو المقالات الجديدة',
+      meaningEn: 'Users who created at least one new non-redirect article.', meaningAr: 'المستخدمون الذين أنشأوا مقالة جديدة غير تحويلية واحدة على الأقل.',
+      howEn: 'Raw count; compare with active users to see how many editors start new articles.', howAr: 'عدد خام؛ قارنه بالمستخدمين النشطين لمعرفة نسبة من يبدأون مقالات جديدة.',
+      shortEn: 'new-article creators', shortAr: 'منشئو مقالات', formulaEn: 'number of users who created a new article', formulaAr: 'عدد المستخدمين الذين أنشأوا مقالة جديدة', policy: 'size', sev: 'count' },
+    { id: 'bytesAdded', test: /bytes added|total bytes added|bytes added per|بايتات مضافة/i, en: 'Bytes added', ar: 'البايتات المضافة',
+      meaningEn: 'Total amount of new text added by edits, measured in bytes. Removing text does not reduce this number.', meaningAr: 'إجمالي كمية النص الجديد المضاف بالتعديلات بالبايت. حذف النص لا يقلل هذا الرقم.',
+      howEn: 'Raw totals follow wiki size; compare bytes added per active editor.', howAr: 'الإجماليات الخام تتبع حجم الويكي؛ قارن البايتات المضافة لكل محرر نشط.',
+      shortEn: 'bytes added', shortAr: 'بايتات مضافة', formulaEn: 'sum of positive byte additions', formulaAr: 'مجموع إضافات البايتات الموجبة', policy: 'size', sev: 'count' },
+    { id: 'netBytes', test: /net bytes|net byte|صافي البايتات/i, en: 'Net bytes', ar: 'صافي البايتات',
+      meaningEn: 'Net change in article text: bytes added minus bytes removed.', meaningAr: 'صافي التغير في نص المقالات: البايتات المضافة ناقص المحذوفة.',
+      howEn: 'Can be positive or negative; negative means more text was removed than added.', howAr: 'قد يكون موجبًا أو سالبًا؛ السالب يعني حذف نص أكثر من إضافته.',
+      shortEn: 'net byte change', shortAr: 'صافي تغيّر البايتات', formulaEn: 'bytes added − bytes removed', formulaAr: 'البايتات المضافة − المحذوفة', policy: 'size', sev: 'count' },
     { id: 'topEditor', test: /top editor|top user|most edits|أفضل محرر|أفضل مستخدم/i, en: 'Top-editor value', ar: 'قيمة أفضل محرر',
-      meaningEn: 'Value for a single leading user or article; shown for context, not a community average.', meaningAr: 'قيمة لمستخدم أو مقالة متصدرة واحدة؛ تُعرض للسياق وليست متوسط المجتمع.',
+      meaningEn: 'Value for one leading user or article; shown for context, not a community average.', meaningAr: 'قيمة لمستخدم أو مقالة متصدرة واحدة؛ تُعرض للسياق وليست متوسط المجتمع.',
+      howEn: 'Individual leaderboard figure; no acceptable margin applies.', howAr: 'رقم فردي في قائمة متصدرين؛ لا ينطبق عليه هامش قبول.',
       shortEn: 'individual leaderboard value', shortAr: 'قيمة فردية', formulaEn: 'per-user or per-article total', formulaAr: 'إجمالي مستخدم أو مقالة', policy: 'individual', sev: 'neutral' },
     { id: 'topArticle', test: /most-edited|edited articles|top articles|top edited|أكثر المقالات|أكثر 10 مقالات/i, en: 'Most-edited articles', ar: 'أكثر المقالات تعديلًا',
-      meaningEn: 'Sum of edits for this article across months when it appeared in the monthly top-20 list.', meaningAr: 'مجموع تعديلات المقالة عبر الأشهر التي ظهرت فيها ضمن قائمة أفضل 20 مقالة شهريًا.',
-      shortEn: 'monthly-list edit sum', shortAr: 'مجموع تعديلات القوائم الشهرية', formulaEn: 'Σ monthly top-20 edits (lower bound)', formulaAr: 'مجموع تعديلات القوائم الشهرية (حد أدنى)', policy: 'individual', sev: 'neutral' },
+      meaningEn: 'Sum of edits for this article in months when it appeared in the monthly top-20 list.', meaningAr: 'مجموع تعديلات المقالة في الأشهر التي ظهرت فيها ضمن قائمة أفضل 20 مقالة شهريًا.',
+      howEn: 'A lower-bound count from monthly lists; heavily edited pages outside those lists are undercounted.', howAr: 'عدد حد أدنى من القوائم الشهرية؛ الصفحات كثيرة التعديل خارج القوائم تُحسب أقل من الواقع.',
+      shortEn: 'monthly-list edit sum', shortAr: 'مجموع تعديلات القوائم الشهرية', formulaEn: 'sum of monthly top-20 edits', formulaAr: 'مجموع تعديلات أفضل 20 شهريًا', policy: 'individual', sev: 'neutral' },
     { id: 'groupsMeta', test: /^groups$|user groups|group tiers|مجموعات المستخدمين/i, en: 'User-group count', ar: 'عدد مجموعات المستخدمين',
       meaningEn: 'Number of exclusive primary contributor tiers compared in the dataset.', meaningAr: 'عدد فئات المساهمين الأساسية الحصرية التي تقارنها البيانات.',
-      shortEn: 'number of groups', shortAr: 'عدد المجموعات', formulaEn: 'count of group tiers', formulaAr: 'عدد فئات المجموعات', policy: 'meta', sev: 'meta' },
+      howEn: 'A count of categories, not a performance number.', howAr: 'عدد فئات وليس رقم أداء.',
+      shortEn: 'number of groups', shortAr: 'عدد المجموعات', formulaEn: 'number of group tiers', formulaAr: 'عدد فئات المجموعات', policy: 'meta', sev: 'meta' },
     { id: 'metaYear', test: /^year$|^month$|days loaded|month-to-date days|latest data|^rank$|^#$/i, en: 'Period / rank label', ar: 'بيان الفترة أو الترتيب',
       meaningEn: 'Calendar/time metadata or rank, not a statistical measure.', meaningAr: 'بيان زمني أو ترتيب، وليس مقياسًا إحصائيًا.',
+      howEn: 'Context only; no acceptable margin applies.', howAr: 'للسياق فقط؛ لا ينطبق عليه هامش قبول.',
       shortEn: 'time/rank label', shortAr: 'بيان زمني/ترتيب', formulaEn: '—', formulaAr: '—', policy: 'meta', sev: 'meta' },
     { id: 'nsShare', test: /namespace.*share|share of all revisions|articles.*share of all|نطاق.*حصة/i, en: 'Namespace share of revisions', ar: 'حصة النطاق من المراجعات',
       meaningEn: 'Share of all revisions (all namespaces) that occurred in this namespace.', meaningAr: 'حصة جميع المراجعات في كل النطاقات التي حدثت في هذا النطاق.',
-      shortEn: 'namespace share', shortAr: 'حصة النطاق', formulaEn: 'namespace edits ÷ all revision edits', formulaAr: 'تعديلات النطاق ÷ جميع المراجعات', policy: 'relative', sev: 'share' },
+      howEn: 'Higher means a larger part of all editing happens in this namespace.', howAr: 'الأعلى يعني أن جزءًا أكبر من التحرير يحدث في هذا النطاق.',
+      shortEn: 'namespace share', shortAr: 'حصة النطاق', formulaEn: 'namespace edits ÷ all revisions', formulaAr: 'تعديلات النطاق ÷ جميع المراجعات', policy: 'relative', sev: 'share' },
     { id: 'ratioMetric', test: /ratio to|vs arabic|relative|compared with|×|نسبة إلى|المرجع العربي/i, en: 'Arabic-baseline ratio', ar: 'النسبة إلى المرجع العربي',
       meaningEn: 'This wiki’s value divided by Arabic Wikipedia’s value; 1.00× means equal to Arabic.', meaningAr: 'قيمة هذا الويكي مقسومة على قيمة ويكيبيديا العربية؛ 1.00× تعني مساويًا للعربية.',
+      howEn: 'Above 1.00× is higher than Arabic; below 1.00× is lower. Descriptive comparison, not a grade.', howAr: 'فوق 1.00× أعلى من العربية؛ وتحته أدنى. مقارنة وصفية لا درجة.',
       shortEn: 'ratio to Arabic', shortAr: 'النسبة إلى العربية', formulaEn: 'this wiki ÷ Arabic Wikipedia', formulaAr: 'هذا الويكي ÷ ويكيبيديا العربية', policy: 'relative', sev: 'neutral' },
     { id: 'rankMetric', test: /rank|ترتيب/i, en: 'Rank among five wikis', ar: 'الترتيب بين الويكيبيديات الخمس',
       meaningEn: 'Position among the five wikis on this measure, 1 = highest value.', meaningAr: 'الموضع بين الويكيبيديات الخمس في هذا المقياس، 1 = أعلى قيمة.',
+      howEn: 'Rank describes position only; it is not a quality score.', howAr: 'الترتيب يصف الموضع فقط وليس درجة جودة.',
       shortEn: 'rank 1–5', shortAr: 'ترتيب 1–5', formulaEn: 'position by value descending', formulaAr: 'الموضع حسب القيمة تنازليًا', policy: 'meta', sev: 'meta' },
     { id: 'shareGeneric', test: /share|percent|%|حصة|نسبة/i, en: 'Share / percentage', ar: 'حصة / نسبة مئوية',
       meaningEn: 'A percentage of a stated total; read the column or row heading for the exact denominator.', meaningAr: 'نسبة مئوية من إجمالي محدد؛ راجع عنوان العمود أو الصف لمعرفة المقام.',
+      howEn: 'Higher means the part is a bigger slice of that total.', howAr: 'الأعلى يعني أن الجزء يمثل حصة أكبر من الإجمالي.',
       shortEn: 'percentage share', shortAr: 'حصة مئوية', formulaEn: 'part ÷ total × 100', formulaAr: 'الجزء ÷ الإجمالي × 100', policy: 'relative', sev: 'share' },
     { id: 'avgGeneric', test: /avg|average|mean|median|p90|متوسط|وسيط/i, en: 'Average / median measure', ar: 'مقياس متوسط / وسيط',
       meaningEn: 'A per-user, per-edit or per-article average for the stated period.', meaningAr: 'متوسط لكل مستخدم أو لكل تعديل أو لكل مقالة للفترة المذكورة.',
+      howEn: 'Averages describe typical values; very active users can pull the average up.', howAr: 'المتوسطات تصف القيم المعتادة؛ والمستخدمون النشطون جدًا قد يرفعون المتوسط.',
       shortEn: 'average measure', shortAr: 'مقياس متوسط', formulaEn: 'total ÷ count', formulaAr: 'الإجمالي ÷ العدد', policy: 'relative', sev: 'rate' },
     { id: 'countGeneric', test: /count|total|users|edits|articles|pages|bytes|targets|events|actions|عدد|إجمالي|مستخدم|مقالات|بايتات/i, en: 'Count for 2026', ar: 'عدد لعام 2026',
       meaningEn: 'A raw count of events, users or pages in the stated period.', meaningAr: 'عدد خام لأحداث أو مستخدمين أو صفحات في الفترة المذكورة.',
-      shortEn: 'raw count', shortAr: 'عدد خام', formulaEn: 'direct count', formulaAr: 'عدّ مباشر', policy: 'relative', sev: 'count' }
+      howEn: 'Raw counts grow with wiki size; compare per-editor rates for intensity.', howAr: 'الأعداد الخام تكبر مع حجم الويكي؛ قارن المعدلات لكل محرر لقياس الكثافة.',
+      shortEn: 'raw count', shortAr: 'عدد خام', formulaEn: 'direct count', formulaAr: 'عدّ مباشر', policy: 'size', sev: 'count' }
   ];
 
   function entryFor(text) {
     const t = String(text || '').replace(/\s+/g, ' ').trim();
-    for (const r of RULES) {
-      if (r.test.test(t)) return r;
-    }
-    return null;
+    if (!t) return null;
+    const matches = RULES.filter((r) => r.test.test(t));
+    if (!matches.length) return null;
+    const prefer = ['reconc','aiRate','blockRate','blockShare','topEditShare','top20Art','anonShare','botShare','redirectShare','minorShare','gap',
+      'editsPerUser','creationsPerUser','bytesPerUser','bytesPerEdit','avgNewSize','avgSize','activeDays','activeHours','editsPerDay','editsPerHour',
+      'aiBase','blockActions','uniqueTargets','namespace0','articlesEdited','articlesCreated','newPages','activeUsers','creators','bytesAdded','netBytes',
+      'topEditor','topArticle','groupsMeta','metaYear','nsShare','ratioMetric','rankMetric','shareGeneric','avgGeneric','countGeneric'];
+    matches.sort((a, b) => {
+      const ia = prefer.indexOf(a.id); const ib = prefer.indexOf(b.id);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    });
+    return matches[0];
   }
 
   function fallbackEntry(label) {
@@ -317,7 +371,8 @@
       meaningEn: `This value reports “${clean}” for the 2026 snapshot.`,
       meaningAr: `هذه القيمة تعرض «${clean}» للقطة 2026.`,
       shortEn: clean.slice(0, 45), shortAr: clean.slice(0, 45),
-      formulaEn: 'as defined in the table or section heading', formulaAr: 'حسب التعريف في عنوان الجدول أو القسم',
+      formulaEn: 'see the table or section heading', formulaAr: 'راجع عنوان الجدول أو القسم',
+      howEn: 'Read this together with its column or row heading; no fixed pass/fail threshold is defined.', howAr: 'اقرأه مع عنوان العمود أو الصف؛ لا يوجد حد ثابت للنجاح أو الرسوب.',
       policy: 'descriptive', sev: 'neutral'
     };
   }
@@ -470,6 +525,22 @@
 
   function computeStatus(entry, rawValue, unitText, ratio) {
     const abs = absoluteStatus(entry, rawValue, unitText);
+    const policy = entry ? entry.policy : 'descriptive';
+    if (policy === 'size') {
+      const txt = ratio != null && isFinite(ratio) && ratio > 0
+        ? T(`Raw total — ${fmtRatio(ratio)} of Arabic Wikipedia. Size difference only; no pass/fail margin. Compare per-editor or per-100k rates.`, `عدد خام — ${fmtRatio(ratio)} من ويكيبيديا العربية. فرق حجم فقط؛ لا يوجد هامش قبول. قارن المعدلات لكل محرر أو لكل 100 ألف.`)
+        : T('Raw total — compare per-editor or per-100k rates; no pass/fail margin applies.', 'عدد خام — قارن المعدلات لكل محرر أو لكل 100 ألف؛ لا ينطبق هامش قبول.');
+      return { cls: 'neutral', text: txt, abs: { cls: 'neutral' }, rel: null };
+    }
+    if (policy === 'individual') {
+      return { cls: 'neutral', text: T('Individual leaderboard value — no acceptable margin applies.', 'قيمة فردية في قائمة متصدرين — لا ينطبق عليها هامش قبول.'), abs: { cls: 'neutral' }, rel: null };
+    }
+    if (policy === 'meta') {
+      return { cls: 'neutral', text: T('Time/rank metadata — no acceptable margin applies.', 'بيان زمني أو ترتيب — لا ينطبق عليه هامش قبول.'), abs: { cls: 'neutral' }, rel: null };
+    }
+    if (policy === 'reconc') {
+      return { cls: abs.cls, text: abs.label, abs, rel: null };
+    }
     let rel = null;
     if (ratio != null && isFinite(ratio) && ratio > 0) {
       if (ratio > HI) rel = { cls: ratio / HI >= 1.5 ? 'high' : 'warn', factor: ratio / HI, dir: 'above', ratio };
@@ -499,6 +570,7 @@
     if (entry.policy === 'reconc') return MARGIN_TEXT.reconc;
     if (entry.policy === 'individual') return MARGIN_TEXT.individual;
     if (entry.policy === 'meta') return MARGIN_TEXT.meta;
+    if (entry.policy === 'size') return MARGIN_TEXT.size;
     return MARGIN_TEXT.relative;
   }
 
@@ -513,6 +585,10 @@
   function formulaFor(entry) {
     if (!entry) return '';
     return IS_AR ? (entry.formulaAr || entry.formulaEn || '') : (entry.formulaEn || '');
+  }
+  function howFor(entry) {
+    if (!entry) return '';
+    return IS_AR ? (entry.howAr || entry.howEn || '') : (entry.howEn || '');
   }
 
   /* ---------- DOM helpers ---------- */
@@ -609,8 +685,9 @@
     const rows = [];
     if (info.value) rows.push(`<div class="np-value"><span>${escapeHtml(T('Value', 'القيمة'))}</span> <b>${escapeHtml(info.value)}</b></div>`);
     rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('What it means', 'المعنى'))}</div><div class="np-v">${escapeHtml(info.meaning || '')}</div></div>`);
+    if (info.how) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('How to read it', 'كيف تقرأه'))}</div><div class="np-v">${escapeHtml(info.how)}</div></div>`);
     rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Acceptable margin', 'الهامش المقبول'))}</div><div class="np-v">${escapeHtml(info.margin || '')}</div></div>`);
-    if (info.formula) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Formula', 'الصيغة'))}</div><div class="np-v"><code>${escapeHtml(info.formula)}</code></div></div>`);
+    if (info.formula) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T("How it's counted", 'كيف يُحسب'))}</div><div class="np-v">${escapeHtml(info.formula)}</div></div>`);
     rows.push(`<div class="np-status"><span class="num-status-chip chip-${escapeHtml(info.statusCls || 'neutral')}">${escapeHtml(info.statusText || '')}</span></div>`);
     e.innerHTML = `<div class="np-title">${escapeHtml(info.title || '')}</div>${rows.join('')}`;
   }
@@ -729,7 +806,7 @@
     // one clear help icon per stat: remove the old label-level ? and use our rich popover
     stat.querySelectorAll('.label .help').forEach((x) => x.remove());
     const btn = registerHelp({
-      title: shortName(entry), value: rawText, meaning: fullMeaning(entry), margin: marginTextFor(entry),
+      title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
       formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
     });
     btn.classList.add('num-help-stat');
@@ -793,7 +870,7 @@
         cell.appendChild(main);
         cell.classList.add('has-num-help', 'cell-' + status.cls);
         const btn = registerHelp({
-          title: shortName(entry), value: rawText, meaning: fullMeaning(entry), margin: marginTextFor(entry),
+          title: shortName(entry), value: rawText, meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
           formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
         }, 'num-help-cell');
         cell.appendChild(btn);
@@ -834,7 +911,7 @@
     const titleRow = card.querySelector('.chart-title');
     if (titleRow) {
       const btn = registerHelp({
-        title: title || shortName(entry), value: '', meaning: fullMeaning(entry), margin: marginTextFor(entry),
+        title: title || shortName(entry), value: '', meaning: fullMeaning(entry), how: howFor(entry), margin: marginTextFor(entry),
         formula: formulaFor(entry), statusText: T('Applies to every value in this chart', 'ينطبق على كل قيمة في هذا الرسم'), statusCls: 'neutral'
       }, 'num-help-chart');
       titleRow.appendChild(btn);

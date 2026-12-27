@@ -17,11 +17,11 @@ Top navigation has a **🌐 Wikis** dropdown linking all five sites, an **All Wi
 
 ### Number explanations, margins and status colours (all pages)
 
-Every HTML page loads `page-annotations.js` (after the page renderer) plus shared CSS styles. It automatically adds a small **?** icon beside each statistic card, table number and chart title. Hovering, focusing or clicking the icon opens a styled pop-up with a plain-language explanation of what the number means, the acceptable margin policy, the formula and the current status:
+Every HTML page loads `number-help.js` (after the page renderer) plus shared CSS styles. It automatically adds a small **?** icon beside each statistic card, table number and chart title. Hovering, focusing or clicking the icon opens a styled pop-up with a plain-language explanation of what the number means, the acceptable margin policy, the formula and the current status:
 
 - **Default reference margin:** ±10% around Arabic Wikipedia as the 1.00× baseline (`0.90×–1.10×`). When a value is outside the band the page shows how many times outside (for example `Outside margin ×1.8`).
 - **Data-consistency margin:** reconciliation differences should stay within ±0.5% of the annual total (or within ±5 raw events).
-- **Colours and default text:** high / elevated values receive red / amber classes on their numbers and cells; values with no fixed good/bad threshold display explicit default text (“descriptive value — no fixed good/bad threshold”), including on Arabic Wikipedia pages. Thresholds are configured in `page-annotations.js`.
+- **Colours and default text:** high / elevated values receive red / amber classes on their numbers and cells; values with no fixed good/bad threshold display explicit default text (“descriptive value — no fixed good/bad threshold”), including on Arabic Wikipedia pages. Thresholds are configured in `number-help.js`.
 - **Coverage:** all 1,953 generated HTML files in the five projects (main site, month/day/top/group pages, block pages, five-wiki hub, English and Arabic case studies) include the annotation script and styles. It re-runs automatically after client rendering and when the bot switch changes the dataset.
 
 ## Five-wiki overview hub

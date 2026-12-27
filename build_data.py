@@ -1171,6 +1171,24 @@ def main():
     if ystats is not None:
         year_summary = ystats
         year_summary["active_users"] = ystats.get("active_users") or len(year_users)
+        # Recompute derived per-user/per-edit averages from final year totals.
+        _ed = year_summary.get("edits") or 0
+        _au = year_summary.get("active_users") or 0
+        _len = year_summary.get("len_sum") or 0
+        _added = year_summary.get("added") or 0
+        _net = year_summary.get("net") or 0
+        _cre = year_summary.get("creations") or 0
+        _minor = year_summary.get("minor") or 0
+        year_summary.update({
+            "avg_revision_size": safe_round(_len / _ed if _ed else 0),
+            "avg_bytes_added_per_edit": safe_round(_added / _ed if _ed else 0),
+            "avg_net_per_edit": safe_round(_net / _ed if _ed else 0),
+            "creations_per_edit": safe_round(_cre / _ed if _ed else 0, 4),
+            "avg_edits_per_active_user": safe_round(_ed / _au if _au else 0),
+            "avg_creations_per_active_user": safe_round(_cre / _au if _au else 0),
+            "avg_bytes_added_per_active_user": safe_round(_added / _au if _au else 0),
+            "minor_share": safe_round(_minor / _ed if _ed else 0, 4),
+        })
     else:
         # fallback: sum monthly stats; distinct pages/users may be approximate
         year_summary = empty_year_summary()
