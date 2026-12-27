@@ -19,22 +19,23 @@ TEMPLATE = """<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227h" />
+  <link rel="stylesheet" href="style.css?v=20261227j" />
 </head>
 <body data-page="{page}" data-month="{month}" data-date="{date}">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><span class="dot">📊</span> Arabic Wikipedia · 2026 Analytics</div>
+      <a class="brand" href="index.html" title="Back to year overview"><span class="dot">📊</span> Arabic Wikipedia · 2026 Analytics</a>
       <nav class="topnav" aria-label="Main navigation">
-        <a href="index.html" data-nav="index">Overview</a>
-        <a href="all.html" data-nav="all">Year 2026</a>
-        <a href="groups.html" data-nav="groups">User groups</a>
-        <a href="blocks.html" data-nav="blocks">Block log</a>
-        <a href="top-2026.html" data-nav="top-year">Top editors</a>
-        <a href="../case-study.html">Compare wikis</a>
-        <a href="../wikis.html">5-wiki hub</a>
+        <a href="index.html" data-nav="index" title="Year at a glance: main numbers for 2026">Overview</a>
+        <a href="all.html" data-nav="all" title="Full-year analysis: trends, user groups, activity and distributions">Full year</a>
+        <a href="groups.html" data-nav="groups" title="Contributor groups, tiers, averages and distributions">User groups</a>
+        <a href="blocks.html" data-nav="blocks" title="Block-log activity, reasons, timing and AI-related blocks">Block log</a>
+        <a href="top-2026.html" data-nav="top-year" title="Top 10 editors and article creators for 2026">Top editors</a>
+        <a href="../case-study.html" title="Detailed comparison of all five wikis against Arabic Wikipedia (1.00× baseline)">Compare 5 wikis</a>
+        <a href="../wikis.html" title="Overview hub comparing all five Wikipedia projects">All 5 wikis</a>
+        <a href="#page-guide-box" class="nav-help" id="navPageGuide" title="Jump to the short guide explaining how to read this page">Page guide</a>
         <details class="wiki-menu">
-          <summary>🌐 Switch wiki</summary>
+          <summary title="Switch to another Wikipedia project">🌐 Switch wiki</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">English Wikipedia</a>
             <a href="index.html">Arabic Wikipedia</a>
@@ -42,10 +43,10 @@ TEMPLATE = """<!DOCTYPE html>
             <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
             <a href="../zhwiki/index.html">Chinese Wikipedia</a>
             <div class="wiki-menu-sep"></div>
-            <a href="../wikis.html">5-wiki hub</a>
+            <a href="../wikis.html" title="Overview hub comparing all five Wikipedia projects">All 5 wikis</a>
           </div>
         </details>
-        <label class="bot-toggle" title="Show numbers with bot accounts included (default: bots are excluded)">
+        <label class="bot-toggle" title="Include bot accounts in every number across the site (default: excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">Include bots</span>
@@ -59,7 +60,7 @@ TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="{script}"></script>
-  <script src="../number-help.js?v=20261227h"></script>
+  <script src="../number-help.js?v=20261227j"></script>
 </body>
 </html>
 """
@@ -90,22 +91,22 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227h" />
+  <link rel="stylesheet" href="style.css?v=20261227j" />
 </head>
 <body data-page="case-study" data-lang="ar">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><span class="dot">📊</span> دراسة حالة · خمس ويكيبيديات 2026</div>
+      <a class="brand" href="index.html" title="العودة إلى نظرة عامة السنة"><span class="dot">📊</span> دراسة حالة · خمس ويكيبيديات 2026</a>
       <nav class="topnav" aria-label="التنقل الرئيسي">
-        <a href="index.html">نظرة عامة</a>
-        <a href="all.html">2026 بالأرقام</a>
-        <a href="groups.html">مجموعات المستخدمين</a>
-        <a href="top-2026.html">أفضل المحررين</a>
-        <a href="case-study.html" class="active" data-nav="case-study">مقارنة الويكيبيديا الخمس</a>
-        <a href="blocks.html">سجل المنع</a>
-        <a href="../wikis.html">الويكيبيديا الخمس</a>
+        <a href="index.html" title="نظرة سريعة على أهم أرقام 2026">نظرة عامة</a>
+        <a href="all.html" title="تحليل السنة الكاملة: الاتجاهات والمجموعات والنشاط والتوزيعات">السنة كاملة</a>
+        <a href="groups.html" title="مجموعات المساهمين والفئات والمتوسطات والتوزيعات">مجموعات المستخدمين</a>
+        <a href="top-2026.html" title="أفضل 10 محررين ومنشئي مقالات لعام 2026">أفضل المحررين</a>
+        <a href="case-study.html" class="active" data-nav="case-study" title="مقارنة مفصلة للويكيبيديات الخمس مقابل ويكيبيديا العربية (مرجع 1.00×)">مقارنة الويكيبيديا الخمس</a>
+        <a href="blocks.html" title="نشاط سجل المنع والأسباب والتوقيت والمنع المرتبط بالذكاء الاصطناعي">سجل المنع</a>
+        <a href="../wikis.html" title="مركز مقارنة الويكيبيديات الخمس">الويكيبيديا الخمس</a>
         <details class="wiki-menu">
-          <summary>🌐 تبديل الويكي</summary>
+          <summary title="الانتقال إلى ويكي أخرى">🌐 تبديل الويكي</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">الإنجليزية</a>
             <a href="index.html">العربية</a>
@@ -116,8 +117,9 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
             <a href="../wikis.html">مركز الويكيبيديا الخمس</a>
           </div>
         </details>
+        <a href="#page-guide-box" class="nav-help" id="navPageGuide" title="الانتقال إلى دليل مبسط يشرح كيفية قراءة هذه الصفحة">دليل الصفحة</a>
         <span class="lang-switch" aria-label="اللغة"><a href="../case-study.html" hreflang="en">English</a><span class="active">العربية</span></span>
-        <label class="bot-toggle" title="عرض الأرقام مع أو بدون حسابات البوت (افتراضيًا: بدون بوتات)">
+        <label class="bot-toggle" title="تضمين حسابات البوت في كل الأرقام في الموقع (افتراضيًا: مستبعدة)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">تضمين البوتات</span>
@@ -133,7 +135,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
   <script src="../five-wiki-case.js?v=20261227d"></script>
   <script src="../five-wiki-case-part2.js?v=20261227d"></script>
   <script src="case-study-ar.js?v=20261227d"></script>
-  <script src="../number-help.js?v=20261227h"></script>
+  <script src="../number-help.js?v=20261227j"></script>
 </body>
 </html>
 """

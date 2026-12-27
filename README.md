@@ -170,3 +170,5 @@ The Arabic Wikipedia project lives under `arwiki/` and is served at **https://lo
 - Full details and rebuild instructions: [`arwiki/README.md`](arwiki/README.md) and [`arwiki/DOCUMENTATION.md`](arwiki/DOCUMENTATION.md).
 
 - See `PAGE_HELP_TRACKER.md` for the page-by-page help coverage checklist across all 1,953 pages.
+
+- **Site usability updates:** plain-language header labels with tooltips, clickable brand link, “Page guide” header shortcut, skip-to-content link, floating Back-to-top button, keyboard-focusable table regions, active `aria-current` navigation, mobile spacing and print styles on all 1,953 pages.

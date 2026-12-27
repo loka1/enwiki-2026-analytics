@@ -2311,7 +2311,7 @@
     const headlineRows = list.map((w) => [
       `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
       h(f0(w.s.active_users)), h(f0(w.s.edits)), h(f0(w.s.pages)), h(f0(w.d.n)), h(f0(w.s.creations)), h(bytes(w.s.added)), h(f0(w.s.avg_revision_size) + ' B'),
-      c(`<a href="${w.site}">Home</a> · <a href="${w.blocksPage}">Blocks</a> · <a href="${w.blocksPage}#ai">AI blocks</a>`)
+      c(`<a href="${w.site}" title="Year at a glance">Overview</a> · <a href="${w.blocksPage}" title="Block log">Block log</a> · <a href="${w.blocksPage}#ai">AI blocks</a>`)
     ]);
     const headlineTable = tableBox([
       'Wiki', { label: 'Active users', num: true }, { label: 'Namespace 0 edits', num: true },
@@ -2326,7 +2326,7 @@
       h(f2(w.d.editsPerUser)), h(f2(w.d.pagesPerUser)), h(f0(div(w.d.n, w.d.active) * 100000)),
       h(bytes(w.d.addedPerUser)), h(pct(w.d.creatorsShare, 2)), h(pct(w.d.minorShare, 2)),
       h(pct(w.t[0].top10Share, 2)), h(f2(w.d.gapMedian) + ' min'),
-      c(`<a href="${base}all.html">All year</a> · <a href="${base}groups.html">Groups</a>`)
+      c(`<a href="${base}all.html" title="Full-year analysis">Full year</a> · <a href="${base}groups.html" title="User groups">User groups</a>`)
       ];
     });
     const normTable = tableBox([
@@ -2417,7 +2417,7 @@
       h(esc(w.topCat.label)), h(pct(w.topCat.share, 1)),
       c(pct(div((w.B.target_types || []).find((x) => x.key === 'temporary_account')?.count || 0, w.bs.block_actions || 1), 1)),
       h(f0(w.ai.count)), h(pct(w.ai.share_of_block_actions, 2)), h(f1(w.aiPer)),
-      c(`<a href="${w.blocksPage}">Blocks</a> · <a href="${w.blocksPage}#ai">AI section</a>`)
+      c(`<a href="${w.blocksPage}" title="Block log">Block log</a> · <a href="${w.blocksPage}#ai">AI section</a>`)
     ]);
     const table = tableBox([
       'Wiki', { label: 'Block actions', num: true }, { label: 'Per 100k active', num: true },
@@ -2570,13 +2570,13 @@
     const el = $('#navdays');
     if (!el) return;
     const months = (ALL && ALL.en.nobots.meta.months) || [];
-    let html = `<a href="index.html">Home</a><a href="all.html">All Year</a>`;
+    let html = `<a href="index.html" title="Year at a glance">Overview</a><a href="all.html" title="Full-year analysis">Full year</a>`;
     months.forEach((ym) => {
       const m = Number(ym.split('-')[1]);
       const short = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
       html += `<a href="month-${ym}.html">${short}</a>`;
     });
-    html += `<a href="groups.html">Groups</a><a href="top-2026.html">Yearly Top</a>`;
+    html += `<a href="groups.html" title="User groups">User groups</a><a href="top-2026.html" title="Top editors 2026">Top editors</a>`;
     el.innerHTML = html;
   }
 

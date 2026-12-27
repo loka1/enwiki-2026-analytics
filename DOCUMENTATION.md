@@ -159,3 +159,5 @@ Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Ge
 
 - **Help coverage tracker:** `PAGE_HELP_TRACKER.md` lists every page type, exact counts (1,953 total), all 36 case-study sections and the 6 block-log sections covered by the page guide and `?` help popovers.
 - **Page guides:** every page injects a collapsible “How to read this page” guide (English, or Arabic for RTL case study) with 3–5 plain-language bullets explaining the page, UTC scope, bot state and key cautions.
+
+- **Site usability updates:** plain-language header labels with tooltips, clickable brand link, “Page guide” header shortcut, skip-to-content link, floating Back-to-top button, keyboard-focusable table regions, active `aria-current` navigation, mobile spacing and print styles on all 1,953 pages.

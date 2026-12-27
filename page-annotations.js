@@ -1067,6 +1067,49 @@
     return guide[type] || guide.other;
   }
 
+  let uxDone = false;
+  function injectGlobalUX() {
+    if (uxDone) return;
+    uxDone = true;
+    if (!document.getElementById('skip-to-main')) {
+      const skip = document.createElement('a');
+      skip.id = 'skip-to-main';
+      skip.className = 'skip-link';
+      skip.href = '#main';
+      skip.textContent = T('Skip to main content', 'تخطَّ إلى المحتوى الرئيسي');
+      document.body.insertBefore(skip, document.body.firstChild);
+    }
+    if (!document.getElementById('backToTop')) {
+      const btn = document.createElement('button');
+      btn.id = 'backToTop';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', T('Back to top of page', 'العودة إلى أعلى الصفحة'));
+      btn.innerHTML = '<span aria-hidden="true">↑</span><span class="btt-label">' + escapeHtml(T('Top', 'أعلى')) + '</span>';
+      document.body.appendChild(btn);
+      btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      const onScroll = () => {
+        if (window.scrollY > 420) btn.classList.add('show'); else btn.classList.remove('show');
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    }
+    const main = document.getElementById('main');
+    if (main && !main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest && e.target.closest('a[href="#page-guide-box"], .nav-help');
+      if (!link) return;
+      const guide = document.getElementById('page-guide-box');
+      if (!guide) return;
+      e.preventDefault();
+      if (guide.classList.contains('pg-collapsed')) {
+        guide.classList.remove('pg-collapsed');
+        const b = guide.querySelector('.pg-toggle');
+        if (b) { b.setAttribute('aria-expanded', 'true'); b.textContent = T('Hide guide', 'إخفاء الدليل'); }
+      }
+      guide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   function injectPageGuide() {
     const main = document.getElementById('main') || document.getElementById('app');
     if (!main || document.getElementById('page-guide-box')) return;
@@ -1094,10 +1137,13 @@
     if (!main) return;
     annotating = true;
     try {
+      injectGlobalUX();
       injectPageGuide();
+      main.querySelectorAll('.table-wrap').forEach((w) => { if (!w.hasAttribute('tabindex')) { w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', T('Scrollable data table', 'جدول بيانات قابل للتمرير')); } });
       main.querySelectorAll('.stat').forEach(annotateStat);
       main.querySelectorAll('.table-wrap table').forEach(annotateTable);
       main.querySelectorAll('.chart-card').forEach(annotateChartCard);
+      document.querySelectorAll('.topnav a.active').forEach((a) => a.setAttribute('aria-current', 'page'));
     } finally {
       annotating = false;
     }
@@ -1113,6 +1159,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindHelpEvents();
+    injectGlobalUX();
     const target = document.getElementById('main') || document.getElementById('app') || document.body;
     if (target && window.MutationObserver) {
       const obs = new MutationObserver(() => {

@@ -174,12 +174,12 @@
     const el = $('#navdays');
     if (!el) return;
     const months = (BLOCKS && BLOCKS.monthly ? BLOCKS.monthly.map((m) => m.month) : []);
-    let html = `<a href="index.html">Home</a><a href="all.html">All Year</a>`;
+    let html = `<a href="index.html" title="Year at a glance">Overview</a><a href="all.html" title="Full-year analysis">Full year</a>`;
     months.forEach((ym) => {
       const m = Number(ym.split('-')[1]);
       html += `<a href="month-${ym}.html">${MONTH_SHORT[m - 1]}</a>`;
     });
-    html += `<a href="groups.html">Groups</a><a href="top-2026.html">Yearly Top</a><a href="blocks.html" class="current">Blocks</a>`;
+    html += `<a href="groups.html" title="User groups">User groups</a><a href="top-2026.html" title="Top editors 2026">Top editors</a><a href="blocks.html" class="current" title="Block log">Block log</a>`;
     el.innerHTML = html;
   }
 

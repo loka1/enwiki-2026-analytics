@@ -282,11 +282,11 @@
     const el = $('#navdays');
     if (!el) return;
     const months = DATA.meta.months || [];
-    let html = `<a href="index.html">Home</a><a href="all.html"${activeYm === 'all' ? ' class="current"' : ''}>All Year</a>`;
+    let html = `<a href="index.html" title="Year at a glance">Overview</a><a href="all.html"${activeYm === 'all' ? ' class="current"' : ''} title="Full-year analysis">Full year</a>`;
     months.forEach((ym) => {
       html += `<a href="month-${ym}.html"${ym === activeYm ? ' class="current"' : ''}>${monthShortLabel(ym)}</a>`;
     });
-    html += `<a href="groups.html">Groups</a><a href="top-2026.html">Yearly Top</a>`;
+    html += `<a href="groups.html" title="User groups">User groups</a><a href="top-2026.html" title="Top editors 2026">Top editors</a>`;
     el.innerHTML = html;
   }
   function monthPills(ym = null) {
@@ -720,7 +720,7 @@
     const nsHtml = horizontalBox('Namespace breakdown', 'namespace 0 (Articles) is the core scope; other namespaces informational only', (m.namespace || []).map((n) => ({ label: n.label, value: n.edits, display: compact(n.edits), color: n.key === 'articles' ? 'linear-gradient(90deg,var(--gold),#d99a25)' : undefined })));
     const prevMonth = (() => { const idx = DATA.meta.months.indexOf(ym); return idx > 0 ? DATA.meta.months[idx - 1] : null; })();
     const nextMonth = (() => { const idx = DATA.meta.months.indexOf(ym); return idx >= 0 && idx < DATA.meta.months.length - 1 ? DATA.meta.months[idx + 1] : null; })();
-    const monthLinks = `<div class="link-list">${prevMonth ? `<a href="month-${prevMonth}.html">← ${monthLabel(prevMonth)}</a>` : ''}<a href="all.html">All Year</a><a href="top-${ym}.html">Top 10 users — ${monthLabel(ym)} →</a>${nextMonth ? `<a href="month-${nextMonth}.html">${monthLabel(nextMonth)} →</a>` : ''}</div>`;
+    const monthLinks = `<div class="link-list">${prevMonth ? `<a href="month-${prevMonth}.html">← ${monthLabel(prevMonth)}</a>` : ''}<a href="all.html" title="Full-year analysis">Full year</a><a href="top-${ym}.html">Top 10 users — ${monthLabel(ym)} →</a>${nextMonth ? `<a href="month-${nextMonth}.html">${monthLabel(nextMonth)} →</a>` : ''}</div>`;
     return hero(monthLabel(ym), `Month analysis for English Wikipedia namespace 0 articles, UTC, ${esc(s.first_date)} → ${esc(s.last_date)}.`, `Month · ${monthLabel(ym)}`, monthPills(ym)) + monthLinks + [
       section('Month summary', `${fmt(s.days)} days · ${monthLabel(ym)} · UTC`, statGrid(cards), 'overview'),
       section('Daily trends', 'Click any day link in the table or calendar to open its page.', trendCharts, 'trends'),
@@ -927,7 +927,7 @@
     if (!top) return `<div class="empty">No top-user data for ${esc(ym)}.</div>`;
     const title = isYear ? 'Top Users of 2026' : `Top 10 Users — ${monthLabel(ym)}`;
     const m = isYear ? null : DATA.months[ym];
-    const prevNext = isYear ? `<div class="link-list"><a href="index.html">Home</a><a href="all.html">All Year</a><a href="groups.html">Groups</a></div>` : (() => {
+    const prevNext = isYear ? `<div class="link-list"><a href="index.html" title="Year at a glance">Overview</a><a href="all.html" title="Full-year analysis">Full year</a><a href="groups.html" title="User groups">User groups</a></div>` : (() => {
       const idx = DATA.meta.months.indexOf(ym);
       const prev = idx > 0 ? DATA.meta.months[idx - 1] : null;
       const next = idx >= 0 && idx < DATA.meta.months.length - 1 ? DATA.meta.months[idx + 1] : null;

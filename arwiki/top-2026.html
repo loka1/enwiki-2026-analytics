@@ -8,22 +8,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261227h" />
+  <link rel="stylesheet" href="style.css?v=20261227j" />
 </head>
 <body data-page="top-year" data-month="" data-date="">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><span class="dot">📊</span> Arabic Wikipedia · 2026 Analytics</div>
+      <a class="brand" href="index.html" title="Back to year overview"><span class="dot">📊</span> Arabic Wikipedia · 2026 Analytics</a>
       <nav class="topnav" aria-label="Main navigation">
-        <a href="index.html" data-nav="index">Overview</a>
-        <a href="all.html" data-nav="all">Year 2026</a>
-        <a href="groups.html" data-nav="groups">User groups</a>
-        <a href="blocks.html" data-nav="blocks">Block log</a>
-        <a href="top-2026.html" data-nav="top-year">Top editors</a>
-        <a href="../case-study.html">Compare wikis</a>
-        <a href="../wikis.html">5-wiki hub</a>
+        <a href="index.html" data-nav="index" title="Year at a glance: main numbers for 2026">Overview</a>
+        <a href="all.html" data-nav="all" title="Full-year analysis: trends, user groups, activity and distributions">Full year</a>
+        <a href="groups.html" data-nav="groups" title="Contributor groups, tiers, averages and distributions">User groups</a>
+        <a href="blocks.html" data-nav="blocks" title="Block-log activity, reasons, timing and AI-related blocks">Block log</a>
+        <a href="top-2026.html" data-nav="top-year" title="Top 10 editors and article creators for 2026">Top editors</a>
+        <a href="../case-study.html" title="Detailed comparison of all five wikis against Arabic Wikipedia (1.00× baseline)">Compare 5 wikis</a>
+        <a href="../wikis.html" title="Overview hub comparing all five Wikipedia projects">All 5 wikis</a>
+        <a href="#page-guide-box" class="nav-help" id="navPageGuide" title="Jump to the short guide explaining how to read this page">Page guide</a>
         <details class="wiki-menu">
-          <summary>🌐 Switch wiki</summary>
+          <summary title="Switch to another Wikipedia project">🌐 Switch wiki</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">English Wikipedia</a>
             <a href="index.html">Arabic Wikipedia</a>
@@ -31,10 +32,10 @@
             <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
             <a href="../zhwiki/index.html">Chinese Wikipedia</a>
             <div class="wiki-menu-sep"></div>
-            <a href="../wikis.html">5-wiki hub</a>
+            <a href="../wikis.html" title="Overview hub comparing all five Wikipedia projects">All 5 wikis</a>
           </div>
         </details>
-        <label class="bot-toggle" title="Show numbers with bot accounts included (default: bots are excluded)">
+        <label class="bot-toggle" title="Include bot accounts in every number across the site (default: excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">Include bots</span>
@@ -48,6 +49,6 @@
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="app.js"></script>
-  <script src="../number-help.js?v=20261227h"></script>
+  <script src="../number-help.js?v=20261227j"></script>
 </body>
 </html>

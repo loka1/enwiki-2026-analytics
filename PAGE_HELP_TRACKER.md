@@ -194,6 +194,21 @@ for d in ['.','arwiki','itwiki','ukwiki','zhwiki']:
 PY
 ```
 
+## 10. Header clarity & site usability (all 1,953 pages)
+
+- [x] Top navigation labels rewritten in plain language: Overview · Full year · User groups · Block log · Top editors · Compare 5 wikis · All 5 wikis · Page guide · Switch wiki · Include bots.
+- [x] Every header link has an explanatory `title` tooltip.
+- [x] Brand/logo is clickable and returns to the wiki overview.
+- [x] **Page guide** header button jumps to (and expands) the page guide on every page.
+- [x] Arabic case-study header and month navigation fully localised in Arabic.
+- [x] Month navigation labels updated in every wiki app/blocks/case-study script (Overview, Full year, User groups, Top editors, Block log).
+- [x] Skip-to-content link and keyboard focus outlines on all controls.
+- [x] Floating **Back to top** button after scrolling.
+- [x] Keyboard-focusable scrollable table regions with accessible labels.
+- [x] Active navigation links get `aria-current="page"`.
+- [x] Hover/focus states for nav pills, cards, stats and table rows; improved mobile spacing/tap targets; print styles.
+- [x] Versioned assets (`number-help.js?v=20261227j`, `style.css?v=20261227j`) on all 1,953 HTML pages.
+
 ## 9. Changelog for help layer
 
 - [x] Added central `number-help.js` (and kept `page-annotations.js` synced) with per-number explanations, margins, status and colour classes.

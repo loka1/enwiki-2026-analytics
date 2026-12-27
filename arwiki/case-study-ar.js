@@ -2310,7 +2310,7 @@
     const headlineRows = list.map((w) => [
       `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
       h(f0(w.s.active_users)), h(f0(w.s.edits)), h(f0(w.s.pages)), h(f0(w.d.n)), h(f0(w.s.creations)), h(bytes(w.s.added)), h(f0(w.s.avg_revision_size) + ' بايت'),
-      c(`<a href="${w.site}">الرئيسية</a> · <a href="${w.blocksPage}">سجل المنع</a> · <a href="${w.blocksPage}#ai">منع الذكاء الاصطناعي</a>`)
+      c(`<a href="${w.site}" title="نظرة عامة على السنة">نظرة عامة</a> · <a href="${w.blocksPage}">سجل المنع</a> · <a href="${w.blocksPage}#ai">منع الذكاء الاصطناعي</a>`)
     ]);
     const headlineTable = tableBox([
       'الويكيبيديا', { label: 'المستخدمون النشطون', num: true }, { label: 'تعديلات النطاق 0', num: true },
@@ -2325,7 +2325,7 @@
       h(f2(w.d.editsPerUser)), h(f2(w.d.pagesPerUser)), h(f0(div(w.d.n, w.d.active) * 100000)),
       h(bytes(w.d.addedPerUser)), h(pct(w.d.creatorsShare, 2)), h(pct(w.d.minorShare, 2)),
       h(pct(w.t[0].top10Share, 2)), h(f2(w.d.gapMedian) + ' دقيقة'),
-      c(`<a href="${base}all.html">العام كامل</a> · <a href="${base}groups.html">المجموعات</a>`)
+      c(`<a href="${base}all.html">العام كامل</a> · <a href="${base}groups.html" title="مجموعات المستخدمين">مجموعات المستخدمين</a>`)
       ];
     });
     const normTable = tableBox([
@@ -2568,13 +2568,13 @@
     const el = $('#navdays');
     if (!el) return;
     const months = (ALL && ALL.en.nobots.meta.months) || [];
-    let html = `<a href="index.html">الرئيسية</a><a href="all.html">السنة كاملة</a>`;
+    let html = `<a href="index.html" title="نظرة عامة على السنة">نظرة عامة</a><a href="all.html" title="تحليل السنة الكاملة">السنة كاملة</a>`;
     months.forEach((ym) => {
       const m = Number(ym.split('-')[1]);
       const short = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1];
       html += `<a href="month-${ym}.html">${short}</a>`;
     });
-    html += `<a href="groups.html">المجموعات</a><a href="top-2026.html">أفضل السنة</a>`;
+    html += `<a href="groups.html" title="مجموعات المستخدمين">مجموعات المستخدمين</a><a href="top-2026.html" title="أفضل المحررين 2026">أفضل المحررين</a>`;
     el.innerHTML = html;
   }
 
