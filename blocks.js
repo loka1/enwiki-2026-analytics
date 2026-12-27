@@ -1,4 +1,4 @@
-/* Block log analytics page renderer — works for both /blocks.html and /arwiki/blocks.html */
+/* Block log analytics page renderer — works for root (enwiki) and all wiki subdirectories */
 (function () {
   'use strict';
 
@@ -15,9 +15,10 @@
   let DATA_ALL = null;
   let DATA_NO = null;
   let INCLUDE_BOTS = false;
-  const IN_AR = location.pathname.indexOf('/arwiki/') >= 0;
-  const ROOT = IN_AR ? '../' : '';
-  const AR = IN_AR ? '' : 'arwiki/';
+  const SUBMATCH = location.pathname.match(/\/(arwiki|itwiki|ukwiki|zhwiki)\//);
+  const SUBDIR = SUBMATCH ? SUBMATCH[1] : '';
+  const ROOT = SUBDIR ? '../' : '';
+  const AR = ROOT + 'arwiki/';
 
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -291,7 +292,7 @@
       `<header class="hero" id="top">
         <div class="eyebrow">${esc(B.meta.wiki_name)} · 2026 · Block log analytics</div>
         <h1>Blocked Users &amp; Moderation — ${esc(B.meta.wiki_name)} 2026</h1>
-        <p class="subtitle">Analysis of the 2026 MediaWiki block log (UTC): block volume and timing, reasons categorized by topic, blocked target types, duration/scope, unblocks, and a dedicated AI-related block analysis. Block log data are all block-log events regardless of the header bot toggle; active-user denominators follow the selected bot view. Compare with the <a href="${ROOT}case-study.html">English case study</a> / <a href="${AR}case-study.html">Arabic case study</a>, <a href="${ROOT}index.html">English Wikipedia analytics</a> and <a href="${AR}index.html">Arabic Wikipedia analytics</a>.</p>
+        <p class="subtitle">Analysis of the 2026 MediaWiki block log (UTC): block volume and timing, reasons categorized by topic, blocked target types, duration/scope, unblocks, and a dedicated AI-related block analysis. Block log data are all block-log events regardless of the header bot toggle; active-user denominators follow the selected bot view. Compare with the <a href="${ROOT}case-study.html">English case study</a> / <a href="${AR}case-study.html">Arabic case study</a>, the <a href="${ROOT}wikis.html">5-wiki overview</a>, <a href="${ROOT}index.html">English Wikipedia analytics</a> and <a href="${AR}index.html">Arabic Wikipedia analytics</a>.</p>
         <div class="pills">
           <span class="pill">2026 year-to-date: ${esc(S.first_date)} → ${esc(S.last_date)} (${f0(S.days_covered)} days)</span>
           <span class="pill">UTC</span>
@@ -315,7 +316,7 @@
         <div class="panel cs-note"><h3>Reason categorization</h3><p>Each block summary is cleaned (wikitext links/templates/HTML comments/URLs removed for display) and matched against keyword rules for 11 broad categories: sockpuppetry/evasion/LTA, vandalism, disruptive/NOTHERE/edit warring, spam/promotion, open proxy/VPN, username policy, harassment/attacks, privacy/copyright/BLP, arbitration/sanctions, unauthorized bots/automation, safety/legal/child protection, plus no-reason and other. Rules are priority-ordered and assign one primary category; overlaps are therefore not double counted. This is an automated approximation, not a manual content analysis.</p></div>
         <div class="panel cs-note"><h3>Target, duration & scope parsing</h3><p>Target type is inferred from the log title: temporary account names match <code>~YYYY-NNNN-NN</code>; IP addresses and CIDR ranges are validated with Python's <code>ipaddress</code>; remaining titles are registered-account names. Duration buckets and sitewide/partial scope are parsed from the serialized <code>log_params</code> blob using regular expressions; unparsable or older-format entries are placed in unknown.</p></div>
         <div class="panel cs-note"><h3>AI detection</h3><p>AI-related blocks are detected by case-insensitive keyword patterns covering AI/artificial intelligence, LLM/large language model, ChatGPT/OpenAI/chatbot/gemini/copilot/claude, AI agent/generated/slop/spambot, and Arabic equivalents (ذكاء اصطناعي، مولدة بالذكاء الاصطناعي، توليد مقالات، محتوى مولد). The detector is intentionally broad and recall-oriented; it will miss AI use that was not mentioned in the block summary and may include incidental mentions. AI-related counts are a transparent subset, not an exhaustive measure of AI abuse. AI block subcategories use the same priority classification idea.</p></div>
-        <div class="panel cs-note"><h3>Denominators and comparison</h3><p>Block counts are raw log events. The per-100,000-active-user card divides by active users from the editing dataset selected by the header <b>Include bots</b> switch (${esc(modeLabel)} currently: ${f0(activeUsers)} active users). For the cross-wiki comparison and long-form interpretation, see the <a href="${ROOT}case-study.html">English case study</a> / <a href="${AR}case-study.html">Arabic case study</a>. Documentation: <a href="${ROOT}DOCUMENTATION.md">English</a> / <a href="${AR}DOCUMENTATION.md">Arabic</a>.</p></div>
+        <div class="panel cs-note"><h3>Denominators and comparison</h3><p>Block counts are raw log events. The per-100,000-active-user card divides by active users from the editing dataset selected by the header <b>Include bots</b> switch (${esc(modeLabel)} currently: ${f0(activeUsers)} active users). For the cross-wiki comparison and long-form interpretation, see the <a href="${ROOT}case-study.html">English case study</a> / <a href="${AR}case-study.html">Arabic case study</a>. Documentation: <a href="${ROOT}DOCUMENTATION.md">English</a> / <a href="${AR}DOCUMENTATION.md">Arabic</a> / <a href="${ROOT}itwiki/DOCUMENTATION.md">Italian</a> / <a href="${ROOT}ukwiki/DOCUMENTATION.md">Ukrainian</a> / <a href="${ROOT}zhwiki/DOCUMENTATION.md">Chinese</a>.</p></div>
       </div>`, 'methodology')
     ].join('');
     $('#main').innerHTML = main;

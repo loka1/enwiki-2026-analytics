@@ -1,8 +1,10 @@
-# Documentation — English Wikipedia 2026 Analytics
+# Documentation — Five-Wiki 2026 Analytics (root = English Wikipedia + shared tooling)
 
 ## 1. Goal and scope
 
-Static analytics site for **English Wikipedia (enwiki)** covering the **2026 full year** through the latest available replica revision (`2026-12-27 06:52:57 UTC` in this build).
+Static analytics suite for **five Wikipedia projects — English (root `/`), Arabic (`/arwiki/`), Italian (`/itwiki/`), Ukrainian (`/ukwiki/`) and Chinese (`/zhwiki/`)** — covering the **2026 full year** through the latest available replica revision (`2026-12-27` in this build). All five sites share the dark theme, layout, page structure, client renderer conventions, header **🌐 Wikis** switcher and bot toggle. A cross-wiki hub at `wikis.html` compares all five; the case study at `case-study.html` (English) and `arwiki/case-study.html` (Arabic RTL) includes both the original English-vs-Arabic deep dive and dedicated five-wiki overview/block-log sections.
+
+Each project has its own directory with its own `fetch_data.py`, `build_data.py`, `generate_pages.py`, `app.js`, `style.css`, `data.json`, `data-nobot.json`, `blocks.json`, `README.md` and `DOCUMENTATION.md` (root handles English Wikipedia and the shared block-log/hub/case-study tooling).
 
 - **Core scope:** namespace 0 (articles) only.
 - **Timezone:** UTC for dates, hours, sessions/gaps and day boundaries.
@@ -10,9 +12,10 @@ Static analytics site for **English Wikipedia (enwiki)** covering the **2026 ful
 - **UI language:** English.
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
 - **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
-- **Block log analytics:** `blocks.html` (English Wikipedia) and `arwiki/blocks.html` (Arabic Wikipedia) are generated from `fetch_blocks.py` + `build_blocks.py` (`raw/blocks_*.tsv` → `blocks.json` / `arwiki/blocks.json`) and rendered by `blocks.js`. They include new blocks, reblocks and unblocks; monthly, ISO-week, weekday and UTC-hour distributions; primary reason categories; top cleaned block summaries; target types (registered/temporary/IP/range); duration buckets; sitewide vs partial scope; unblocks; and a dedicated AI-related block section (LLM misuse, AI agents, AI spam, AI-generated content) using transparent keyword rules. The cross-wiki case study includes two comparison sections (`blocks` and `ai-blocks`) with dedicated pages linked from every header.
-- **Cross-wiki case study:** `case-study.html` (English default, linked from every page header) compares English and Arabic Wikipedia using both wikis' selected datasets. It normalizes counts per 100,000 active users, shows same-population counterfactuals, uses distinct articles edited as a 2026 content footprint proxy, and includes a plain-language guide, methodology, equal-user-base, intensity, creation, group, monthly, activity, concentration, deep top-editor and top-creator profiles, monthly leaders, top-20 article concentration, within-group distributions, editing-frequency pyramid, correlations/robustness, namespaces, comparative scorecard, bot-sensitivity, FAQ, reconciliation notes, limitations and links sections. The page has a table of contents and many charts; its header toggle switches both wikis together and recomputes every chart/table client-side. A topbar **English / العربية** switch opens the Arabic RTL version at `arwiki/case-study.html`, rendered by `arwiki/case-study-ar.js`; the English page remains the default.
+- **Block log analytics:** all five wikis have a `blocks.html` generated from `fetch_blocks.py` + `build_blocks.py` (`raw/blocks_<wiki>.tsv` → `<wiki>/blocks.json`; root `blocks.json` for enwiki) and rendered by the shared `blocks.js`. They include new blocks, reblocks and unblocks; monthly, ISO-week, weekday and UTC-hour distributions; primary reason categories; top cleaned block summaries; target types (registered/temporary/IP/range); duration buckets; sitewide vs partial scope; unblocks; and a dedicated AI-related block section (LLM misuse, AI agents, AI spam, AI-generated content) using transparent keyword rules. The cross-wiki case study includes English-vs-Arabic sections (`blocks`, `ai-blocks`) plus five-wiki sections (`five-wikis`, `five-wiki-blocks`) integrating Italian, Ukrainian and Chinese data. Reason/AI keyword patterns cover English, Arabic, Italian, Ukrainian and Chinese.
+- **Cross-wiki case study:** `case-study.html` (English default, linked from every page header) compares English and Arabic Wikipedia in depth and adds five-wiki overview and block-log/AI sections covering English, Arabic, Italian, Ukrainian and Chinese Wikipedia using all selected datasets. It normalizes counts per 100,000 active users, shows same-population counterfactuals, uses distinct articles edited as a 2026 content footprint proxy, and includes a plain-language guide, methodology, equal-user-base, intensity, creation, group, monthly, activity, concentration, deep top-editor and top-creator profiles, monthly leaders, top-20 article concentration, within-group distributions, editing-frequency pyramid, correlations/robustness, namespaces, comparative scorecard, bot-sensitivity, FAQ, reconciliation notes, limitations and links sections. The page has a table of contents and many charts; its header toggle switches both wikis together and recomputes every chart/table client-side. A topbar **English / العربية** switch opens the Arabic RTL version at `arwiki/case-study.html`, rendered by `arwiki/case-study-ar.js`; the English page remains the default.
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page), as requested. Group pages show averages/distributions, not user profiles.
+- **Five-wiki hub:** `wikis.html` + `wikis.js` load all ten editing datasets and five block datasets, compare headline raw and scale-free metrics, seasonality and block/AI rates, and link to each project site.
 
 ## 2. Data source
 
@@ -118,6 +121,13 @@ Default (bot-excluded) group totals (2026):
 
 With bots included, the `bot` group has **949** users / **6,556,853** edits (**15.65%** of edits). Bot classification includes `bot`/`flow-bot` group flags plus any username containing `bot` or `بوت` (case-insensitive), even without a bot flag.
 
+## 5b. Other wiki projects (Italian, Ukrainian, Chinese)
+
+- **Italian Wikipedia (`itwiki/`)**: 2026 bot-excluded edits 3,166,843; active users 257,806; non-redirect creations 52,611; average article size 25,704.69 B; block actions 31,106; AI-related block actions 12 (0.04%). Tiers: anonymous/temp, new registered, autoconfirmed, advanced editor, sysop, high privilege, bot (no separate editor/extended-confirmed tier).
+- **Ukrainian Wikipedia (`ukwiki/`)**: 2026 bot-excluded edits 1,156,169; active users 42,678; non-redirect creations 47,409; average article size 28,581.81 B; block actions 6,709; AI-related block actions 2 (0.03%). Tiers include explicit `editor` group.
+- **Chinese Wikipedia (`zhwiki/`)**: 2026 bot-excluded edits 2,601,962; active users 111,580; non-redirect creations 55,665; average article size 28,511.43 B; block actions 118,326; AI-related block actions 73 (0.06%). Tiers include explicit `extendedconfirmed` group.
+- All three use the same pipeline, bot-name rule (now including Cyrillic `бот` and Chinese `机器人`/`機器人`/`機械人`), `/100k` normalized rates, monthly/ISO-week/weekday/hour block analytics and the shared bot preference.
+
 ## 6. Rebuild
 
 ```bash
@@ -125,8 +135,15 @@ python3 fetch_data.py --workers 3 --year-stats
 python3 fetch_data.py --nobot --year-stats --workers 3
 python3 build_data.py
 python3 build_data.py --exclude-bots --out data-nobot.json
-python3 generate_pages.py
+# repeat fetch/build/generate inside itwiki/, ukwiki/, zhwiki/ (and arwiki/)
+python3 fetch_blocks.py                       # all five wikis
+python3 build_blocks.py                       # builds all five blocks.json files
+python3 generate_pages.py                     # root (English + wikis.html)
+(cd arwiki && python3 generate_pages.py)
+(cd itwiki && python3 generate_pages.py)
+(cd ukwiki && python3 generate_pages.py)
+(cd zhwiki && python3 generate_pages.py)
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 391 English HTML pages (389 standard analytics pages + `case-study.html` + `blocks.html`) and 391 Arabic HTML pages under `arwiki/` (including `arwiki/case-study.html` and `arwiki/blocks.html`) + datasets, `app.js`, `case-study.js`, `blocks.js`, `arwiki/case-study-ar.js`, `style.css`.
+Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: **392 root HTML pages** (English site: 389 standard pages + `case-study.html` + `blocks.html` + `wikis.html` 5-wiki hub), **391 Arabic pages** under `arwiki/` (including `arwiki/case-study.html` and `arwiki/blocks.html`), and **390 pages each** for `itwiki/`, `ukwiki/` and `zhwiki/` (390 = 389 standard + `blocks.html`; cross-wiki case study is shared at root/arwiki). Total: 1,953 HTML pages, plus ten editing datasets, five `blocks.json` files, `app.js`, `case-study.js`, `blocks.js`, `wikis.js`, `arwiki/case-study-ar.js` and `style.css` copies.

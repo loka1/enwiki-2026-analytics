@@ -5,6 +5,9 @@
   const PREF_KEY = 'wiki2026_include_bots';
   const COL_EN = '#f5c451';
   const COL_AR = '#2dd4bf';
+  const COL_IT = '#60a5fa';
+  const COL_UK = '#a78bfa';
+  const COL_ZH = '#fb7185';
   const WEEK_SHORT = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
   const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 
@@ -445,9 +448,9 @@
       'روابط لجميع صفحات التحليلات المُنشأة'
     ];
     return `<header class="hero cs-hero" id="top">
-      <div class="eyebrow">دراسة حالة عابرة للويكيات · 2026 · ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية</div>
-      <h1>دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية (2026)</h1>
-      <p class="subtitle">مقارنة بأسلوب بحثي ومُعدَّلة حسب الحجم لتعديلات نطاق المقالات، وإنتاج المقالات الجديدة، ونمو البايتات، وتركيبة المساهمين، والإيقاع الزمني، وتركز أفضل المستخدمين في <b>ويكيبيديا الإنجليزية (enwiki)</b> و<b>ويكيبيديا العربية (arwiki)</b>. لأن ويكيبيديا الإنجليزية لديها تقريبًا <b>${ratioFmt(ctx.activeRatio)}</b> ضعف عدد المستخدمين النشطين في ويكيبيديا العربية (${f0(ctx.dE.active)} مقابل ${f0(ctx.dA.active)} في هذه اللقطة)، فإن الأرقام الخام مضللة. كل مقارنة أدناه معروضة كرقم خام، أو لكل مستخدم، أو لكل 100,000 مستخدم نشط، أو بسيناريو تعداد السكان نفسه، أو لكل 1,000 مقالة مُحرَّرة، مع روابط للصفحات الأساسية على الموقع.</p>
+      <div class="eyebrow">دراسة حالة عابرة للويكيات · 2026 · خمس ويكيبيديات</div>
+      <h1>دراسة حالة — خمس ويكيبيديات في 2026</h1>
+      <p class="subtitle">مقارنة بأسلوب بحثي ومُعدَّلة حسب الحجم لتعديلات نطاق المقالات، وإنتاج المقالات الجديدة، ونمو البايتات، وتركيبة المساهمين، والإيقاع الزمني، والإشراف، وتركز أفضل المستخدمين في <b>ويكيبيديا الإنجليزية</b> و<b>العربية</b> و<b>الإيطالية</b> و<b>الأوكرانية</b> و<b>الصينية</b>. تدمج <b>أقسام الويكيبيديا الخمس</b> الجديدة جميع المشاريع على أساس خام وأساس لكل مستخدم نشط، بينما تحتفظ الأقسام المعمّقة بمقارنة <b>الإنجليزية مقابل العربية</b> الأصلية (حيث لديها الإنجليزية تقريبًا <b>${ratioFmt(ctx.activeRatio)}</b> ضعف عدد المستخدمين النشطين في العربية: ${f0(ctx.dE.active)} مقابل ${f0(ctx.dA.active)} في هذه اللقطة). كل مقارنة معروضة كرقم خام، أو لكل مستخدم، أو لكل 100,000 مستخدم نشط، أو بسيناريو تعداد السكان نفسه، أو لكل 1,000 مقالة مُحرَّرة، مع روابط للصفحات الأساسية على الموقع.</p>
       <div class="pills">${pills.map((p) => `<span class="pill">${p}</span>`).join('')}</div>
     </header>`;
   }
@@ -455,7 +458,7 @@
   function renderToc() {
     const items = [
       ['abstract', 'الملخص والاستنتاجات التنفيذية'], ['guide', 'كيف تقرأ دراسة الحالة — دليل باللغة الواضحة'],
-      ['methodology', 'البيانات والنطاق والمنهجية'], ['headline', 'المقارنة الرئيسية — الأحجام الخام'], ['normalization', 'التطبيع عند تعداد المستخدمين المتساوي'],
+      ['methodology', 'البيانات والنطاق والمنهجية'], ['five-wikis', 'نظرة عامة على الويكيبيديا الخمس — الإنجليزية والعربية والإيطالية والأوكرانية والصينية'], ['headline', 'المقارنة الرئيسية — الأحجام الخام (الإنجليزية مقابل العربية)'], ['normalization', 'التطبيع عند تعداد المستخدمين المتساوي'],
       ['intensity', 'الكثافة والكفاءة والمقاييس المستقلة عن الحجم'], ['content-size', 'بصمة المحتوى وتطبيع حجم الموقع'],
       ['creations', 'ديناميكيات إنشاء المقالات'], ['groups', 'مجموعات المحررين وتكوينهم'],
       ['monthly', 'الديناميكيات الشهرية والموسمية'], ['activity', 'إيقاع النشاط — ساعة UTC ويوم الأسبوع'],
@@ -464,7 +467,7 @@
       ['group-dist', 'عدم المساواة داخل المجموعات وتوزيعات المستخدمين'], ['productivity', 'هرم كثافة التحرير — فئات المشاركة'],
       ['correlations', 'الارتباطات الشهرية وفحوص المتانة'], ['namespaces', 'بصمة النطاقات — سياق معلوماتي'],
       ['scorecard', 'بطاقة المقارنة — جميع المقاييس الرئيسية'], ['bots', 'حساسية البوتات — مستبعدة مقابل مُضمَّنة'],
-      ['blocks', 'المستخدمون الممنوعون والإشراف — سجلات المنع والأسباب والتوقيت'], ['ai-blocks', 'المنع المتعلق بالذكاء الاصطناعي — إساءة النماذج والوكلاء والمحتوى المولد'],
+      ['blocks', 'المستخدمون الممنوعون والإشراف — سجلات المنع والأسباب والتوقيت (الإنجليزية مقابل العربية)'], ['ai-blocks', 'المنع المتعلق بالذكاء الاصطناعي — إساءة النماذج والوكلاء والمحتوى المولد (الإنجليزية مقابل العربية)'], ['five-wiki-blocks', 'سجلات المنع والمنع المتعلق بالذكاء الاصطناعي في الويكيبيديا الخمس'],
       ['faq', 'الأسئلة الشائعة التفسيرية — أسئلة متكررة'], ['reconciliation', 'جودة البيانات وملاحظات المطابقة'],
       ['limitations', 'القيود ومهددات الصلاحية'], ['conclusion', 'الخلاصة والتركيب'],
       ['pages', 'استكشاف جميع صفحات الموقع'], ['appendix', 'الملحق — الصيغ والتعريفات']
@@ -1161,7 +1164,10 @@
       `<div class="cs-link-grid">
         <div class="panel cs-note"><h3>صفحات ويكيبيديا الإنجليزية</h3><div class="link-list"><a href="../index.html">الرئيسية — نظرة عامة →</a><a href="../all.html">السنة كاملة 2026 — التحليل الكامل →</a><a href="../groups.html">مجموعات المستخدمين — التحليل السنوي →</a><a href="../top-2026.html">أفضل المستخدمين 2026 →</a><a href="../day-${esc(firstE)}.html">صفحة أول يوم (${esc(firstE)}) →</a><a href="../day-${esc(latestE)}.html">صفحة آخر يوم (${esc(latestE)}) →</a><a href="../DOCUMENTATION.md">توثيق الإنجليزية →</a><a href="../README.md">دليل الإنجليزية →</a></div></div>
         <div class="panel cs-note"><h3>صفحات ويكيبيديا العربية</h3><div class="link-list"><a href="index.html">الرئيسية — نظرة عامة →</a><a href="all.html">السنة كاملة 2026 — التحليل الكامل →</a><a href="groups.html">مجموعات المستخدمين — التحليل السنوي →</a><a href="top-2026.html">أفضل المستخدمين 2026 →</a><a href="day-${esc(firstA)}.html">صفحة أول يوم (${esc(firstA)}) →</a><a href="day-${esc(latestA)}.html">صفحة آخر يوم (${esc(latestA)}) →</a><a href="DOCUMENTATION.md">توثيق العربية →</a><a href="README.md">دليل العربية →</a></div></div>
-        <div class="panel cs-note"><h3>المقارنة العابرة للويكيات</h3><div class="link-list"><a href="case-study.html#top">دراسة الحالة العربية (أعلى الصفحة) →</a><a href="../case-study.html">النسخة الإنجليزية من دراسة الحالة →</a><a href="#normalization">التطبيع عند تعداد المستخدمين المتساوي →</a><a href="#intensity">مقاييس الكثافة المستقلة عن الحجم →</a><a href="#groups">تكوين المجموعات →</a><a href="#bots">حساسية البوتات →</a><a href="#limitations">القيود →</a></div></div>
+        <div class="panel cs-note"><h3>صفحات ويكيبيديا الإيطالية</h3><div class="link-list"><a href="../itwiki/index.html">الرئيسية — نظرة عامة →</a><a href="../itwiki/all.html">السنة كاملة 2026 →</a><a href="../itwiki/groups.html">مجموعات المستخدمين →</a><a href="../itwiki/top-2026.html">أفضل المستخدمين 2026 →</a><a href="../itwiki/blocks.html">سجل المنع والذكاء الاصطناعي →</a><a href="../itwiki/DOCUMENTATION.md">توثيق الويكيبيديا الإيطالية →</a></div></div>
+        <div class="panel cs-note"><h3>صفحات ويكيبيديا الأوكرانية</h3><div class="link-list"><a href="../ukwiki/index.html">الرئيسية — نظرة عامة →</a><a href="../ukwiki/all.html">السنة كاملة 2026 →</a><a href="../ukwiki/groups.html">مجموعات المستخدمين →</a><a href="../ukwiki/top-2026.html">أفضل المستخدمين 2026 →</a><a href="../ukwiki/blocks.html">سجل المنع والذكاء الاصطناعي →</a><a href="../ukwiki/DOCUMENTATION.md">توثيق الويكيبيديا الأوكرانية →</a></div></div>
+        <div class="panel cs-note"><h3>صفحات ويكيبيديا الصينية</h3><div class="link-list"><a href="../zhwiki/index.html">الرئيسية — نظرة عامة →</a><a href="../zhwiki/all.html">السنة كاملة 2026 →</a><a href="../zhwiki/groups.html">مجموعات المستخدمين →</a><a href="../zhwiki/top-2026.html">أفضل المستخدمين 2026 →</a><a href="../zhwiki/blocks.html">سجل المنع والذكاء الاصطناعي →</a><a href="../zhwiki/DOCUMENTATION.md">توثيق الويكيبيديا الصينية →</a></div></div>
+        <div class="panel cs-note"><h3>المقارنة العابرة للويكيات</h3><div class="link-list"><a href="case-study.html#top">دراسة الحالة العربية (أعلى الصفحة) →</a><a href="../case-study.html">النسخة الإنجليزية من دراسة الحالة →</a><a href="../wikis.html">مركز نظرة الويكيبيديا الخمس →</a><a href="#five-wikis">نظرة عامة على الويكيبيديا الخمس →</a><a href="#five-wiki-blocks">سجلات المنع والذكاء للويكيبيديا الخمس →</a><a href="#normalization">التطبيع عند تعداد المستخدمين المتساوي →</a><a href="#intensity">مقاييس الكثافة المستقلة عن الحجم →</a><a href="#groups">تكوين المجموعات →</a><a href="#bots">حساسية البوتات →</a><a href="#limitations">القيود →</a></div></div>
       </div>
       <div class="mt14">${monthTable}</div>
       <div class="panel cs-note mt14"><p><b>تغطية الأيام.</b> لكل يوم مُحمَّل صفحة مستقلة على الموقعين: <code>day-YYYY-MM-DD.html</code> لويكيبيديا الإنجليزية و<code>arwiki/day-YYYY-MM-DD.html</code> لويكيبيديا العربية. أول يوم مُحمَّل هو <b>${esc(firstE)}</b> وآخر يوم مُحمَّل هو <b>${esc(latestE)}</b>؛ جميع التواريخ بتوقيت UTC.</p></div>`,
@@ -2382,6 +2388,212 @@
       'ai-blocks');
   }
 
+  function fiveWikiList(ctx) {
+    const defs = [
+      { key: 'en', name: 'ويكيبيديا الإنجليزية', short: 'الإنجليزية', color: COL_EN, data: ctx.datasets.en, blocks: ctx.blocks.en, site: '../index.html', blocksPage: '../blocks.html', cls: 'gold' },
+      { key: 'ar', name: 'ويكيبيديا العربية', short: 'العربية', color: COL_AR, data: ctx.datasets.ar, blocks: ctx.blocks.ar, site: 'index.html', blocksPage: 'blocks.html', cls: 'teal' },
+      { key: 'it', name: 'ويكيبيديا الإيطالية', short: 'الإيطالية', color: COL_IT, data: ctx.datasets.it, blocks: ctx.blocks.it, site: '../itwiki/index.html', blocksPage: '../itwiki/blocks.html', cls: 'blue' },
+      { key: 'uk', name: 'ويكيبيديا الأوكرانية', short: 'الأوكرانية', color: COL_UK, data: ctx.datasets.uk, blocks: ctx.blocks.uk, site: '../ukwiki/index.html', blocksPage: '../ukwiki/blocks.html', cls: 'purple' },
+      { key: 'zh', name: 'ويكيبيديا الصينية', short: 'الصينية', color: COL_ZH, data: ctx.datasets.zh, blocks: ctx.blocks.zh, site: '../zhwiki/index.html', blocksPage: '../zhwiki/blocks.html', cls: 'pink' }
+    ];
+    return defs.map((w) => {
+      const d = derived(w.data);
+      const s = summary(w.data);
+      return { ...w, d, s, t: topStats(w.data), y: w.data.year, blocksData: w.blocks || {} };
+    });
+  }
+
+  function fiveWikiGroupShares(w) {
+    const groups = (w.y.groups || []);
+    const total = num(w.s.edits) || 1;
+    const m = {};
+    groups.forEach((g) => { m[g.key] = num(g.edits); });
+    return {
+      anonymous: div(m.anonymous, total),
+      new_registered: div(m.new_registered, total),
+      autoconfirmed: div(m.autoconfirmed, total),
+      mid: div(num(m.extended_confirmed) + num(m.editor), total),
+      advanced_editor: div(m.advanced_editor, total),
+      sysop: div(m.sysop, total),
+      high_privilege: div(m.high_privilege, total),
+      bot: div(m.bot, total)
+    };
+  }
+
+  function renderFiveWikis(ctx) {
+    const list = fiveWikiList(ctx);
+    const en = list[0];
+    const monthLabels = ((en.y.months || []).map((m, i) => MONTH_SHORT_AR[i] || m.month));
+    const cards = statGrid(list.map((w) => statCard(
+      w.name,
+      f0(w.d.active) + ' مستخدم نشط',
+      `${f0(w.s.edits)} تعديل · ${f0(w.d.n)} مقالة جديدة · ${f0(w.blocksData.summary ? w.blocksData.summary.block_actions : 0)} إجراء منع`,
+      w.cls,
+      `لقطة ${w.name} 2026؛ عرض البوتات المحدد`
+    )));
+    const headlineRows = list.map((w) => [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f0(w.s.active_users)), h(f0(w.s.edits)), h(f0(w.s.pages)), h(f0(w.d.n)), h(f0(w.s.creations)), h(bytes(w.s.added)), h(f0(w.s.avg_revision_size) + ' بايت'),
+      c(`<a href="${w.site}">الرئيسية</a> · <a href="${w.blocksPage}">سجل المنع</a> · <a href="${w.blocksPage}#ai">منع الذكاء الاصطناعي</a>`)
+    ]);
+    const headlineTable = tableBox([
+      'الويكيبيديا', { label: 'المستخدمون النشطون', num: true }, { label: 'تعديلات النطاق 0', num: true },
+      { label: 'المقالات المُحرَّرة', num: true }, { label: 'مقالات جديدة', num: true },
+      { label: 'صفحات جديدة مع التحويلات', num: true }, { label: 'البايتات المضافة', num: true },
+      { label: 'متوسط حجم المقالة', num: true }, 'صفحات الموقع'
+    ], headlineRows);
+    const normRows = list.map((w) => {
+      const base = w.site.replace(/index\.html$/, '');
+      return [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f2(w.d.editsPerUser)), h(f2(w.d.pagesPerUser)), h(f0(div(w.d.n, w.d.active) * 100000)),
+      h(bytes(w.d.addedPerUser)), h(pct(w.d.creatorsShare, 2)), h(pct(w.d.minorShare, 2)),
+      h(pct(w.t[0].top10Share, 2)), h(f2(w.d.gapMedian) + ' دقيقة'),
+      c(`<a href="${base}all.html">العام كامل</a> · <a href="${base}groups.html">المجموعات</a>`)
+      ];
+    });
+    const normTable = tableBox([
+      'الويكيبيديا', { label: 'تعديلات / مستخدم نشط', num: true }, { label: 'مقالات مُحرَّرة / مستخدم', num: true },
+      { label: 'مقالات جديدة / 100 ألف نشط', num: true }, { label: 'بايتات مضافة / مستخدم نشط', num: true },
+      { label: 'حصة المنشئين من النشطين', num: true }, { label: 'حصة التعديلات الطفيفة', num: true },
+      { label: 'حصة أفضل 10 من التعديلات', num: true }, { label: 'وسيط فجوة الإنشاء', num: true }, 'المزيد'
+    ], normRows);
+    const normCharts = chartGrid([
+      horizontalBox('التعديلات لكل مستخدم نشط — الويكيبيديا الخمس', 'تعديلات النطاق 0 ÷ المستخدمون النشطون (عرض البوتات المحدد)', list.map((w) => ({ label: w.name, value: w.d.editsPerUser, display: f2(w.d.editsPerUser), color: w.color }))),
+      horizontalBox('المقالات الجديدة لكل 100 ألف مستخدم نشط', 'إنشاءات النطاق 0 غير التحويلية ÷ المستخدمون النشطون × 100,000', list.map((w) => ({ label: w.name, value: div(w.d.n, w.d.active) * 100000, display: f0(div(w.d.n, w.d.active) * 100000), color: w.color }))),
+      horizontalBox('متوسط طول المقالة بعد التعديل', 'متوسط طول المراجعة بالبايتات بعد تعديلات النطاق 0', list.map((w) => ({ label: w.name, value: w.d.avgRev, display: f0(w.d.avgRev) + ' بايت', color: w.color }), { fmtFn: (v) => f0(v) + ' بايت' })),
+      horizontalBox('البايتات المضافة لكل مستخدم نشط', 'فروق البايتات الموجبة ÷ المستخدمون النشطون', list.map((w) => ({ label: w.name, value: w.d.addedPerUser, display: bytes(w.d.addedPerUser), color: w.color }), { fmtFn: bytes }))
+    ], 2);
+    const seasonSeries = list.map((w) => ({
+      name: w.name,
+      color: w.color,
+      values: (w.y.months || []).map((m) => div(m.edits, w.s.edits) * 100),
+      fill: false
+    }));
+    const seasonChart = lineBox('الحصة الشهرية من التعديلات السنوية — الويكيبيديا الخمس', 'تعديلات كل ويكيبيديا الشهرية في النطاق 0 ÷ تعديلاتها السنوية (%)', seasonSeries, monthLabels, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'الحصة الشهرية للتعديلات للويكيبيديا الخمس' });
+    const groupShares = list.map((w) => ({ w, g: fiveWikiGroupShares(w) }));
+    const groupTable = tableBox([
+      'الويكيبيديا', { label: 'مجهول / مؤقت', num: true }, { label: 'مسجل جديد', num: true }, { label: 'مؤكد تلقائيًا', num: true },
+      { label: 'محرر / موسّع', num: true }, { label: 'صلاحيات متقدمة', num: true }, { label: 'إداري', num: true },
+      { label: 'صلاحيات عليا', num: true }, { label: 'بوتات', num: true }
+    ], groupShares.map(({ w, g }) => [
+      `<b><a href="${w.site.replace(/index\.html$/, '')}groups.html">${esc(w.name)}</a></b>`,
+      h(pct(g.anonymous, 1)), h(pct(g.new_registered, 1)), h(pct(g.autoconfirmed, 1)), h(pct(g.mid, 1)),
+      h(pct(g.advanced_editor, 1)), h(pct(g.sysop, 1)), h(pct(g.high_privilege, 1)), h(pct(g.bot, 1))
+    ]));
+    const topEdits = list.slice().sort((a, b) => b.s.edits - a.s.edits)[0];
+    const topActive = list.slice().sort((a, b) => b.d.active - a.d.active)[0];
+    const topPerUser = list.slice().sort((a, b) => b.d.editsPerUser - a.d.editsPerUser)[0];
+    const topCre = list.slice().sort((a, b) => b.d.creationsPerUser - a.d.creationsPerUser)[0];
+    const totalEdits = list.reduce((a, w) => a + num(w.s.edits), 0);
+    const totalActive = list.reduce((a, w) => a + num(w.s.active_users), 0);
+    return section('نظرة عامة على الويكيبيديا الخمس — الإنجليزية والعربية والإيطالية والأوكرانية والصينية (2026)',
+      `يدمج هذا القسم المشاريع الثلاثة المضافة حديثًا في المقارنة العابرة للويكيات. تحتفظ الأقسام المعمّقة التالية بتحليل الإنجليزية مقابل العربية الأصلي؛ أما هذه النظرة الخماسية فتضع المشاريع الخمسة على أساس خام وأساس مستقل عن الحجم باستخدام عرض البوتات المحدد حاليًا (${ctx.modeLabel}). افتح موقع كل مشروع من <a href="../wikis.html">مركز نظرة الويكيبيديا الخمس</a> أو من الروابط أدناه.`,
+      `${cards}
+      <div class="panel cs-note mt14"><p><b>لقطة الحجم.</b> مجتمعةً تسجل الويكيبيديا الخمس <b>${f0(totalEdits)}</b> تعديل في النطاق 0 و<b>${f0(totalActive)}</b> مستخدمًا نشطًا مجموعًا لكل ويكيبيديا (قد يحرر الشخص نفسه عدة ويكيبيديا). <b>${esc(topEdits.name)}</b> تساهم بأكبر عدد خام من التعديلات (${f0(topEdits.s.edits)})، و<b>${esc(topActive.name)}</b> لديها أكبر عدد مستخدمين نشطين (${f0(topActive.d.active)})، بينما <b>${esc(topPerUser.name)}</b> لديها أعلى تعديلات لكل مستخدم نشط (${f2(topPerUser.d.editsPerUser)}) و<b>${esc(topCre.name)}</b> أعلى مقالات جديدة لكل مستخدم نشط (${f3(topCre.d.creationsPerUser)}).</p></div>
+      <div class="mt14">${headlineTable}</div>
+      <div class="mt14">${tableBox(['مقياس مُطبَّع (2026)', 'القيمة المستقلة عن الحجم'], [
+        ['تعديلات لكل مستخدم نشط', 'تعديلات النطاق 0 ÷ المستخدمون النشطون'],
+        ['مقالات جديدة لكل 100 ألف مستخدم نشط', 'إنشاءات غير التحويلية ÷ المستخدمون النشطون × 100,000'],
+        ['بايتات مضافة لكل مستخدم نشط', 'فروق البايتات الموجبة ÷ المستخدمون النشطون'],
+        ['حصة المنشئين', 'منشئو المقالات الجديدة ÷ المستخدمون النشطون'],
+        ['حصة أفضل 10 من التعديلات', 'تعديلات أفضل 10 مستخدمين ÷ جميع تعديلات النطاق 0'],
+        ['وسيط فجوة الإنشاء', 'وسيط الدقائق بين إنشاء متتالٍ للمستخدم نفسه']
+      ])}</div>
+      <div class="mt14">${normTable}</div>
+      <div class="mt14">${normCharts}</div>
+      <div class="mt14">${seasonChart}</div>
+      <div class="mt14">${chartCard('تركيبة مجموعات المحررين في الويكيبيديا الخمس', 'حصة تعديلات النطاق 0 في 2026 حسب فئة المستخدم الأساسية الحصرية؛ لا توجد في الإيطالية فئة محرر/مؤكد موسّع منفصلة', groupTable)}</div>
+      <div class="panel cs-note mt14"><p><b>كيف تقرأ جداول الويكيبيديا الخمس.</b> الويكيبيديا الإيطالية والأوكرانية والصينية مجتمعات لغوية مستقلة بهياكل صلاحيات خاصة بها، لذا جرى توحيد الفئات إلى فئات قابلة للمقارنة: «محرر / موسّع» تدمج مجموعة المحرر (العربية والأوكرانية) ومجموعة المؤكد الموسّع (الإنجليزية والصينية)؛ ولا توجد في الإيطالية هذه الفئة الوسطى. تختلف الإجماليات الخام بمراتب حجم، بينما تجعل القيم لكل مستخدم ولكل 100 ألف المشاريع قابلة للمقارنة. استخدم مفتاح البوتات في الأعلى لفحص أثره في كل ويكيبيديا؛ جميع المواقع الخمسة تملك المفتاح نفسه ومجموعتي البيانات نفسهما.</p></div>`,
+      'five-wikis');
+  }
+
+  function renderFiveWikiBlocks(ctx) {
+    const list = fiveWikiList(ctx).map((w) => {
+      const B = w.blocksData || {};
+      const s = B.summary || {};
+      const ai = B.ai || { count: 0, share_of_block_actions: 0 };
+      const per = div(s.block_actions || 0, w.d.active) * 100000;
+      const aiPer = div(ai.count || 0, w.d.active) * 100000;
+      const topCat = ((B.reasons && B.reasons.categories) || [])[0] || { label: '—', label_ar: '—', count: 0, share: 0 };
+      const topAi = (ai.top_raw || [])[0] || { reason: '—', count: 0 };
+      const topRaw = ((B.reasons && B.reasons.top_raw) || [])[0] || { reason: '—', count: 0 };
+      return { ...w, B, bs: s, ai, per, aiPer, topCat, topAi, topRaw };
+    });
+    const totals = {
+      blocks: list.reduce((a, w) => a + num(w.bs.block_actions), 0),
+      ai: list.reduce((a, w) => a + num(w.ai.count), 0)
+    };
+    const highestRate = list.slice().sort((a, b) => b.per - a.per)[0];
+    const highestAiRate = list.slice().sort((a, b) => b.aiPer - a.aiPer)[0];
+    const topAiRaw = list.slice().sort((a, b) => num(b.ai.count) - num(a.ai.count))[0];
+    const cards = statGrid([
+      statCard('إجراءات المنع في الويكيبيديا الخمس', f0(totals.blocks), `${f0(totals.ai)} متعلقة بالذكاء الاصطناعي؛ مجموع block + reblock لكل ويكيبيديا`, 'gold'),
+      statCard('أعلى معدل إجراءات منع', `${f0(highestRate.per)} / 100 ألف`, `${highestRate.name} (${f0(highestRate.bs.block_actions)} إجراء منع)`, 'teal'),
+      statCard('إجراءات المنع المتعلقة بالذكاء الاصطناعي', f0(totals.ai), `الأكبر: ${topAiRaw.name} — ${f0(topAiRaw.ai.count)} (${pct(topAiRaw.ai.share_of_block_actions, 2)} من إجراءات منعها)`, 'pink'),
+      statCard('أعلى معدل منع متعلق بالذكاء الاصطناعي', `${f1(highestAiRate.aiPer)} / 100 ألف`, `${highestAiRate.name} — ${f0(highestAiRate.ai.count)} إجراء منع متعلق بالذكاء`, 'purple')
+    ]);
+    const rows = list.map((w) => [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f0(w.bs.block_actions)), h(f0(w.per)), h(f0(w.bs.new_blocks)), h(f0(w.bs.unblocks)),
+      h(esc(w.topCat.label_ar || w.topCat.label)), h(pct(w.topCat.share, 1)),
+      c(pct(div((w.B.target_types || []).find((x) => x.key === 'temporary_account')?.count || 0, w.bs.block_actions || 1), 1)),
+      h(f0(w.ai.count)), h(pct(w.ai.share_of_block_actions, 2)), h(f1(w.aiPer)),
+      c(`<a href="${w.blocksPage}">سجل المنع</a> · <a href="${w.blocksPage}#ai">قسم الذكاء</a>`)
+    ]);
+    const table = tableBox([
+      'الويكيبيديا', { label: 'إجراءات المنع', num: true }, { label: 'لكل 100 ألف نشط', num: true },
+      { label: 'منع جديد', num: true }, { label: 'رفع المنع', num: true },
+      'أعلى فئة سبب', { label: 'الحصة', num: true }, { label: 'حسابات مؤقتة', num: true },
+      { label: 'منع الذكاء', num: true }, { label: 'حصة الذكاء', num: true }, { label: 'ذكاء / 100 ألف', num: true }, 'الصفحات'
+    ], rows);
+    const rateCharts = chartGrid([
+      horizontalBox('إجراءات المنع لكل 100 ألف مستخدم نشط — الويكيبيديا الخمس', 'إجراءات block + reblock ÷ المستخدمون النشطون × 100,000 (عرض البوتات المحدد)', list.map((w) => ({ label: w.name, value: w.per, display: f0(w.per), color: w.color }))),
+      horizontalBox('إجراءات المنع المتعلقة بالذكاء الاصطناعي لكل 100 ألف مستخدم نشط', 'المنع المكتشف بالكلمات المفتاحية ÷ المستخدمون النشطون × 100,000', list.map((w) => ({ label: w.name, value: w.aiPer, display: f1(w.aiPer), color: w.color }))),
+      horizontalBox('حصة المنع المتعلق بالذكاء الاصطناعي من جميع إجراءات المنع', 'إجراءات منع الذكاء ÷ جميع إجراءات block + reblock', list.map((w) => ({ label: w.name, value: num(w.ai.share_of_block_actions) * 100, display: pct(w.ai.share_of_block_actions, 2), color: w.color }), { fmtFn: (v) => f2(v) + '%' })),
+      horizontalBox('إجراءات المنع المتعلقة بالذكاء الاصطناعي — أعداد خام', 'الأعداد الخام تهيمن عليها الإنجليزية؛ قارن لكل 100 ألف أعلاه', list.map((w) => ({ label: w.name, value: num(w.ai.count), display: f0(w.ai.count), color: w.color })))
+    ], 2);
+    const aiMonths = ((list[0].B && list[0].B.monthly) || []).map((m, i) => MONTH_SHORT_AR[i] || m.month);
+    const aiSeason = lineBox('الحصة الشهرية من إجراءات منع الذكاء الاصطناعي لكل ويكيبيديا', 'إجراءات منع الذكاء الشهرية لكل ويكيبيديا ÷ إجماليها السنوي (%)', list.map((w) => ({
+      name: w.name, color: w.color, fill: false,
+      values: ((w.ai.monthly || []).map((m) => div(m.count || 0, num(w.ai.count) || 1) * 100))
+    })), aiMonths, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'الحصة الشهرية لمنع الذكاء عبر خمس ويكيبيديات' });
+    const aiKeys = [];
+    list.forEach((w) => (w.ai.categories || []).forEach((c) => { if (!aiKeys.includes(c.key)) aiKeys.push(c.key); }));
+    const aiCatMap = {};
+    list.forEach((w) => { aiCatMap[w.key] = {}; (w.ai.categories || []).forEach((c) => { aiCatMap[w.key][c.key] = c; }); });
+    const aiCatLabel = (key) => {
+      for (const w of list) { const c = (w.ai.categories || []).find((x) => x.key === key); if (c) return c.label_ar || c.label; }
+      return key;
+    };
+    const aiTableRows = aiKeys.map((key) => [
+      `<b>${esc(aiCatLabel(key))}</b>`,
+      ...list.map((w) => {
+        const c = aiCatMap[w.key][key];
+        return h(c ? `${f0(c.count)} (${pct(num(c.count) / (num(w.ai.count) || 1), 1)})` : '—');
+      })
+    ]);
+    const aiCatTable = tableBox(['فئة الذكاء الاصطناعي الفرعية', ...list.map((w) => ({ label: `عدد ${w.short}`, num: true }))], aiTableRows);
+    const rawRows = list.map((w) => [
+      `<b>${esc(w.name)}</b>`,
+      `<span title="${esc(w.topRaw.reason)}">${esc(w.topRaw.reason)}</span>`,
+      h(f0(w.topRaw.count)),
+      `<span title="${esc(w.topAi.reason)}">${esc(w.topAi.reason)}</span>`,
+      h(f0(w.topAi.count))
+    ]);
+    const rawTable = tableBox(['الويكيبيديا', 'أعلى ملخص منع (منظف)', { label: 'العدد', num: true }, 'أعلى ملخص منع متعلق بالذكاء (منظف)', { label: 'عدد الذكاء', num: true }], rawRows);
+    return section('سجلات المنع والمنع المتعلق بالذكاء الاصطناعي في الويكيبيديا الخمس',
+      `مقارنة نشاط سجل منع ميدياويكي في 2026 بين ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية، بما في ذلك مجموعة المنع المتعلقة بالذكاء الاصطناعي. تشمل فئات الأسباب وكشف الذكاء الاصطناعي الآن كلمات إيطالية وأوكرانية وصينية؛ ملخصات المنع نص حر، لذا فالكشف بالكلمات المفتاحية يميل إلى الاستدعاء ويعتمد على ما كتبه الإداريون. صفحات كل ويكيبيديا: ${list.map((w) => `<a href="${w.blocksPage}">سجل منع ${esc(w.short)}</a>`).join(' · ')}.`,
+      `${cards}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${rateCharts}</div>
+      <div class="mt14">${aiSeason}</div>
+      <div class="mt14">${chartCard('الفئات الفرعية لمنع الذكاء الاصطناعي عبر الويكيبيديا الخمس', 'الأعداد وبين قوسين حصة كل ويكيبيديا من إجراءات منعها المتعلقة بالذكاء', aiCatTable)}</div>
+      <div class="mt14">${rawTable}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة سجل المنع.</b> يتبع حجم سجل المنع الخام حجم الويكيبيديا، لذا فمخطط لكل 100 ألف هو المقارنة العادلة: <b>${esc(highestRate.name)}</b> لديها أعلى معدل إجراءات منع (${f0(highestRate.per)} لكل 100 ألف مستخدم نشط). وبالنسبة للمنع المتعلق بالذكاء الاصطناعي، <b>${esc(highestAiRate.name)}</b> لديها أعلى معدل موثق (${f1(highestAiRate.aiPer)} لكل 100 ألف)؛ و<b>${esc(topAiRaw.name)}</b> تمثل ${f0(topAiRaw.ai.count)} من أصل ${f0(totals.ai)} إجراء منع متعلق بالذكاء عبر الويكيبيديا الخمس. ملخصات المنع الإيطالية والأوكرانية والصينية مكتوبة بلغاتها المحلية، لذا قد تعكس الأعداد الموثقة الأقل في تلك الويكيبيديا صياغة/ذكر المصطلح بقدر ما تعكس الانتشار الفعلي؛ تعامل مع المقارنة كمؤشر على المنع الموثق المتعلق بالذكاء من قبل الإداريين، لا كتقدير للانتشار.</p></div>`,
+      'five-wiki-blocks');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -2433,15 +2645,16 @@
       en, ar, sE, sA, dE, dA, activeRatio,
       botShareAll, botEffect,
       topStats: { en: topStats(en), ar: topStats(ar) },
-      blocks: ALL.blocks
+      blocks: ALL.blocks,
+      datasets: { en: ALL.en[mode], ar: ALL.ar[mode], it: ALL.it[mode], uk: ALL.uk[mode], zh: ALL.zh[mode] }
     };
   }
 
   function renderCaseStudy() {
     const ctx = buildContext();
     const brand = document.querySelector('.brand');
-    if (brand) brand.innerHTML = '<span class="dot">📊</span> دراسة حالة · ويكيبيديا الإنجليزية والعربية 2026';
-    document.title = 'دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026';
+    if (brand) brand.innerHTML = '<span class="dot">📊</span> دراسة حالة · خمس ويكيبيديات 2026';
+    document.title = 'دراسة حالة — خمس ويكيبيديات 2026';
     const navLink = document.querySelector('.topnav a[data-nav="case-study"]');
     if (navLink) navLink.classList.add('active');
     const html = [
@@ -2450,6 +2663,7 @@
       renderAbstract(ctx),
       renderGuide(ctx),
       renderMethodology(ctx),
+      renderFiveWikis(ctx),
       renderHeadline(ctx),
       renderNormalization(ctx),
       renderIntensity(ctx),
@@ -2471,6 +2685,7 @@
       renderBots(ctx),
       renderBlocks(ctx),
       renderAiBlocks(ctx),
+      renderFiveWikiBlocks(ctx),
       renderFaq(ctx),
       renderReconciliation(ctx),
       renderLimitations(ctx),
@@ -2493,7 +2708,7 @@
     const el = $('#footer');
     if (!el) return;
     const mode = ctx.mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)';
-    el.innerHTML = `<div><b>دراسة حالة عابرة للويكيات — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026</b> · تم التوليد ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · النطاق 0 (المقالات) · <b>${mode}</b></div>
+    el.innerHTML = `<div><b>دراسة حالة عابرة للويكيات — ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية 2026</b> · تم التوليد ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · النطاق 0 (المقالات) · <b>${mode}</b></div>
       <div>البيانات: ${esc(ctx.en.meta.source.database || '')} و${esc(ctx.ar.meta.source.database || '')} نسخ تحليلات عبر Toolforge · HTML/JSON ساكن · يُفتح عبر HTTP وليس file://</div>`;
   }
 
@@ -2526,7 +2741,11 @@
     const urls = {
       enAll: '../data.json', enNo: '../data-nobot.json',
       arAll: 'data.json', arNo: 'data-nobot.json',
-      blocksEn: '../blocks.json', blocksAr: 'blocks.json'
+      itAll: '../itwiki/data.json', itNo: '../itwiki/data-nobot.json',
+      ukAll: '../ukwiki/data.json', ukNo: '../ukwiki/data-nobot.json',
+      zhAll: '../zhwiki/data.json', zhNo: '../zhwiki/data-nobot.json',
+      blocksEn: '../blocks.json', blocksAr: 'blocks.json',
+      blocksIt: '../itwiki/blocks.json', blocksUk: '../ukwiki/blocks.json', blocksZh: '../zhwiki/blocks.json'
     };
     return Promise.all(Object.entries(urls).map(([key, url]) => fetch(url).then((r) => {
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -2536,7 +2755,10 @@
       ALL = {
         en: { all: o.enAll, nobots: o.enNo },
         ar: { all: o.arAll, nobots: o.arNo },
-        blocks: { en: o.blocksEn, ar: o.blocksAr }
+        it: { all: o.itAll, nobots: o.itNo },
+        uk: { all: o.ukAll, nobots: o.ukNo },
+        zh: { all: o.zhAll, nobots: o.zhNo },
+        blocks: { en: o.blocksEn, ar: o.blocksAr, it: o.blocksIt, uk: o.blocksUk, zh: o.blocksZh }
       };
       return ALL;
     });
@@ -2558,7 +2780,7 @@
       });
     }
     const loading = $('#loading');
-    if (loading) loading.textContent = 'جارٍ تحميل بيانات ويكيبيديا الإنجليزية والعربية ...';
+    if (loading) loading.textContent = 'جارٍ تحميل بيانات الويكيبيديا الخمس ...';
     loadAll().then(() => {
       try { renderCaseStudy(); } catch (err) { showError(err); }
     }).catch((err) => showError(err));

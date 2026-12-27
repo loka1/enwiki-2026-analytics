@@ -5,6 +5,9 @@
   const PREF_KEY = 'wiki2026_include_bots';
   const COL_EN = '#f5c451';
   const COL_AR = '#2dd4bf';
+  const COL_IT = '#60a5fa';
+  const COL_UK = '#a78bfa';
+  const COL_ZH = '#fb7185';
   const WEEK_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 
@@ -445,9 +448,9 @@
       'Links to all generated analytics pages'
     ];
     return `<header class="hero cs-hero" id="top">
-      <div class="eyebrow">Cross-wiki case study · 2026 · English Wikipedia vs Arabic Wikipedia</div>
-      <h1>Case Study — English Wikipedia vs Arabic Wikipedia (2026)</h1>
-      <p class="subtitle">A research-style, scale-adjusted comparison of article-namespace editing, new-article production, byte growth, contributor composition, temporal rhythms and top-user concentration on <b>English Wikipedia (enwiki)</b> and <b>Arabic Wikipedia (arwiki)</b>. Because English Wikipedia has roughly <b>${ratioFmt(ctx.activeRatio)}</b> as many active users as Arabic Wikipedia (${f0(ctx.dE.active)} vs ${f0(ctx.dA.active)} in this snapshot), raw totals are misleading. Every comparison below is shown as raw, per-user, per-100,000-active-user, same-population counterfactual, or per-1,000-articles-edited, with links to the underlying site pages.</p>
+      <div class="eyebrow">Cross-wiki case study · 2026 · Five Wikipedias</div>
+      <h1>Case Study — Five Wikipedias in 2026</h1>
+      <p class="subtitle">A research-style, scale-adjusted comparison of article-namespace editing, new-article production, byte growth, contributor composition, temporal rhythms, moderation and top-user concentration on <b>English</b>, <b>Arabic</b>, <b>Italian</b>, <b>Ukrainian</b> and <b>Chinese</b> Wikipedia. The newly added <b>five-wiki sections</b> integrate all five projects on common raw and per-active-user footprints, while the deep-dive sections retain the original <b>English vs Arabic</b> comparison (where English Wikipedia has roughly <b>${ratioFmt(ctx.activeRatio)}</b> as many active users as Arabic Wikipedia: ${f0(ctx.dE.active)} vs ${f0(ctx.dA.active)} in this snapshot). Every comparison is shown as raw, per-user, per-100,000-active-user, same-population counterfactual, or per-1,000-articles-edited, with links to the underlying site pages.</p>
       <div class="pills">${pills.map((p) => `<span class="pill">${p}</span>`).join('')}</div>
     </header>`;
   }
@@ -455,7 +458,7 @@
   function renderToc() {
     const items = [
       ['abstract', 'Abstract & executive summary'], ['guide', 'How to read this case study — plain-language guide'],
-      ['methodology', 'Data, scope & methodology'], ['headline', 'Headline comparison — raw volumes'], ['normalization', 'Normalization at equal user base'],
+      ['methodology', 'Data, scope & methodology'], ['five-wikis', 'Five-wiki overview — English, Arabic, Italian, Ukrainian & Chinese'], ['headline', 'Headline comparison — raw volumes (English vs Arabic)'], ['normalization', 'Normalization at equal user base'],
       ['intensity', 'Intensity, efficiency & scale-free metrics'], ['content-size', 'Content footprint & site-size normalization'],
       ['creations', 'Article creation dynamics'], ['groups', 'Editor groups & composition'],
       ['monthly', 'Monthly dynamics & seasonality'], ['activity', 'Activity rhythm — UTC hour & weekday'],
@@ -464,7 +467,7 @@
       ['group-dist', 'Within-group inequality & user-level distributions'], ['productivity', 'Editing-frequency pyramid — participation tiers'],
       ['correlations', 'Monthly correlations & robustness checks'], ['namespaces', 'Namespace footprint — informational context'],
       ['scorecard', 'Comparative scorecard — all key measures'], ['bots', 'Bot sensitivity — excluded vs included'],
-      ['blocks', 'Blocked users & moderation — block logs, reasons and timing'], ['ai-blocks', 'AI-related blocks — LLM misuse, AI agents and generated content'],
+      ['blocks', 'Blocked users & moderation — block logs, reasons and timing (English vs Arabic)'], ['ai-blocks', 'AI-related blocks — LLM misuse, AI agents and generated content (English vs Arabic)'], ['five-wiki-blocks', 'Five-wiki block logs & AI-related blocks'],
       ['faq', 'Interpretive FAQ — common questions'], ['reconciliation', 'Data quality & reconciliation notes'],
       ['limitations', 'Limitations & threats to validity'], ['conclusion', 'Conclusion & synthesis'],
       ['pages', 'Explore all site pages'], ['appendix', 'Appendix — formulas & definitions']
@@ -1154,7 +1157,10 @@
       `<div class="cs-link-grid">
         <div class="panel cs-note"><h3>English Wikipedia pages</h3><div class="link-list"><a href="index.html">Home — year at a glance →</a><a href="all.html">All Year 2026 — full analysis →</a><a href="groups.html">User groups — yearly analysis →</a><a href="top-2026.html">Top users 2026 →</a><a href="day-${esc(firstE)}.html">First day page (${esc(firstE)}) →</a><a href="day-${esc(latestE)}.html">Latest day page (${esc(latestE)}) →</a><a href="DOCUMENTATION.md">English documentation →</a><a href="README.md">English README →</a></div></div>
         <div class="panel cs-note"><h3>Arabic Wikipedia pages</h3><div class="link-list"><a href="arwiki/index.html">Home — year at a glance →</a><a href="arwiki/all.html">All Year 2026 — full analysis →</a><a href="arwiki/groups.html">User groups — yearly analysis →</a><a href="arwiki/top-2026.html">Top users 2026 →</a><a href="arwiki/day-${esc(firstA)}.html">First day page (${esc(firstA)}) →</a><a href="arwiki/day-${esc(latestA)}.html">Latest day page (${esc(latestA)}) →</a><a href="arwiki/DOCUMENTATION.md">Arabic documentation →</a><a href="arwiki/README.md">Arabic README →</a></div></div>
-        <div class="panel cs-note"><h3>Cross-wiki comparison</h3><div class="link-list"><a href="case-study.html">This case study (top) →</a><a href="#normalization">Equal-user-base normalization →</a><a href="#intensity">Scale-free intensity metrics →</a><a href="#groups">Group composition →</a><a href="#bots">Bot sensitivity →</a><a href="#limitations">Limitations →</a></div></div>
+        <div class="panel cs-note"><h3>Italian Wikipedia pages</h3><div class="link-list"><a href="itwiki/index.html">Home — year at a glance →</a><a href="itwiki/all.html">All Year 2026 →</a><a href="itwiki/groups.html">User groups →</a><a href="itwiki/top-2026.html">Top users 2026 →</a><a href="itwiki/blocks.html">Block logs & AI blocks →</a><a href="itwiki/DOCUMENTATION.md">Italian wiki documentation →</a></div></div>
+        <div class="panel cs-note"><h3>Ukrainian Wikipedia pages</h3><div class="link-list"><a href="ukwiki/index.html">Home — year at a glance →</a><a href="ukwiki/all.html">All Year 2026 →</a><a href="ukwiki/groups.html">User groups →</a><a href="ukwiki/top-2026.html">Top users 2026 →</a><a href="ukwiki/blocks.html">Block logs & AI blocks →</a><a href="ukwiki/DOCUMENTATION.md">Ukrainian wiki documentation →</a></div></div>
+        <div class="panel cs-note"><h3>Chinese Wikipedia pages</h3><div class="link-list"><a href="zhwiki/index.html">Home — year at a glance →</a><a href="zhwiki/all.html">All Year 2026 →</a><a href="zhwiki/groups.html">User groups →</a><a href="zhwiki/top-2026.html">Top users 2026 →</a><a href="zhwiki/blocks.html">Block logs & AI blocks →</a><a href="zhwiki/DOCUMENTATION.md">Chinese wiki documentation →</a></div></div>
+        <div class="panel cs-note"><h3>Cross-wiki comparison</h3><div class="link-list"><a href="case-study.html">This case study (top) →</a><a href="wikis.html">5-wiki overview hub →</a><a href="#five-wikis">Five-wiki overview →</a><a href="#five-wiki-blocks">Five-wiki blocks & AI →</a><a href="#normalization">Equal-user-base normalization →</a><a href="#intensity">Scale-free intensity metrics →</a><a href="#groups">Group composition →</a><a href="#bots">Bot sensitivity →</a><a href="#limitations">Limitations →</a></div></div>
       </div>
       <div class="mt14">${monthTable}</div>
       <div class="panel cs-note mt14"><p><b>Day-level coverage.</b> Every loaded day has its own standalone page under both sites: <code>day-YYYY-MM-DD.html</code> for English Wikipedia and <code>arwiki/day-YYYY-MM-DD.html</code> for Arabic Wikipedia. The first loaded day is <b>${esc(firstE)}</b> and the latest loaded day is <b>${esc(latestE)}</b>; all dates are UTC.</p></div>`,
@@ -2382,6 +2388,214 @@
       'ai-blocks');
   }
 
+  function fiveWikiList(ctx) {
+    const mode = ctx.mode;
+    const defs = [
+      { key: 'en', name: 'English Wikipedia', short: 'English', color: COL_EN, data: ctx.datasets.en, blocks: ctx.blocks.en, site: 'index.html', blocksPage: 'blocks.html', cls: 'gold' },
+      { key: 'ar', name: 'Arabic Wikipedia', short: 'Arabic', color: COL_AR, data: ctx.datasets.ar, blocks: ctx.blocks.ar, site: 'arwiki/index.html', blocksPage: 'arwiki/blocks.html', cls: 'teal' },
+      { key: 'it', name: 'Italian Wikipedia', short: 'Italian', color: COL_IT, data: ctx.datasets.it, blocks: ctx.blocks.it, site: 'itwiki/index.html', blocksPage: 'itwiki/blocks.html', cls: 'blue' },
+      { key: 'uk', name: 'Ukrainian Wikipedia', short: 'Ukrainian', color: COL_UK, data: ctx.datasets.uk, blocks: ctx.blocks.uk, site: 'ukwiki/index.html', blocksPage: 'ukwiki/blocks.html', cls: 'purple' },
+      { key: 'zh', name: 'Chinese Wikipedia', short: 'Chinese', color: COL_ZH, data: ctx.datasets.zh, blocks: ctx.blocks.zh, site: 'zhwiki/index.html', blocksPage: 'zhwiki/blocks.html', cls: 'pink' }
+    ];
+    return defs.map((w) => {
+      const d = derived(w.data);
+      const s = summary(w.data);
+      return { ...w, d, s, t: topStats(w.data), y: w.data.year, blocksData: w.blocks || {} };
+    });
+  }
+
+  function fiveWikiGroupShares(w) {
+    const groups = (w.y.groups || []);
+    const total = num(w.s.edits) || 1;
+    const m = {};
+    groups.forEach((g) => { m[g.key] = num(g.edits); });
+    return {
+      anonymous: div(m.anonymous, total),
+      new_registered: div(m.new_registered, total),
+      autoconfirmed: div(m.autoconfirmed, total),
+      mid: div(num(m.extended_confirmed) + num(m.editor), total),
+      advanced_editor: div(m.advanced_editor, total),
+      sysop: div(m.sysop, total),
+      high_privilege: div(m.high_privilege, total),
+      bot: div(m.bot, total)
+    };
+  }
+
+  function renderFiveWikis(ctx) {
+    const list = fiveWikiList(ctx);
+    const en = list[0];
+    const monthLabels = ((en.y.months || []).map((m, i) => MONTH_SHORT_CS[i] || m.month));
+    const cards = statGrid(list.map((w) => statCard(
+      w.name,
+      f0(w.d.active) + ' active users',
+      `${f0(w.s.edits)} edits · ${f0(w.d.n)} new articles · ${f0(w.blocksData.summary ? w.blocksData.summary.block_actions : 0)} block actions`,
+      w.cls,
+      `${w.name} 2026 snapshot; selected bot view`
+    )));
+    const headlineRows = list.map((w) => [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f0(w.s.active_users)), h(f0(w.s.edits)), h(f0(w.s.pages)), h(f0(w.d.n)), h(f0(w.s.creations)), h(bytes(w.s.added)), h(f0(w.s.avg_revision_size) + ' B'),
+      c(`<a href="${w.site}">Home</a> · <a href="${w.blocksPage}">Blocks</a> · <a href="${w.blocksPage}#ai">AI blocks</a>`)
+    ]);
+    const headlineTable = tableBox([
+      'Wiki', { label: 'Active users', num: true }, { label: 'Namespace 0 edits', num: true },
+      { label: 'Articles edited', num: true }, { label: 'New articles', num: true },
+      { label: 'New pages incl. redirects', num: true }, { label: 'Bytes added', num: true },
+      { label: 'Avg article size', num: true }, 'Site pages'
+    ], headlineRows);
+    const normRows = list.map((w) => {
+      const base = w.site.replace(/index\.html$/, '');
+      return [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f2(w.d.editsPerUser)), h(f2(w.d.pagesPerUser)), h(f0(div(w.d.n, w.d.active) * 100000)),
+      h(bytes(w.d.addedPerUser)), h(pct(w.d.creatorsShare, 2)), h(pct(w.d.minorShare, 2)),
+      h(pct(w.t[0].top10Share, 2)), h(f2(w.d.gapMedian) + ' min'),
+      c(`<a href="${base}all.html">All year</a> · <a href="${base}groups.html">Groups</a>`)
+      ];
+    });
+    const normTable = tableBox([
+      'Wiki', { label: 'Edits / active user', num: true }, { label: 'Articles edited / user', num: true },
+      { label: 'New articles / 100k active', num: true }, { label: 'Bytes added / active user', num: true },
+      { label: 'Creators share of active', num: true }, { label: 'Minor edit share', num: true },
+      { label: 'Top-10 edit share', num: true }, { label: 'Median creation gap', num: true }, 'More'
+    ], normRows);
+    const normCharts = chartGrid([
+      horizontalBox('Edits per active user — all five wikis', 'Namespace 0 edits ÷ active users (selected bot view)', list.map((w) => ({ label: w.name, value: w.d.editsPerUser, display: f2(w.d.editsPerUser), color: w.color }))),
+      horizontalBox('New articles per 100k active users', 'Non-redirect namespace 0 creations ÷ active users × 100,000', list.map((w) => ({ label: w.name, value: div(w.d.n, w.d.active) * 100000, display: f0(div(w.d.n, w.d.active) * 100000), color: w.color }))),
+      horizontalBox('Average article length after edit', 'Mean revision length in bytes after namespace 0 edits', list.map((w) => ({ label: w.name, value: w.d.avgRev, display: f0(w.d.avgRev) + ' B', color: w.color }), { fmtFn: (v) => f0(v) + ' B' })),
+      horizontalBox('Bytes added per active user', 'Positive byte deltas ÷ active users', list.map((w) => ({ label: w.name, value: w.d.addedPerUser, display: bytes(w.d.addedPerUser), color: w.color }), { fmtFn: bytes }))
+    ], 2);
+    const seasonSeries = list.map((w) => ({
+      name: w.name,
+      color: w.color,
+      values: (w.y.months || []).map((m) => div(m.edits, w.s.edits) * 100),
+      fill: false
+    }));
+    const seasonChart = lineBox('Monthly share of annual edits — all five wikis', 'Each wiki’s monthly namespace 0 edits ÷ its own annual edits (%)', seasonSeries, monthLabels, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'Monthly edit share for five wikis' });
+    const groupShares = list.map((w) => ({ w, g: fiveWikiGroupShares(w) }));
+    const groupTable = tableBox([
+      'Wiki', { label: 'Anonymous / temp', num: true }, { label: 'New registered', num: true }, { label: 'Autoconfirmed', num: true },
+      { label: 'Editor / extended', num: true }, { label: 'Advanced rights', num: true }, { label: 'Sysop', num: true },
+      { label: 'High privilege', num: true }, { label: 'Bots', num: true }
+    ], groupShares.map(({ w, g }) => [
+      `<b><a href="${w.site.replace(/index\.html$/, '')}groups.html">${esc(w.name)}</a></b>`,
+      h(pct(g.anonymous, 1)), h(pct(g.new_registered, 1)), h(pct(g.autoconfirmed, 1)), h(pct(g.mid, 1)),
+      h(pct(g.advanced_editor, 1)), h(pct(g.sysop, 1)), h(pct(g.high_privilege, 1)), h(pct(g.bot, 1))
+    ]));
+    const topEdits = list.slice().sort((a, b) => b.s.edits - a.s.edits)[0];
+    const topActive = list.slice().sort((a, b) => b.d.active - a.d.active)[0];
+    const topPerUser = list.slice().sort((a, b) => b.d.editsPerUser - a.d.editsPerUser)[0];
+    const topCre = list.slice().sort((a, b) => b.d.creationsPerUser - a.d.creationsPerUser)[0];
+    const totalEdits = list.reduce((a, w) => a + num(w.s.edits), 0);
+    const totalActive = list.reduce((a, w) => a + num(w.s.active_users), 0);
+    return section('Five-wiki overview — English, Arabic, Italian, Ukrainian and Chinese Wikipedia (2026)',
+      `This section integrates the three newly added projects into the cross-wiki comparison. The deep-dive sections that follow retain the original English-vs-Arabic analysis; this five-wiki lens puts all five projects on common raw and scale-free footprints using the currently selected bot view (${ctx.modeLabel.toLowerCase()}). Open each project’s own site from the <a href="wikis.html">5-wiki overview hub</a> or the links below.`,
+      `${cards}
+      <div class="panel cs-note mt14"><p><b>Scale snapshot.</b> Together the five wikis total <b>${f0(totalEdits)}</b> namespace 0 edits and <b>${f0(totalActive)}</b> summed per-wiki active users (the same person can edit multiple wikis). <b>${esc(topEdits.name)}</b> contributes the most raw edits (${f0(topEdits.s.edits)}), <b>${esc(topActive.name)}</b> the most active users (${f0(topActive.d.active)}), while <b>${esc(topPerUser.name)}</b> has the highest edits per active user (${f2(topPerUser.d.editsPerUser)}) and <b>${esc(topCre.name)}</b> the highest new articles per active user (${f3(topCre.d.creationsPerUser)}).</p></div>
+      <div class="mt14">${headlineTable}</div>
+      <div class="mt14">${tableBox(['Normalized measure (2026)', 'Scale-free value'], [
+        ['Edits per active user', 'Namespace 0 edits ÷ active users'],
+        ['New articles per 100k active users', 'Non-redirect creations ÷ active users × 100,000'],
+        ['Bytes added per active user', 'Positive byte deltas ÷ active users'],
+        ['Creator share', 'Creators of new articles ÷ active users'],
+        ['Top-10 edit share', 'Top 10 users’ edits ÷ all namespace 0 edits'],
+        ['Median creation gap', 'Median minutes between consecutive creations by the same user']
+      ])}</div>
+      <div class="mt14">${normTable}</div>
+      <div class="mt14">${normCharts}</div>
+      <div class="mt14">${seasonChart}</div>
+      <div class="mt14">${chartCard('Editor-group composition across five wikis', 'Share of 2026 namespace 0 edits by exclusive primary user tier; Italian Wikipedia has no separate editor/extended-confirmed tier', groupTable)}</div>
+      <div class="panel cs-note mt14"><p><b>How to read the five-wiki tables.</b> Italian, Ukrainian and Chinese Wikipedia are independent language communities with their own right structures, so tiers are harmonized into comparable categories: “Editor / extended” merges the editor group (Arabic, Ukrainian) and extended-confirmed group (English, Chinese); Italian Wikipedia has no such middle tier. Raw totals differ by orders of magnitude, while per-user and per-100k figures make the projects comparable. Use the header bot switch to check how bots change each wiki; all five sites have the same switch and datasets.</p></div>`,
+      'five-wikis');
+  }
+
+  function renderFiveWikiBlocks(ctx) {
+    const list = fiveWikiList(ctx).map((w) => {
+      const B = w.blocksData || {};
+      const s = B.summary || {};
+      const ai = B.ai || { count: 0, share_of_block_actions: 0 };
+      const per = div(s.block_actions || 0, w.d.active) * 100000;
+      const aiPer = div(ai.count || 0, w.d.active) * 100000;
+      const topCat = ((B.reasons && B.reasons.categories) || [])[0] || { label: '—', count: 0, share: 0 };
+      const topAi = (ai.top_raw || [])[0] || { reason: '—', count: 0 };
+      const topRaw = ((B.reasons && B.reasons.top_raw) || [])[0] || { reason: '—', count: 0 };
+      return { ...w, B, bs: s, ai, per, aiPer, topCat, topAi, topRaw };
+    });
+    const totals = {
+      blocks: list.reduce((a, w) => a + num(w.bs.block_actions), 0),
+      ai: list.reduce((a, w) => a + num(w.ai.count), 0),
+      active: list.reduce((a, w) => a + num(w.d.active), 0)
+    };
+    const highestRate = list.slice().sort((a, b) => b.per - a.per)[0];
+    const highestAiRate = list.slice().sort((a, b) => b.aiPer - a.aiPer)[0];
+    const topAiRaw = list.slice().sort((a, b) => num(b.ai.count) - num(a.ai.count))[0];
+    const cards = statGrid([
+      statCard('Block actions across five wikis', f0(totals.blocks), `${f0(list.reduce((a, w) => a + num(w.ai.count), 0))} AI-related; sum of per-wiki block + reblock`, 'gold'),
+      statCard('Highest block action rate', `${f0(highestRate.per)} / 100k`, `${highestRate.name} (${f0(highestRate.bs.block_actions)} block actions)`, 'teal'),
+      statCard('AI-related block actions across five wikis', f0(totals.ai), `Largest: ${topAiRaw.name} — ${f0(topAiRaw.ai.count)} (${pct(topAiRaw.ai.share_of_block_actions, 2)} of its block actions)`, 'pink'),
+      statCard('Highest AI-related block rate', `${f1(highestAiRate.aiPer)} / 100k`, `${highestAiRate.name} — ${f0(highestAiRate.ai.count)} AI-related blocks`, 'purple')
+    ]);
+    const rows = list.map((w) => [
+      `<b><a href="${w.site}">${esc(w.name)}</a></b>`,
+      h(f0(w.bs.block_actions)), h(f0(w.per)), h(f0(w.bs.new_blocks)), h(f0(w.bs.unblocks)),
+      h(esc(w.topCat.label)), h(pct(w.topCat.share, 1)),
+      c(pct(div((w.B.target_types || []).find((x) => x.key === 'temporary_account')?.count || 0, w.bs.block_actions || 1), 1)),
+      h(f0(w.ai.count)), h(pct(w.ai.share_of_block_actions, 2)), h(f1(w.aiPer)),
+      c(`<a href="${w.blocksPage}">Blocks</a> · <a href="${w.blocksPage}#ai">AI section</a>`)
+    ]);
+    const table = tableBox([
+      'Wiki', { label: 'Block actions', num: true }, { label: 'Per 100k active', num: true },
+      { label: 'New blocks', num: true }, { label: 'Unblocks', num: true },
+      'Top reason category', { label: 'Share', num: true }, { label: 'Temp accounts', num: true },
+      { label: 'AI blocks', num: true }, { label: 'AI share', num: true }, { label: 'AI / 100k', num: true }, 'Pages'
+    ], rows);
+    const rateCharts = chartGrid([
+      horizontalBox('Block actions per 100k active users — five wikis', 'Block + reblock actions ÷ active users × 100,000 (selected bot view)', list.map((w) => ({ label: w.name, value: w.per, display: f0(w.per), color: w.color }))),
+      horizontalBox('AI-related block actions per 100k active users', 'Keyword-detected AI-related block + reblock actions ÷ active users × 100,000', list.map((w) => ({ label: w.name, value: w.aiPer, display: f1(w.aiPer), color: w.color }))),
+      horizontalBox('AI-related share of all block actions', 'AI-related block actions ÷ all block + reblock actions', list.map((w) => ({ label: w.name, value: num(w.ai.share_of_block_actions) * 100, display: pct(w.ai.share_of_block_actions, 2), color: w.color }), { fmtFn: (v) => f2(v) + '%' })),
+      horizontalBox('AI-related block actions — raw counts', 'Raw counts are dominated by English Wikipedia; compare per-100k above', list.map((w) => ({ label: w.name, value: num(w.ai.count), display: f0(w.ai.count), color: w.color })))
+    ], 2);
+    const aiMonths = ((list[0].B && list[0].B.monthly) || []).map((m, i) => MONTH_SHORT_CS[i] || m.month);
+    const aiSeason = lineBox('Monthly share of each wiki’s AI-related block actions', 'Each wiki’s monthly AI-related block actions ÷ its own annual AI-related count (%)', list.map((w) => ({
+      name: w.name, color: w.color, fill: false,
+      values: ((w.ai.monthly || []).map((m) => div(m.count || 0, num(w.ai.count) || 1) * 100))
+    })), aiMonths, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'Monthly AI-related block share across five wikis' });
+    const aiKeys = [];
+    list.forEach((w) => (w.ai.categories || []).forEach((c) => { if (!aiKeys.includes(c.key)) aiKeys.push(c.key); }));
+    const aiCatMap = {};
+    list.forEach((w) => { aiCatMap[w.key] = {}; (w.ai.categories || []).forEach((c) => { aiCatMap[w.key][c.key] = c; }); });
+    const aiCatLabel = (key) => {
+      for (const w of list) { const c = (w.ai.categories || []).find((x) => x.key === key); if (c) return c.label; }
+      return key;
+    };
+    const aiTableRows = aiKeys.map((key) => [
+      `<b>${esc(aiCatLabel(key))}</b>`,
+      ...list.map((w) => {
+        const c = aiCatMap[w.key][key];
+        return h(c ? `${f0(c.count)} (${pct(num(c.count) / (num(w.ai.count) || 1), 1)})` : '—');
+      })
+    ]);
+    const aiCatTable = tableBox(['AI subcategory', ...list.map((w) => ({ label: `${w.short} count`, num: true }))], aiTableRows);
+    const rawRows = list.map((w) => [
+      `<b>${esc(w.name)}</b>`,
+      `<span title="${esc(w.topRaw.reason)}">${esc(w.topRaw.reason)}</span>`,
+      h(f0(w.topRaw.count)),
+      `<span title="${esc(w.topAi.reason)}">${esc(w.topAi.reason)}</span>`,
+      h(f0(w.topAi.count))
+    ]);
+    const rawTable = tableBox(['Wiki', 'Top block summary (cleaned)', { label: 'Count', num: true }, 'Top AI-related block summary (cleaned)', { label: 'AI count', num: true }], rawRows);
+    return section('Five-wiki block logs & AI-related blocks',
+      `Comparison of 2026 MediaWiki block-log activity across English, Arabic, Italian, Ukrainian and Chinese Wikipedia, including the AI-related block subset. Reason categories and AI detection now include Italian, Ukrainian and Chinese keywords; block summaries are free text, so keyword detection is recall-oriented and depends on what administrators wrote. Full per-wiki pages: ${list.map((w) => `<a href="${w.blocksPage}">${esc(w.short)} blocks</a>`).join(' · ')}.`,
+      `${cards}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${rateCharts}</div>
+      <div class="mt14">${aiSeason}</div>
+      <div class="mt14">${chartCard('AI-related block subcategories across five wikis', 'Counts and (in parentheses) share of that wiki’s AI-related block actions', aiCatTable)}</div>
+      <div class="mt14">${rawTable}</div>
+      <div class="panel cs-note mt14"><p><b>Block-log reading.</b> Raw block-log volume follows wiki size, so the per-100k chart is the fair comparison: <b>${esc(highestRate.name)}</b> has the highest block-action rate (${f0(highestRate.per)} per 100k active users). For AI-related blocks, <b>${esc(highestAiRate.name)}</b> has the highest documented rate (${f1(highestAiRate.aiPer)} per 100k); <b>${esc(topAiRaw.name)}</b> accounts for ${f0(topAiRaw.ai.count)} of the ${f0(totals.ai)} AI-related block actions across the five wikis. Italian, Ukrainian and Chinese block summaries are written in local languages, so lower documented AI counts in those wikis may reflect wording/mentioning as much as underlying incidence; treat the comparison as an indicator of administrator-documented AI-related blocks, not a prevalence estimate.</p></div>`,
+      'five-wiki-blocks');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -2433,15 +2647,16 @@
       en, ar, sE, sA, dE, dA, activeRatio,
       botShareAll, botEffect,
       topStats: { en: topStats(en), ar: topStats(ar) },
-      blocks: ALL.blocks
+      blocks: ALL.blocks,
+      datasets: { en: ALL.en[mode], ar: ALL.ar[mode], it: ALL.it[mode], uk: ALL.uk[mode], zh: ALL.zh[mode] }
     };
   }
 
   function renderCaseStudy() {
     const ctx = buildContext();
     const brand = document.querySelector('.brand');
-    if (brand) brand.innerHTML = '<span class="dot">📊</span> Cross-Wiki Case Study · 2026';
-    document.title = 'English vs Arabic Wikipedia 2026 — Case Study';
+    if (brand) brand.innerHTML = '<span class="dot">📊</span> Five-Wiki Case Study · 2026';
+    document.title = 'Five Wikipedias 2026 — Cross-Wiki Case Study';
     const navLink = document.querySelector('.topnav a[data-nav="case-study"]');
     if (navLink) navLink.classList.add('active');
     const html = [
@@ -2450,6 +2665,7 @@
       renderAbstract(ctx),
       renderGuide(ctx),
       renderMethodology(ctx),
+      renderFiveWikis(ctx),
       renderHeadline(ctx),
       renderNormalization(ctx),
       renderIntensity(ctx),
@@ -2471,6 +2687,7 @@
       renderBots(ctx),
       renderBlocks(ctx),
       renderAiBlocks(ctx),
+      renderFiveWikiBlocks(ctx),
       renderFaq(ctx),
       renderReconciliation(ctx),
       renderLimitations(ctx),
@@ -2493,7 +2710,7 @@
     const el = $('#footer');
     if (!el) return;
     const mode = ctx.mode === 'all' ? 'bots included' : 'bots excluded (default)';
-    el.innerHTML = `<div><b>Cross-wiki case study — English Wikipedia vs Arabic Wikipedia 2026</b> · generated ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · namespace 0 (articles) · <b>${mode}</b></div>
+    el.innerHTML = `<div><b>Cross-wiki case study — English, Arabic, Italian, Ukrainian & Chinese Wikipedia 2026</b> · generated ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · namespace 0 (articles) · <b>${mode}</b></div>
       <div>Data: ${esc(ctx.en.meta.source.database || '')} and ${esc(ctx.ar.meta.source.database || '')} analytics replicas via Toolforge · static HTML/JSON · open through HTTP, not file://</div>`;
   }
 
@@ -2526,7 +2743,11 @@
     const urls = {
       enAll: 'data.json', enNo: 'data-nobot.json',
       arAll: 'arwiki/data.json', arNo: 'arwiki/data-nobot.json',
-      blocksEn: 'blocks.json', blocksAr: 'arwiki/blocks.json'
+      itAll: 'itwiki/data.json', itNo: 'itwiki/data-nobot.json',
+      ukAll: 'ukwiki/data.json', ukNo: 'ukwiki/data-nobot.json',
+      zhAll: 'zhwiki/data.json', zhNo: 'zhwiki/data-nobot.json',
+      blocksEn: 'blocks.json', blocksAr: 'arwiki/blocks.json',
+      blocksIt: 'itwiki/blocks.json', blocksUk: 'ukwiki/blocks.json', blocksZh: 'zhwiki/blocks.json'
     };
     return Promise.all(Object.entries(urls).map(([key, url]) => fetch(url).then((r) => {
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -2536,7 +2757,10 @@
       ALL = {
         en: { all: o.enAll, nobots: o.enNo },
         ar: { all: o.arAll, nobots: o.arNo },
-        blocks: { en: o.blocksEn, ar: o.blocksAr }
+        it: { all: o.itAll, nobots: o.itNo },
+        uk: { all: o.ukAll, nobots: o.ukNo },
+        zh: { all: o.zhAll, nobots: o.zhNo },
+        blocks: { en: o.blocksEn, ar: o.blocksAr, it: o.blocksIt, uk: o.blocksUk, zh: o.blocksZh }
       };
       return ALL;
     });
@@ -2558,7 +2782,7 @@
       });
     }
     const loading = $('#loading');
-    if (loading) loading.textContent = 'Loading both Wikipedia datasets ...';
+    if (loading) loading.textContent = 'Loading five Wikipedia datasets ...';
     loadAll().then(() => {
       try { renderCaseStudy(); } catch (err) { showError(err); }
     }).catch((err) => showError(err));

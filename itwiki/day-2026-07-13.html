@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>July 13, 2026 — Italian Wikipedia 2026 Analytics</title>
+  <meta name="description" content="Italian Wikipedia daily analytics for 2026-07-13 (UTC, namespace 0)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="day" data-month="2026-07" data-date="2026-07-13">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><span class="dot">📊</span> Italian Wikipedia · 2026 Analytics</div>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="index.html" data-nav="index">Home</a>
+        <a href="all.html" data-nav="all">All Year</a>
+        <a href="groups.html" data-nav="groups">Groups</a>
+        <a href="blocks.html" data-nav="blocks">Blocks</a>
+        <a href="top-2026.html" data-nav="top-year">Top Users</a>
+        <a href="../case-study.html" data-nav="case-study">Case Study</a>
+        <a href="../wikis.html">All Wikis</a>
+        <details class="wiki-menu">
+          <summary>🌐 Wikis</summary>
+          <div class="wiki-menu-list">
+            <a href="../index.html">English Wikipedia</a>
+            <a href="../arwiki/index.html">Arabic Wikipedia</a>
+            <a href="../itwiki/index.html">Italian Wikipedia</a>
+            <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
+            <a href="../zhwiki/index.html">Chinese Wikipedia</a>
+            <a href="../wikis.html">5-Wiki Overview</a>
+          </div>
+        </details>
+        <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
+          <input type="checkbox" id="includeBotsToggle" />
+          <span class="bots-track"><span class="bots-thumb"></span></span>
+          <span class="bots-label">Include bots</span>
+        </label>
+      </nav>
+    </div>
+    <nav class="navdays" id="navdays" aria-label="Months"></nav>
+    <div id="app"></div>
+    <div id="loading" class="loading">Loading data.json ...</div>
+    <main id="main" style="display:none"></main>
+    <footer id="footer" class="footer"></footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

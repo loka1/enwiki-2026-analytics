@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build 2026 block-log analytics datasets for enwiki and arwiki.
+"""Build 2026 block-log analytics datasets for all five wikis.
 
-Reads raw/blocks_enwiki.tsv and raw/blocks_arwiki.tsv, classifies block
-reasons/targets/durations in Python, and writes blocks.json (enwiki) and
-arwiki/blocks.json (arwiki).
+Reads raw/blocks_<wiki>.tsv for enwiki, arwiki, itwiki, ukwiki, zhwiki,
+classifies block reasons/targets/durations in Python, and writes each
+site's blocks.json.
 """
 import base64
 import datetime as dt
 import ipaddress
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -45,6 +46,10 @@ CATEGORIES = [
     ("username_policy", "Username policy violation", "مخالفة سياسة أسماء المستخدمين", [
         r"username", r"user name", r"inappropriate name", r"unacceptable name", r"disruptive username", r"impersonat", r"uw-uhblock", r"uw-ublock", r"uw-softerblock", r"uw-vaublock", r"اسم المستخدم", r"اسم مستخدم", r"اسم غير", r"اسم مضلل", r"انتحال", r"اسم مسيء", r"اسم مخالف",
     ]),
+    ("abuse_filter", "Abuse filter / automated filter blocks", "منع مرشح الإساءة / الفلاتر الآلية", [
+        r"abuse filter", r"edit filter", r"filtro anti abusi", r"filtro a punteggio", r"filtro.*abusi",
+        r"фільтр зловживань", r"фільтром зловживань", r"фильтр злоупотреблений", r"滥用过滤器", r"防滥用过滤器", r"防濫用過濾器", r"自動過濾器", r"自动过滤器",
+    ]),
     ("vandalism", "Vandalism & deliberate damage", "التخريب والإفساد المتعمد", [
         r"vandal", r"vaublock", r"uw-vandal", r"تخريب", r"تخريبي", r"عبث", r"إفساد", r"إتلاف",
     ]),
@@ -62,17 +67,75 @@ CATEGORY_META = {k: (en, ar) for k, en, ar, _ in CATEGORIES}
 CATEGORY_META["no_reason"] = ("No reason given", "بدون سبب مذكور")
 CATEGORY_META["other"] = ("Other / uncategorized", "أخرى / غير مصنفة")
 COMPILED = [(key, [re.compile(p, re.I) for p in pats]) for key, _, _, pats in CATEGORIES]
+EXTRA_CATEGORY_PATTERNS = {
+    "safety_legal": [
+        r"minoren|minore|bambin|tutela dei minori|abuso su minori|legale|minaccia legale",
+        r"неповнолітн|дитин|загроз|погроз|правов",
+        r"未成年|儿童|兒童|法律|威胁|威脅",
+    ],
+    "harassment": [
+        r"molest|insult|minacc|aggression|persecuz|bullismo",
+        r"цькуван|образ|погроз|переслідуван|харасмент",
+        r"骚扰|騷擾|侮辱|攻击|攻擊|威胁|威脅|霸凌",
+    ],
+    "privacy_copyright": [
+        r"copyright|violazione|diritti d.autore|biografia|diffamaz|privacy",
+        r"авторськ|порушення авторських|приватн|біограф|наклеп",
+        r"版权|版權|侵权|侵權|隐私|隱私|诽谤|誹謗|传记|傳記",
+    ],
+    "open_proxy": [
+        r"proxy|vpn|hosting|server|datacenter|tor",
+        r"проксі|vpn|хостинг|сервер|дата-центр",
+        r"代理|开放代理|開放代理|vpn|主机|主機|数据中心|數據中心",
+    ],
+    "sockpuppet": [
+        r"sock|fantoccio|evasione|blocco|utente multiplo|checkuser|cu\b|lta",
+        r"ляльк|обхід|обход|блокуван|кілька облікових|checkuser|ляльков",
+        r"傀儡|绕过|繞過|滥用|濫用|多个账户|多個帳戶|checkuser",
+    ],
+    "spam": [
+        r"spam|promoz|pubblicit|marketing|seo|annunci",
+        r"спам|реклам|просуван|маркетинг|seo",
+        r"spam|广告|廣告|宣传|宣傳|推广|推廣|营销|營銷|垃圾",
+    ],
+    "username_policy": [
+        r"nome utente|nome inappropriato|nome utente inappropriato|imperson",
+        r"ім.?я користувача|неприйнятне|недопустиме|імені|образлив",
+        r"用户名|用戶名|不当|不當|冒充|违反|違反",
+    ],
+    "vandalism": [
+        r"vandal|distruz|manomission|danneggiament|edit war",
+        r"вандал|пошкодж|наруг|знущан",
+        r"破坏|破壞|故意破坏|惡意|恶意",
+    ],
+    "bot_automation": [
+        r"bot|automat|script|robot|non autorizzato",
+        r"бот|автомат|скрипт|робот|несанкціонован",
+        r"机器人|機器人|自動|自动|脚本|腳本|程序",
+    ],
+    "arbitration_sanctions": [
+        r"arbitration|sanzion|divieto|bando|community ban|global",
+        r"арбітраж|санкц|заборон|бан|блокуван",
+        r"仲裁|制裁|封禁|禁制|社区|社區|基金會",
+    ],
+    "disruptive_nothere": [
+        r"guerra di modifiche|edit war|disturbo|pov|non qui|competenza|troll|fonti",
+        r"війна редагувань|перешкод|не тут|компетент|трол|джерел|pov",
+        r"编辑战|編輯戰|扰乱|擾亂|破坏性|破壞性|未提供来源|未提供來源|观点|觀點|能力| Troll",
+    ],
+}
+COMPILED = [(key, [re.compile(p, re.I) for p in (pats + EXTRA_CATEGORY_PATTERNS.get(key, []))]) for key, _, _, pats in CATEGORIES]
 
 
 
 AI_PATTERNS = [
-    r"(?i)(?<![a-z])ai(?![a-z])",
-    r"(?i)artificial intelligence",
+    r"(?<![A-Za-z])AI(?![A-Za-z])",
+    r"(?i)artificial intelligence|intelligenza artificiale|штучний інтелект|штучний iнтелект|人工智能",
     r"(?i)chat\s*gpt|chatgpt|openai",
-    r"(?i)\bllm(s)?\b|large language model",
-    r"(?i)ai[- ]?generated|ai[- ]?agent|ai[- ]?powered|ai slop|ai spambot",
-    r"(?i)chatbot|gemini|copilot|claude|autonomous",
-    r"ذكاء\s*اصطناعي|الذكاء\s*الاصطناعي|شات\s*جي\s*بي\s*تي|تشات\s*جي\s*بي\s*تي|مولد(ة)?\s*(بـ|ب)?الذكاء|توليد\s*مقالات|محتوى\s*مولد|مقالات\s*مولدة|مولد\s*باستخدام",
+    r"(?i)\bllm(s)?\b|large language model|modello linguistico|мовна модель|大模型|语言模型|語言模型",
+    r"(?i)ai[- ]?generated|ai[- ]?agent|ai[- ]?powered|ai slop|ai spambot|generato da ai|ші-генерован|згенерован[а-яіїєґ]*",
+    r"(?i)chatbot|gemini|copilot|claude|autonomous|chatbot|агент|智能体|智能體",
+    r"ذكاء\s*اصطناعي|الذكاء\s*الاصطناعي|شات\s*جي\s*بي\s*تي|تشات\s*جي\s*بي\s*تي|مولد(ة)?\s*(بـ|ب)?الذكاء|توليد\s*مقالات|محتوى\s*مولد|مقالات\s*مولدة|مولد\s*باستخدام|شات جي بي تي|تشات جي بي تي",
 ]
 AI_PATTERNS = [re.compile(p) for p in AI_PATTERNS]
 AI_CATEGORY_META = [
@@ -95,15 +158,15 @@ def classify_ai(raw):
     blob = raw_l + " " + norm_arabic(raw_l)
     if not is_ai_related(raw):
         return None
-    if re.search(r"spam|promo|advert|slop|link spam|دعاية|سبام|إعلان|ترويج", blob):
+    if re.search(r"spam|promo|advert|slop|link spam|pubblicit|реклам|спам|广告|廣告|宣传|宣傳|推广|垃圾|دعاية|سبام|إعلان|ترويج", blob):
         return "ai_spam"
-    if re.search(r"sock|evasion|multiple accounts|checkuser|\bcu\b|دمية|جورب|تجاوز المنع|تخطي المنع|حسابات", blob):
+    if re.search(r"sock|evasion|multiple accounts|checkuser|\bcu\b|fantoccio|evasione|ляльк|обхід|обход|傀儡|绕过|繞過|滥用|濫用|دمية|جورب|تجاوز المنع|تخطي المنع|حسابات", blob):
         return "ai_sockpuppet"
-    if re.search(r"agent|chatgpt|openai|chatbot|gemini|copilot|claude|autonomous|bot script|أتمتة|وكيل|شات", blob):
+    if re.search(r"agent|chatgpt|openai|chatbot|gemini|copilot|claude|autonomous|bot script|агент|чат-бот|智能体|智能體|聊天机器人|聊天機器人|أتمتة|وكيل|شات", blob):
         return "ai_agent_bot"
-    if re.search(r"generat|مولد|توليد|مقالات مولدة|إنشاء مقالات", blob):
+    if re.search(r"generat|modello linguistico|intelligenza artificiale|згенерован|створен|生成|自动生成|自動生成|مولد|توليد|مقالات مولدة|إنشاء مقالات", blob):
         return "ai_generated_content"
-    if re.search(r"\bllm|large language model|ai noticeboard|نماذج لغوية|ذكاء اصطناعي|الذكاء الاصطناعي", blob):
+    if re.search(r"\bllm|large language model|ai noticeboard|intelligenza artificiale|мовна модель|大模型|语言模型|語言模型|人工智能|نماذج لغوية|ذكاء اصطناعي|الذكاء الاصطناعي", blob):
         return "ai_llm_misuse"
     return "ai_other"
 
@@ -182,12 +245,14 @@ def parse_params(params):
         if "inf" in d or "indef" in d:
             bucket = "indefinite"
         else:
-            mm = re.search(r"(\d+(?:\.\d+)?)\s*(year|month|week|day|hour|minute|second|سنة|شهر|أسبوع|يوم|ساعة|دقيقة)", d)
+            mm = re.search(r"(\d+(?:\.\d+)?)\s*(year|month|week|day|hour|minute|second|anno|anni|mese|mesi|settimana|settimane|giorno|giorni|ora|ore|minuto|minuti|рік|роки|місяць|місяці|тиждень|тижні|день|дні|година|години|хвилина|хвилини|سنة|شهر|أسبوع|يوم|ساعة|دقيقة)", d)
             if mm:
                 n = float(mm.group(1))
                 unit = mm.group(2)
                 mult = {
                     "year": 8760, "month": 720, "week": 168, "day": 24, "hour": 1, "minute": 1 / 60, "second": 1 / 3600,
+                    "anno": 8760, "anni": 8760, "mese": 720, "mesi": 720, "settimana": 168, "settimane": 168, "giorno": 24, "giorni": 24, "ora": 1, "ore": 1, "minuto": 1 / 60, "minuti": 1 / 60,
+                    "рік": 8760, "роки": 8760, "місяць": 720, "місяці": 720, "тиждень": 168, "тижні": 168, "день": 24, "дні": 24, "година": 1, "години": 1, "хвилина": 1 / 60, "хвилини": 1 / 60,
                     "سنة": 8760, "شهر": 720, "أسبوع": 168, "يوم": 24, "ساعة": 1, "دقيقة": 1 / 60,
                 }.get(unit, 1)
                 hours = n * mult
@@ -482,26 +547,28 @@ def build_wiki(wiki, wiki_name, end_date=None):
 
 
 def main():
-    latest = None
-    try:
-        latest = json.loads((ROOT / "data-nobot.json").read_text(encoding="utf-8"))["meta"]["latest_date"]
-    except Exception:
+    specs = [
+        ("enwiki", "English Wikipedia", ROOT / "data-nobot.json", ROOT / "blocks.json"),
+        ("arwiki", "Arabic Wikipedia", ROOT / "arwiki" / "data-nobot.json", ROOT / "arwiki" / "blocks.json"),
+        ("itwiki", "Italian Wikipedia", ROOT / "itwiki" / "data-nobot.json", ROOT / "itwiki" / "blocks.json"),
+        ("ukwiki", "Ukrainian Wikipedia", ROOT / "ukwiki" / "data-nobot.json", ROOT / "ukwiki" / "blocks.json"),
+        ("zhwiki", "Chinese Wikipedia", ROOT / "zhwiki" / "data-nobot.json", ROOT / "zhwiki" / "blocks.json"),
+    ]
+    only = set(sys.argv[1:]) if len(sys.argv) > 1 else None
+    for wiki, name, data_path, out_path in specs:
+        if only and wiki not in only:
+            continue
         latest = None
-    out = build_wiki("enwiki", "English Wikipedia", latest)
-    (ROOT / "blocks.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"wrote blocks.json ({len(out['monthly'])} months, {len(out['weekly'])} weeks, {out['summary']['block_actions']} block actions)")
-    out_ar = build_wiki("arwiki", "Arabic Wikipedia", latest)
-    ardir = ROOT / "arwiki"
-    (ardir / "blocks.json").write_text(json.dumps(out_ar, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"wrote arwiki/blocks.json ({out_ar['summary']['block_actions']} block actions)")
-    for label, d in [("enwiki", out), ("arwiki", out_ar)]:
-        print("\n", label, d["summary"])
-        print(" actions:", d["actions"])
-        print(" categories:", [(c["key"], c["count"], round(c["share"] * 100, 1)) for c in d["reasons"]["categories"][:12]])
-        print(" targets:", [(t["key"], t["count"], round(t["share"] * 100, 1)) for t in d["target_types"]])
-        print(" durations:", [(x["key"], x["count"]) for x in d["durations"]])
-        print(" top raw:", d["reasons"]["top_raw"][:8])
-        print(" AI:", d["ai"]["count"], round(d["ai"]["share_of_block_actions"]*100, 2), [(x["key"], x["count"]) for x in d["ai"]["categories"]], d["ai"]["top_raw"][:3])
+        try:
+            latest = json.loads(data_path.read_text(encoding="utf-8"))["meta"]["latest_date"]
+        except Exception:
+            latest = None
+        out = build_wiki(wiki, name, latest)
+        out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"wrote {out_path.relative_to(ROOT)} ({len(out['monthly'])} months, {len(out['weekly'])} weeks, {out['summary']['block_actions']} block actions, AI {out['ai']['count']})")
+        print("  categories:", [(c["key"], c["count"], round(c["share"] * 100, 1)) for c in out["reasons"]["categories"][:8]])
+        print("  targets:", [(t["key"], t["count"], round(t["share"] * 100, 1)) for t in out["target_types"]])
+        print("  top raw:", out["reasons"]["top_raw"][:3])
 
 
 if __name__ == "__main__":

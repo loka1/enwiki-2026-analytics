@@ -32,7 +32,19 @@ TEMPLATE = """<!DOCTYPE html>
         <a href="blocks.html" data-nav="blocks">Blocks</a>
         <a href="top-2026.html" data-nav="top-year">Top Users</a>
         <a href="../case-study.html">Case Study</a>
-        <a href="../index.html">English Wikipedia</a>
+        <a href="../wikis.html">All Wikis</a>
+        <details class="wiki-menu">
+          <summary>🌐 Wikis</summary>
+          <div class="wiki-menu-list">
+            <a href="../index.html">English Wikipedia</a>
+            <a href="index.html">Arabic Wikipedia</a>
+            <a href="../itwiki/index.html">Italian Wikipedia</a>
+            <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
+            <a href="../zhwiki/index.html">Chinese Wikipedia</a>
+            <div class="wiki-menu-sep"></div>
+            <a href="../wikis.html">5-Wiki Overview</a>
+          </div>
+        </details>
         <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
@@ -72,8 +84,8 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026</title>
-  <meta name="description" content="دراسة حالة بحثية تقارن ويكيبيديا الإنجليزية والعربية في 2026 بعد تطبيع الأرقام حسب المستخدمين النشطين وحجم المحتوى." />
+  <title>دراسة حالة — خمس ويكيبيديات 2026</title>
+  <meta name="description" content="دراسة حالة بحثية تقارن ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية في 2026 بعد تطبيع الأرقام حسب المستخدمين النشطين وحجم المحتوى." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -90,7 +102,19 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
         <a href="top-2026.html">أفضل المستخدمين</a>
         <a href="case-study.html" class="active" data-nav="case-study">دراسة الحالة</a>
         <a href="blocks.html">سجل المنع</a>
-        <a href="../index.html">ويكيبيديا الإنجليزية</a>
+        <a href="../wikis.html">جميع الويكيبيديا</a>
+        <details class="wiki-menu">
+          <summary>🌐 الويكيبيديا</summary>
+          <div class="wiki-menu-list">
+            <a href="../index.html">الإنجليزية</a>
+            <a href="index.html">العربية</a>
+            <a href="../itwiki/index.html">الإيطالية</a>
+            <a href="../ukwiki/index.html">الأوكرانية</a>
+            <a href="../zhwiki/index.html">الصينية</a>
+            <div class="wiki-menu-sep"></div>
+            <a href="../wikis.html">نظرة عامة على الويكيبيديا الخمس</a>
+          </div>
+        </details>
         <span class="lang-switch" aria-label="اللغة"><a href="../case-study.html" hreflang="en">English</a><span class="active">العربية</span></span>
         <label class="bot-toggle" title="تبديل تضمين حسابات البوتات في جميع الإحصائيات (افتراضيًا: مستبعدة)">
           <input type="checkbox" id="includeBotsToggle" />
@@ -101,7 +125,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
     </div>
     <nav class="navdays" id="navdays" aria-label="الأشهر"></nav>
     <div id="app"></div>
-    <div id="loading" class="loading">جارٍ تحميل بيانات ويكيبيديا الإنجليزية والعربية ...</div>
+    <div id="loading" class="loading">جارٍ تحميل بيانات الويكيبيديا الخمس ...</div>
     <main id="main" style="display:none"></main>
     <footer id="footer" class="footer"></footer>
   </div>

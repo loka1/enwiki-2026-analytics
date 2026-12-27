@@ -1,13 +1,35 @@
-# Wikipedia 2026 Analytics — English & Arabic
+# Wikipedia 2026 Analytics — Five Wiki Projects
 
-Single repository and single GitHub Pages site hosting both projects with the same dark theme, layout and English LTR interface.
+Single repository and single GitHub Pages site hosting **five Wikipedia analytics projects** (English, Arabic, Italian, Ukrainian and Chinese) with the same dark theme, layout, bot toggle and page structure.
+
+🌐 **Five-wiki overview hub:** https://loka1.github.io/enwiki-2026-analytics/wikis.html
 
 | Project | Live URL | Source & docs |
 |---|---|---|
 | **English Wikipedia (enwiki)** | https://loka1.github.io/enwiki-2026-analytics/ | Root files: `fetch_data.py`, `build_data.py`, `generate_pages.py`, `app.js`, `style.css`, `DOCUMENTATION.md` |
-| **Arabic Wikipedia (arwiki)** | https://loka1.github.io/enwiki-2026-analytics/arwiki/ | `arwiki/`: `arwiki/fetch_data.py`, `arwiki/build_data.py`, `arwiki/generate_pages.py`, `arwiki/app.js`, `arwiki/style.css`, `arwiki/DOCUMENTATION.md` |
+| **Arabic Wikipedia (arwiki)** | https://loka1.github.io/enwiki-2026-analytics/arwiki/ | `arwiki/` (same pipeline; Arabic RTL case study at `arwiki/case-study.html`) |
+| **Italian Wikipedia (itwiki)** | https://loka1.github.io/enwiki-2026-analytics/itwiki/ | `itwiki/` (same pipeline; 390 pages, `blocks.html`, docs) |
+| **Ukrainian Wikipedia (ukwiki)** | https://loka1.github.io/enwiki-2026-analytics/ukwiki/ | `ukwiki/` (same pipeline; 390 pages, `blocks.html`, docs) |
+| **Chinese Wikipedia (zhwiki)** | https://loka1.github.io/enwiki-2026-analytics/zhwiki/ | `zhwiki/` (same pipeline; 390 pages, `blocks.html`, docs) |
 
-Top navigation links allow switching between the English and Arabic sites and open the **Case Study** page (English by default at `case-study.html`; the case study topbar has an **English / العربية** language switch to `arwiki/case-study.html`). Every page also has a header **Include bots** switch (off by default) that flips between the bot-excluded dataset (`data-nobot.json`) and the all-accounts dataset (`data.json`).
+Top navigation has a **🌐 Wikis** dropdown linking all five sites, an **All Wikis** link to the 5-wiki overview hub (`wikis.html`), and the **Case Study** page. Every page has a header **Include bots** switch (off by default) that flips between `data-nobot.json` and `data.json`; the preference is shared across all five sites via `localStorage` (`wiki2026_include_bots`).
+
+
+## Five-wiki overview hub
+
+`wikis.html` (rendered by `wikis.js`) compares all five projects in one place: raw headline table, scale-free per-active-user/per-100k metrics, average article size, block-log and AI-related-block rates, monthly edit seasonality, and links to every project site. It honors the shared bot toggle and loads all ten editing datasets (`data.json` / `data-nobot.json` for each wiki) plus all five `blocks.json` files.
+
+2026 snapshot (bot-excluded default):
+
+| Wiki | Active users | Namespace 0 edits | New articles (non-redirect) | Blocks (block actions) | AI-related blocks |
+|---|---:|---:|---:|---:|---:|
+| English | 2,086,206 | 35,346,262 | 197,320 | 149,297 | 1,247 |
+| Arabic | 44,186 | 884,106 | 57,063 | 3,318 | 3 |
+| Italian | 257,806 | 3,166,843 | 52,611 | 31,106 | 12 |
+| Ukrainian | 42,678 | 1,156,169 | 47,409 | 6,709 | 2 |
+| Chinese | 111,580 | 2,601,962 | 55,665 | 118,326 | 73 |
+
+The cross-wiki **Case Study** (`case-study.html`, plus Arabic RTL at `arwiki/case-study.html`) now includes two dedicated five-wiki sections — **Five-wiki overview** and **Five-wiki block logs & AI-related blocks** — alongside the original 30-section English-vs-Arabic deep dive.
 
 ## English Wikipedia 2026 Analytics
 
@@ -30,10 +52,12 @@ Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering th
 | `top-2026.html` | Yearly top-10 leaderboards |
 | `day-2026-01-01.html` … `day-2026-12-27.html` | Lightweight page for every day loaded: daily stats, hourly chart, group breakdown, month-to-date context |
 | `groups.html` | Yearly user-group analysis: tier table, comparison charts, creation gaps, per-group user distributions/histograms, monthly trends, hourly heatmap |
+| `wikis.html` | Five-wiki overview hub: raw and scale-free comparison of English, Arabic, Italian, Ukrainian and Chinese Wikipedia, with block-log/AI summaries, seasonality chart and links to all project sites |
 | `case-study.html` | Long cross-wiki research-style case study (English default) comparing English and Arabic Wikipedia, normalized per 100,000 active users, same-population scaling, content-footprint normalization, creation dynamics, groups, monthly/activity rhythms, bot sensitivity, limitations, links to all analytics pages, and expanded research analyses: a plain-language reading guide, interpretive FAQ, comparative scorecard, deep top-editor and top-creator profiles, monthly leaderboard turnover and recurring top users, top-20 article concentration, within-group user distributions, editing-frequency participation pyramid, monthly Pearson correlations, December-exclusion robustness checks, namespace footprint context and data-quality reconciliation notes. Topbar language switch goes to the Arabic version |
-| `arwiki/case-study.html` | Arabic RTL version of the same cross-wiki case study, with matching charts, formulas and English/Arabic topbar switch |
+| `arwiki/case-study.html` | Arabic RTL version of the same cross-wiki case study, with matching charts, formulas and English/Arabic topbar switch; both case studies include five-wiki overview and five-wiki block/AI sections with Italian, Ukrainian and Chinese data |
 | `blocks.html` | English Wikipedia 2026 block-log analytics: block volumes, monthly/weekly/weekday/hourly timing, reason categories, target types, durations/scope, and AI-related blocks |
 | `arwiki/blocks.html` | Arabic Wikipedia 2026 block-log analytics with the same categories, timing charts and AI-related block section |
+| `itwiki/blocks.html`, `ukwiki/blocks.html`, `zhwiki/blocks.html` | Italian, Ukrainian and Chinese Wikipedia block-log analytics with multilingual reason/AI keyword patterns |
 
 ## User groups (exclusive primary tiers)
 
@@ -75,11 +99,20 @@ python3 fetch_data.py --nobot --year-stats --workers 3
 # 2. Build all-inclusive and bot-excluded datasets
 python3 build_data.py
 python3 build_data.py --exclude-bots --out data-nobot.json
+# repeat steps 1-3 inside arwiki/, itwiki/, ukwiki/, zhwiki/
 
-# 3. Generate all HTML shells
+# 3. Fetch and build block-log analytics for all five wikis
+python3 fetch_blocks.py
+python3 build_blocks.py
+
+# 4. Generate all HTML shells
 python3 generate_pages.py
+(cd arwiki && python3 generate_pages.py)
+(cd itwiki && python3 generate_pages.py)
+(cd ukwiki && python3 generate_pages.py)
+(cd zhwiki && python3 generate_pages.py)
 
-# 4. Serve locally
+# 5. Serve locally
 python3 -m http.server 8080
 # open http://localhost:8080
 ```
@@ -96,9 +129,10 @@ python3 -m http.server 8080
 | `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all English/Arabic analytics pages |
 | `case-study.js` | Client-side renderer for the English `case-study.html`; fetches all four cross-wiki datasets, renders normalized comparison, charts and toggle behavior |
 | `arwiki/case-study-ar.js` | Arabic renderer for `arwiki/case-study.html`; same datasets and charts with Arabic RTL prose |
-| `fetch_blocks.py` | Fetches 2026 block-log events (`logging` + `comment`) for enwiki and arwiki from Toolforge into `raw/blocks_*.tsv` |
-| `build_blocks.py` | Builds categorized block analytics (`blocks.json`, `arwiki/blocks.json`): reasons, monthly/weekly time series, targets, durations, unblocks and AI-related blocks |
-| `blocks.js` | Shared renderer for both block analytics pages (`blocks.html`, `arwiki/blocks.html`) |
+| `fetch_blocks.py` | Fetches 2026 block-log events (`logging` + `comment`) for all five wikis from Toolforge into `raw/blocks_*.tsv` |
+| `build_blocks.py` | Builds categorized block analytics (`blocks.json`, `arwiki/blocks.json`, `itwiki/blocks.json`, `ukwiki/blocks.json`, `zhwiki/blocks.json`) with English/Arabic/Italian/Ukrainian/Chinese keyword patterns |
+| `blocks.js` | Shared renderer for all five block analytics pages (`blocks.html`, `arwiki/blocks.html`, `itwiki/blocks.html`, `ukwiki/blocks.html`, `zhwiki/blocks.html`) |
+| `wikis.js` | Renderer for the five-wiki overview hub (`wikis.html`) |
 | `style.css` | Shared dark theme and responsive layout |
 | `raw/` | Raw TSV query outputs |
 | `data.json` | Complete site dataset (bots included) |

@@ -2,7 +2,7 @@
 
 🌐 **Live site (GitHub Pages):** https://loka1.github.io/enwiki-2026-analytics/arwiki/
 
-Static HTML + JSON analytics site for **Arabic Wikipedia (arwiki)** covering the **2026 full year** (year-to-date through the latest available replica timestamp). Same dark theme, layout and English LTR interface as the [English Wikipedia 2026 site](https://loka1.github.io/enwiki-2026-analytics/). Both sites are served from one repository and one GitHub Pages site: English at `/`, Arabic under `/arwiki/`.
+Static HTML + JSON analytics site for **Arabic Wikipedia (arwiki)** covering the **2026 full year** (year-to-date through the latest available replica timestamp). Same dark theme, layout and English LTR interface as the [English Wikipedia 2026 site](https://loka1.github.io/enwiki-2026-analytics/). All five projects share one repository and GitHub Pages site: English `/`, Arabic `/arwiki/`, Italian `/itwiki/`, Ukrainian `/ukwiki/`, Chinese `/zhwiki/`, plus the [5-wiki overview hub](https://loka1.github.io/enwiki-2026-analytics/wikis.html).
 
 - **Scope:** namespace 0 (articles) for all core metrics; other namespaces shown separately as informational only
 - **Timezone:** UTC
@@ -48,7 +48,7 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 - Namespace breakdown, top edited articles, largest new articles
 - Monthly and yearly top-10 user leaderboards (separate HTML pages)
 
-Cross-wiki comparison: the **Case Study** page (English default at `../case-study.html`; Arabic RTL version at `case-study.html`) compares Arabic and English Wikipedia on active-user-normalized and site-footprint-normalized metrics, with expanded plain-language guide, FAQ, scorecard, top-editor and top-creator, monthly-leaderboard, top-article, within-group distribution, participation-pyramid, correlation, robustness, namespace, reconciliation, block-log/moderation and AI-related-block analyses, links to the Arabic and English analytics pages, and an **English / العربية** topbar switch. Block-log analytics has its own page at `blocks.html` (and `../blocks.html` for English Wikipedia).
+Cross-wiki comparison: the **Case Study** page (English default at `../case-study.html`; Arabic RTL version at `case-study.html`) compares Arabic and English Wikipedia on active-user-normalized and site-footprint-normalized metrics, with expanded plain-language guide, FAQ, scorecard, top-editor and top-creator, monthly-leaderboard, top-article, within-group distribution, participation-pyramid, correlation, robustness, namespace, reconciliation, block-log/moderation and AI-related-block analyses, plus five-wiki overview and five-wiki block/AI sections integrating Italian, Ukrainian and Chinese Wikipedia, links to all analytics sites, and an **English / العربية** topbar switch. The 5-wiki hub is at `../wikis.html`. Block-log analytics has its own page at `blocks.html` (and `blocks.html` on each other site).
 
 ## 2026 headline totals
 

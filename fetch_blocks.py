@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch 2026 MediaWiki block log events for enwiki and arwiki from Toolforge.
+"""Fetch 2026 MediaWiki block log events for enwiki, arwiki, itwiki, ukwiki, zhwiki from Toolforge.
 
 Writes raw/blocks_<wiki>.tsv (base64-encoded text fields to keep TSV parsing safe).
 """
@@ -45,9 +45,9 @@ def fetch_wiki(wiki, force=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--wiki", action="append", choices=["enwiki", "arwiki"], help="wiki(s) to fetch (default both)")
+    ap.add_argument("--wiki", action="append", choices=["enwiki", "arwiki", "itwiki", "ukwiki", "zhwiki"], help="wiki(s) to fetch (default: all five)")
     args = ap.parse_args()
-    wikis = args.wiki or ["enwiki", "arwiki"]
+    wikis = args.wiki or ["enwiki", "arwiki", "itwiki", "ukwiki", "zhwiki"]
     for wiki in wikis:
         fetch_wiki(wiki, force=args.force)
 
