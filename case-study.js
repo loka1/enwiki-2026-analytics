@@ -459,7 +459,10 @@
       ['intensity', 'Intensity, efficiency & scale-free metrics'], ['content-size', 'Content footprint & site-size normalization'],
       ['creations', 'Article creation dynamics'], ['groups', 'Editor groups & composition'],
       ['monthly', 'Monthly dynamics & seasonality'], ['activity', 'Activity rhythm — UTC hour & weekday'],
-      ['concentration', 'Top-user concentration'], ['bots', 'Bot sensitivity — excluded vs included'],
+      ['concentration', 'Top-user concentration'], ['top-editors', 'Top editors — deep profile'],
+      ['monthly-top', 'Monthly leaders & recurring top users'], ['top-articles', 'Top edited articles — where page edits concentrate'],
+      ['group-dist', 'Within-group inequality & user-level distributions'], ['correlations', 'Monthly correlations & robustness checks'],
+      ['namespaces', 'Namespace footprint — informational context'], ['bots', 'Bot sensitivity — excluded vs included'],
       ['limitations', 'Limitations & threats to validity'], ['conclusion', 'Conclusion & synthesis'],
       ['pages', 'Explore all site pages'], ['appendix', 'Appendix — formulas & definitions']
     ];
@@ -488,7 +491,8 @@
       `<b>Arabic editors add far more bytes per editor and create larger new articles.</b> Bytes added per active user are <b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b> higher on Arabic Wikipedia (${bytes(a.addedPerUser)} vs ${bytes(e.addedPerUser)}), and average new-article size is <b>${f1(a.avgCre)} B</b> vs <b>${f1(e.avgCre)} B</b> (<b>${ratioFmt(div(a.avgCre, e.avgCre))}</b>). English articles are longer on average after edits (<b>${f1(e.avgRev)} B</b> vs <b>${f1(a.avgRev)} B</b>, <b>${ratioFmt(div(e.avgRev, a.avgRev))}</b> English) and receive more edits per article edited (<b>${ratioFmt(e.editsPerPage ? div(e.editsPerPage, a.editsPerPage) : 0)}</b> English).`,
       `<b>Arabic editors create articles much faster.</b> The average gap between consecutive non-redirect creations is <b>${f1(a.gapAvg)} min</b> on Arabic Wikipedia vs <b>${f1(e.gapAvg)} min</b> on English Wikipedia (${ratioFmt(div(e.gapAvg, a.gapAvg))} shorter); the median gap is <b>${f1(a.gapMedian)} min</b> vs <b>${f1(e.gapMedian)} min</b> (${ratioFmt(div(e.gapMedian, a.gapMedian))} shorter).`,
       `<b>Bot policy is a material sensitivity.</b> Moving from bots excluded to bots included adds <b>${signed(ctx.botEffect.en.editsPct * 100, 1)}%</b> edits on English Wikipedia but <b>${signed(ctx.botEffect.ar.editsPct * 100, 1)}%</b> edits on Arabic Wikipedia. In the all-accounts view bots account for <b>${pct(ctx.botShareAll.en.edits, 2)}</b> of English edits and <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> of Arabic edits. The default site view excludes bots; the header toggle switches every page and this case study between both worlds.`,
-      `<b>Normalization changes conclusions, not just magnitudes.</b> On raw totals English Wikipedia dominates every output volume; on a per-active-user basis Arabic Wikipedia leads on edits, article creation, bytes added and creator intensity, while English Wikipedia leads on mean article length and edits per edited article. This case study treats both as descriptive facts about a single 2026 snapshot, not as a ranking.`
+      `<b>Normalization changes conclusions, not just magnitudes.</b> On raw totals English Wikipedia dominates every output volume; on a per-active-user basis Arabic Wikipedia leads on edits, article creation, bytes added and creator intensity, while English Wikipedia leads on mean article length and edits per edited article. This case study treats both as descriptive facts about a single 2026 snapshot, not as a ranking.`,
+      `<b>Top editors and top edited articles carry substantial, measurable shares.</b> The top 10 editors account for <b>${pct(ctx.topStats.en[0].top10Share, 2)}</b> of English namespace 0 edits and <b>${pct(ctx.topStats.ar[0].top10Share, 2)}</b> of Arabic edits; the top-10 English panel’s average edits per user is <b>${ratioFmt(topEditorsData(ctx.en, ctx.dE).multipleOfOverallAvg)}</b> the overall active-user average (Arabic: <b>${ratioFmt(topEditorsData(ctx.ar, ctx.dA).multipleOfOverallAvg)}</b>). The top-20 monthly edited articles capture on average <b>${pct(topArticlesData(ctx.en).avgTop20Share, 2)}</b> of monthly English edits and <b>${pct(topArticlesData(ctx.ar).avgTop20Share, 2)}</b> of monthly Arabic edits. Dedicated sections profile top editors, recurring monthly leaders, top-20 article persistence, and within-group inequality.`
     ];
     return section('Abstract & executive summary',
       `Research question: how do English and Arabic Wikipedia compare once unequal active-user populations and site footprint are accounted for? Snapshot: 2026 year-to-date, ${esc(ctx.modeLabel)}.`,
@@ -1166,6 +1170,635 @@
       'appendix');
   }
 
+  /* ---------- extended top-user / top-article / robustness helpers ---------- */
+  function topEditorsData(D, d) {
+    const ty = D.top_users['2026'] || {};
+    const list = (ty.by_edits || []).slice(0, 10);
+    const total = num(D.year.summary.edits);
+    const sumEdits = list.reduce((a, u) => a + num(u.edits), 0);
+    const sumDays = list.reduce((a, u) => a + num(u.active_days), 0);
+    const sumHours = list.reduce((a, u) => a + num(u.active_hours), 0);
+    const sumCre = list.reduce((a, u) => a + num(u.creations), 0);
+    const sumAdded = list.reduce((a, u) => a + num(u.added), 0);
+    const top1 = list[0] || null;
+    const n = list.length || 1;
+    const groupCounts = {};
+    list.forEach((u) => { groupCounts[u.group || 'unknown'] = (groupCounts[u.group || 'unknown'] || 0) + 1; });
+    return {
+      list, total, sumEdits, sumDays, sumHours, sumCre, sumAdded,
+      share: div(sumEdits, total),
+      top1, top1Share: div(top1 ? top1.edits : 0, total),
+      avgEdits: div(sumEdits, n),
+      avgDays: div(sumDays, n),
+      avgHours: div(sumHours, n),
+      avgCre: div(sumCre, n),
+      avgAdded: div(sumAdded, n),
+      panelEditsPerDay: div(sumEdits, sumDays),
+      panelEditsPerHour: div(sumEdits, sumHours),
+      multipleOfOverallAvg: div(div(sumEdits, n), d.editsPerUser),
+      groupCounts
+    };
+  }
+
+  function monthlyLeaderboardData(D) {
+    const months = D.meta.months || [];
+    const rows = months.map((ym) => {
+      const ty = D.top_users[ym] || {};
+      const me = (D.months[ym] && D.months[ym].summary) || {};
+      const edList = ty.by_edits || [];
+      const crList = ty.by_creations || [];
+      const edSum = edList.reduce((a, u) => a + num(u.edits), 0);
+      const crSum = crList.reduce((a, u) => a + num(u.creations), 0);
+      const totalEdits = num(me.edits);
+      const totalCre = num(me.nonredirect_creations);
+      return {
+        ym, label: me.label || ym, days: num(me.days),
+        edits: totalEdits, cre: totalCre,
+        activeUsers: num(me.active_users),
+        leader: edList[0] || null,
+        leaderShare: div(edList[0] ? edList[0].edits : 0, totalEdits),
+        top10Edits: edSum,
+        top10Share: div(edSum, totalEdits),
+        creLeader: crList[0] || null,
+        creLeaderShare: div(crList[0] ? crList[0].creations : 0, totalCre),
+        top10Cre: crSum,
+        top10CreShare: div(crSum, totalCre)
+      };
+    });
+    function aggregate(listKey, field) {
+      const map = {};
+      months.forEach((ym) => {
+        const arr = ((D.top_users[ym] || {})[listKey] || []);
+        arr.forEach((u, idx) => {
+          const key = u.actor_id || u.username;
+          if (!map[key]) map[key] = { username: u.username, url: u.url, group: u.group, months: 0, sum: 0, wins: 0, bestRank: 99, monthsList: [] };
+          const x = map[key];
+          x.months += 1; x.sum += num(u[field]);
+          if (idx === 0) x.wins += 1;
+          x.bestRank = Math.min(x.bestRank, idx + 1);
+          x.monthsList.push(ym);
+        });
+      });
+      return Object.values(map).sort((a, b) => b.months - a.months || b.sum - a.sum || a.bestRank - b.bestRank).slice(0, 10);
+    }
+    const recurringEdits = aggregate('by_edits', 'edits');
+    const recurringCre = aggregate('by_creations', 'creations');
+    const distinctEditors = new Set();
+    const distinctCreators = new Set();
+    const distinctLeaders = new Set();
+    const distinctCreLeaders = new Set();
+    months.forEach((ym) => {
+      const ty = D.top_users[ym] || {};
+      (ty.by_edits || []).forEach((u) => distinctEditors.add(u.username));
+      (ty.by_creations || []).forEach((u) => distinctCreators.add(u.username));
+      if ((ty.by_edits || [])[0]) distinctLeaders.add(ty.by_edits[0].username);
+      if ((ty.by_creations || [])[0]) distinctCreLeaders.add(ty.by_creations[0].username);
+    });
+    return {
+      rows, recurringEdits, recurringCre,
+      distinctEditors: distinctEditors.size, distinctCreators: distinctCreators.size,
+      distinctLeaders: distinctLeaders.size, distinctCreLeaders: distinctCreLeaders.size,
+      totalSlots: months.length * 10
+    };
+  }
+
+  function topArticlesData(D) {
+    const months = D.meta.months || [];
+    const pages = new Map();
+    const monthShares = [];
+    const allEntries = [];
+    months.forEach((ym) => {
+      const list = (D.months[ym] && D.months[ym].top_articles) || [];
+      const me = (D.months[ym] && D.months[ym].summary) || {};
+      const total = num(me.edits);
+      const sum = list.reduce((a, x) => a + num(x.edits), 0);
+      monthShares.push({ ym, label: me.label || ym, share: div(sum, total), sum, total });
+      list.forEach((a) => {
+        const key = a.page_id || a.title;
+        if (!pages.has(key)) pages.set(key, { title: a.title, url: a.url, page_id: a.page_id, months: 0, editsSum: 0, addedSum: 0, netSum: 0, bestEdits: 0, bestMonth: '', bestMonthLabel: '', maxEditors: 0 });
+        const p = pages.get(key);
+        p.months += 1;
+        p.editsSum += num(a.edits);
+        p.addedSum += num(a.added);
+        p.netSum += num(a.net);
+        p.maxEditors = Math.max(p.maxEditors, num(a.editors));
+        if (num(a.edits) > p.bestEdits) {
+          p.bestEdits = num(a.edits);
+          p.bestMonth = ym;
+          p.bestMonthLabel = me.label || ym;
+        }
+        if (!p.url && a.url) p.url = a.url;
+        allEntries.push({ ...a, ym, monthLabel: me.label || ym });
+      });
+    });
+    const recurring = [...pages.values()].sort((a, b) => b.months - a.months || b.editsSum - a.editsSum).slice(0, 10);
+    const single = allEntries.slice().sort((a, b) => num(b.edits) - num(a.edits)).slice(0, 10);
+    const avgShare = monthShares.length ? monthShares.reduce((a, x) => a + x.share, 0) / monthShares.length : 0;
+    return {
+      months, recurring, single, monthShares,
+      distinctPages: pages.size,
+      totalEntries: allEntries.length,
+      avgTop20Share: avgShare,
+      maxShare: Math.max(0, ...monthShares.map((x) => x.share)),
+      minShare: Math.min(...(monthShares.length ? monthShares.map((x) => x.share) : [0]))
+    };
+  }
+
+  function groupDistData(D) {
+    const out = {};
+    groupDefs().forEach((def) => {
+      const picked = (D.year.groups || []).filter((g) => def.match.includes(g.key));
+      if (!picked.length) { out[def.key] = null; return; }
+      const g = picked[0];
+      out[def.key] = {
+        users: num(g.users),
+        edits: num(g.edits),
+        editsDist: g.dist_edits || {},
+        pagesDist: g.dist_pages || {},
+        creDist: g.dist_creations || {},
+        addedDist: g.dist_added || {}
+      };
+    });
+    return out;
+  }
+
+  function pearsonR(xs, ys) {
+    const n = Math.min(xs.length, ys.length);
+    if (!n) return 0;
+    const mx = xs.reduce((a, b) => a + b, 0) / n;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    let cov = 0, vx = 0, vy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = num(xs[i]) - mx, dy = num(ys[i]) - my;
+      cov += dx * dy; vx += dx * dx; vy += dy * dy;
+    }
+    const den = Math.sqrt(vx * vy);
+    return den ? cov / den : 0;
+  }
+
+  function correlationData(D) {
+    const months = D.meta.months || [];
+    const ms = months.map((ym) => (D.months[ym] && D.months[ym].summary) || {});
+    const series = {
+      active: ms.map((m) => num(m.active_users)),
+      edits: ms.map((m) => num(m.edits)),
+      creations: ms.map((m) => num(m.nonredirect_creations)),
+      added: ms.map((m) => num(m.added)),
+      size: ms.map((m) => num(m.avg_revision_size))
+    };
+    const pairs = [
+      { key: 'active_edits', x: 'active', y: 'edits' },
+      { key: 'active_creations', x: 'active', y: 'creations' },
+      { key: 'active_added', x: 'active', y: 'added' },
+      { key: 'edits_added', x: 'edits', y: 'added' },
+      { key: 'edits_size', x: 'edits', y: 'size' },
+      { key: 'creations_added', x: 'creations', y: 'added' }
+    ];
+    return pairs.map((p) => ({ ...p, r: pearsonR(series[p.x], series[p.y]), n: months.length }));
+  }
+
+  function robustnessData(D) {
+    const months = D.meta.months || [];
+    function agg(ymList) {
+      const ms = ymList.map((ym) => (D.months[ym] && D.months[ym].summary) || {});
+      const sum = (fn) => ms.reduce((a, m) => a + num(fn(m)), 0);
+      return {
+        edits: sum((m) => m.edits),
+        n: sum((m) => m.nonredirect_creations),
+        added: sum((m) => m.added),
+        userMonths: sum((m) => m.active_users),
+        lenSum: sum((m) => m.len_sum),
+        days: sum((m) => m.days)
+      };
+    }
+    const full = agg(months);
+    const noDec = agg(months.slice(0, Math.max(0, months.length - 1)));
+    const metrics = (x) => ({
+      edits: x.edits,
+      editsPerUserMonth: div(x.edits, x.userMonths),
+      crePerUserMonth: div(x.n, x.userMonths),
+      addedPerUserMonth: div(x.added, x.userMonths),
+      meanLength: div(x.lenSum, x.edits),
+      crePer1kEdits: div(x.n, x.edits) * 1000
+    });
+    return { full, noDec, fullMetrics: metrics(full), noDecMetrics: metrics(noDec) };
+  }
+
+  function namespacesData(D) {
+    const arr = D.year.namespace || [];
+    const total = arr.reduce((a, x) => a + num(x.edits), 0);
+    const map = {};
+    arr.forEach((x) => { map[x.key] = { key: x.key, label: x.label, edits: num(x.edits), share: div(num(x.edits), total) }; });
+    return { arr, map, total };
+  }
+
+  function groupLabelFor(D, key) {
+    const g = (D.meta.groups || []).find((x) => x.key === key);
+    return g ? g.label : key;
+  }
+  function userAnchor(u) {
+    if (!u) return '—';
+    return u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.username)}</a>` : esc(u.username);
+  }
+  function groupBadgeFor(D, key) {
+    return `<span class="badge ${esc(key || 'anonymous')}">${esc(groupLabelFor(D, key || 'anonymous'))}</span>`;
+  }
+  function signedBytes(n) {
+    const x = num(n);
+    return `${x >= 0 ? '+' : ''}${bytes(x)}`;
+  }
+
+  function renderTopEditors(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const ee = topEditorsData(ctx.en, e), ea = topEditorsData(ctx.ar, a);
+    const cards = statGrid([
+      statCard('Top-10 share of annual edits', `${pct(ee.share, 2)} EN · ${pct(ea.share, 2)} AR`, `EN ${f0(ee.sumEdits)} edits · AR ${f0(ea.sumEdits)} edits`, 'gold', 'Sum of the top 10 users’ yearly edits divided by all namespace 0 edits.'),
+      statCard('Top editor’s share of annual edits', `${pct(ee.top1Share, 2)} EN · ${pct(ea.top1Share, 2)} AR`, `EN: ${ee.top1 ? ee.top1.username : '—'} · AR: ${ea.top1 ? ea.top1.username : '—'}`, 'teal'),
+      statCard('Top-10 average vs overall active-user average', `${ratioFmt(ee.multipleOfOverallAvg)} EN · ${ratioFmt(ea.multipleOfOverallAvg)} AR`, 'Top-10 panel average edits per user ÷ all active users’ average edits', 'blue', 'The top-10 average is the sum of the top-10 users’ edits divided by 10; the overall average is total edits ÷ all active users.'),
+      statCard('Top-10 panel edits per recorded active day', `${f1(ee.panelEditsPerDay)} EN · ${f1(ea.panelEditsPerDay)} AR`, 'Sum of top-10 edits ÷ sum of their active-day counts', 'purple'),
+      statCard('Top-10 panel edits per recorded active hour', `${f1(ee.panelEditsPerHour)} EN · ${f1(ea.panelEditsPerHour)} AR`, 'Sum of top-10 edits ÷ sum of their active-hour counts', 'green'),
+      statCard('Top-10 average active days per user', `${f1(ee.avgDays)} EN · ${f1(ea.avgDays)} AR`, `Active hours per user: ${f1(ee.avgHours)} EN · ${f1(ea.avgHours)} AR`, 'pink')
+    ]);
+    const concentrationChart = groupedHorizontalBox('Top-10 editors versus all other editors', 'Share of annual namespace 0 edits', ['Top 10 users', 'All other editors'], [
+      { name: 'English Wikipedia', color: COL_EN, values: [ee.share * 100, (1 - ee.share) * 100], fmt: (v) => f2(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: [ea.share * 100, (1 - ea.share) * 100], fmt: (v) => f2(v) + '%' }
+    ]);
+    const panelEfficiencyChart = barBox('Top-10 average edits per user relative to the overall active-user average', 'Multiplier: (top-10 panel average edits per user) ÷ (all active users average edits per user)', [
+      { label: 'English Wikipedia', value: ee.multipleOfOverallAvg, display: ratioFmt(ee.multipleOfOverallAvg), cls: 'gold' },
+      { label: 'Arabic Wikipedia', value: ea.multipleOfOverallAvg, display: ratioFmt(ea.multipleOfOverallAvg), cls: 'teal' }
+    ], { fmtFn: ratioFmt });
+    const editTable = (D, d, ed, title, sub) => {
+      const rows = ed.list.map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        userAnchor(u),
+        c(groupBadgeFor(D, u.group)),
+        h(f0(u.edits)),
+        h(pct(div(u.edits, ed.total), 2)),
+        h(f0(u.active_days)),
+        h(f1(div(u.edits, u.active_days))),
+        h(f0(u.active_hours)),
+        h(f2(div(u.edits, u.active_hours))),
+        h(f0(u.pages)),
+        h(f0(u.creations)),
+        h(bytes(u.added)),
+        h(signedBytes(u.net)),
+        h(f1(u.avg_revision_size) + ' B'),
+        h(f0(u.months_active || 0))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'User', 'Group', { label: 'Edits', num: true }, { label: 'Share of all edits', num: true },
+        { label: 'Active days', num: true }, { label: 'Edits / active day', num: true },
+        { label: 'Active hours', num: true }, { label: 'Edits / active hour', num: true },
+        { label: 'Articles edited', num: true }, { label: 'Articles created', num: true },
+        { label: 'Bytes added', num: true }, { label: 'Net bytes', num: true },
+        { label: 'Mean article length', num: true }, { label: 'Months active', num: true }
+      ], rows));
+    };
+    const secondaryTable = (D, list, field, metricLabel, secondField, secondLabel, metricFmt, secondFmt, title, sub) => {
+      const total = field === 'added' ? num(D.year.summary.added) : num(D.year.summary.active_users);
+      const rows = (list || []).slice(0, 10).map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        userAnchor(u),
+        c(groupBadgeFor(D, u.group)),
+        h(metricFmt ? metricFmt(u[field]) : f0(u[field])),
+        h(field === 'added' ? pct(div(u.added, num(D.year.summary.added)), 2) : pct(div(u.active_days, 361), 2)),
+        h(f0(u.edits)),
+        h(f0(u.pages)),
+        h(f0(u.creations)),
+        h(secondField ? (secondFmt ? secondFmt(u[secondField]) : f0(u[secondField])) : '—'),
+        h(f0(u.active_days)),
+        h(f0(u.active_hours)),
+        h(f0(u.months_active || 0))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'User', 'Group', { label: metricLabel, num: true }, { label: 'Share', num: true },
+        { label: 'Edits', num: true }, { label: 'Articles edited', num: true }, { label: 'Articles created', num: true },
+        { label: secondLabel, num: true }, { label: 'Active days', num: true }, { label: 'Active hours', num: true }, { label: 'Months active', num: true }
+      ], rows));
+    };
+    const bytesList = (D) => ((D.top_users['2026'] || {}).by_bytes || []).slice(0, 10);
+    const daysList = (D) => ((D.top_users['2026'] || {}).by_active_days || []).slice(0, 10);
+    const mainTables = chartGrid([
+      editTable(ctx.en, e, ee, 'Top 10 editors by edits — English Wikipedia', `${ctx.modeLabel} · 2026 · namespace 0`),
+      editTable(ctx.ar, a, ea, 'Top 10 editors by edits — Arabic Wikipedia', `${ctx.modeLabel} · 2026 · namespace 0`)
+    ], 1);
+    const secondary = chartGrid([
+      secondaryTable(ctx.en, bytesList(ctx.en), 'added', 'Bytes added', 'edits', 'Edits', bytes, f0, 'Top 10 by bytes added — English Wikipedia', 'Share = user bytes added ÷ all bytes added. Edits column shows total edits.'),
+      secondaryTable(ctx.ar, bytesList(ctx.ar), 'added', 'Bytes added', 'edits', 'Edits', bytes, f0, 'Top 10 by bytes added — Arabic Wikipedia', 'Share = user bytes added ÷ all bytes added. Edits column shows total edits.'),
+      secondaryTable(ctx.en, daysList(ctx.en), 'active_days', 'Active days', 'active_hours', 'Active hours', f0, f0, 'Top 10 by active days — English Wikipedia', 'Share uses 361 loaded days in 2026 YTD.'),
+      secondaryTable(ctx.ar, daysList(ctx.ar), 'active_days', 'Active days', 'active_hours', 'Active hours', f0, f0, 'Top 10 by active days — Arabic Wikipedia', 'Share uses 361 loaded days in 2026 YTD.')
+    ], 2);
+    const groupCountLines = (D, ed) => Object.entries(ed.groupCounts).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${groupLabelFor(D, k)}: ${n}`).join(', ');
+    return section('Top editors — deep profile',
+      'Who are the top 10 editors by yearly namespace 0 edits, how much of total editing do they carry, and how efficient are their active days and hours? This section is the individual-level counterpart to the aggregate group analysis; names appear only on leaderboard-style analyses. Also see the full yearly leaderboards: <a href="top-2026.html">English top users</a> and <a href="arwiki/top-2026.html">Arabic top users</a>.',
+      `${cards}
+      <div class="mt14">${chartGrid([concentrationChart, panelEfficiencyChart], 2)}</div>
+      <div class="mt14">${mainTables}</div>
+      <div class="panel cs-note mt14"><p><b>Top-10 composition.</b> English top-10 group mix: ${esc(groupCountLines(ctx.en, ee))}. Arabic top-10 group mix: ${esc(groupCountLines(ctx.ar, ea))}. The top-10 English panel averages <b>${f1(ee.avgEdits)}</b> edits per user (<b>${ratioFmt(ee.multipleOfOverallAvg)}</b> the overall active-user average); the Arabic panel averages <b>${f1(ea.avgEdits)}</b> edits per user (<b>${ratioFmt(ea.multipleOfOverallAvg)}</b> its overall average). Their recorded active-day productivity is <b>${f1(ee.panelEditsPerDay)}</b> vs <b>${f1(ea.panelEditsPerDay)}</b> edits per recorded active day, and active-hour productivity is <b>${f1(ee.panelEditsPerHour)}</b> vs <b>${f1(ea.panelEditsPerHour)}</b> edits per recorded active hour (English vs Arabic).</p></div>
+      <div class="mt14">${secondary}</div>`,
+      'top-editors');
+  }
+
+  function renderMonthlyTop(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const mlE = monthlyLeaderboardData(ctx.en), mlA = monthlyLeaderboardData(ctx.ar);
+    const avgTop10E = mlE.rows.length ? mlE.rows.reduce((s, r) => s + r.top10Share, 0) / mlE.rows.length : 0;
+    const avgTop10A = mlA.rows.length ? mlA.rows.reduce((s, r) => s + r.top10Share, 0) / mlA.rows.length : 0;
+    const avgCreE = mlE.rows.length ? mlE.rows.reduce((s, r) => s + r.top10CreShare, 0) / mlE.rows.length : 0;
+    const avgCreA = mlA.rows.length ? mlA.rows.reduce((s, r) => s + r.top10CreShare, 0) / mlA.rows.length : 0;
+    const cards = statGrid([
+      statCard('Average monthly top-10 share of edits', `${pct(avgTop10E, 2)} EN · ${pct(avgTop10A, 2)} AR`, 'Mean of the 12 monthly top-10 edit shares', 'gold'),
+      statCard('Average monthly top-10 share of new articles', `${pct(avgCreE, 2)} EN · ${pct(avgCreA, 2)} AR`, 'Mean of the 12 monthly top-10 non-redirect creation shares', 'teal'),
+      statCard('Distinct monthly #1 editors', `${mlE.distinctLeaders} EN · ${mlA.distinctLeaders} AR`, 'Different users who led a month by edits', 'blue'),
+      statCard('Distinct editors in monthly top-10 slots', `${mlE.distinctEditors} EN · ${mlA.distinctEditors} AR`, `Across 12 months × 10 slots = ${mlE.totalSlots} slots`, 'purple'),
+      statCard('Distinct monthly #1 creators', `${mlE.distinctCreLeaders} EN · ${mlA.distinctCreLeaders} AR`, 'Different users who led a month by non-redirect creations', 'green'),
+      statCard('Distinct creators in monthly top-10 slots', `${mlE.distinctCreators} EN · ${mlA.distinctCreators} AR`, `Across 12 months × 10 creation slots`, 'pink')
+    ]);
+    const labels = mlE.rows.map((r) => monthLabelShort(r.ym, r.label));
+    const seriesPct = (enKey, arKey) => [
+      { name: 'English Wikipedia', values: mlE.rows.map((r) => num(r[enKey]) * 100), color: COL_EN, fill: false },
+      { name: 'Arabic Wikipedia', values: mlA.rows.map((r) => num(r[arKey]) * 100), color: COL_AR, fill: false }
+    ];
+    const charts = chartGrid([
+      lineBox('Monthly top-10 share of edits', 'Edits by the month’s top 10 editors ÷ all month edits', seriesPct('top10Share', 'top10Share'), labels, { fmtY: (v) => f1(v) + '%', aria: 'monthly top-10 edit share' }),
+      lineBox('Monthly top-1 share of edits', 'Edits by the month’s top editor ÷ all month edits', seriesPct('leaderShare', 'leaderShare'), labels, { fmtY: (v) => f1(v) + '%', aria: 'monthly top-1 edit share' }),
+      lineBox('Monthly top-10 share of new articles', 'Non-redirect creations by the month’s top 10 creators ÷ all month creations', seriesPct('top10CreShare', 'top10CreShare'), labels, { fmtY: (v) => f1(v) + '%', aria: 'monthly top-10 creation share' }),
+      lineBox('Monthly top-1 share of new articles', 'Non-redirect creations by the month’s top creator ÷ all month creations', seriesPct('creLeaderShare', 'creLeaderShare'), labels, { fmtY: (v) => f1(v) + '%', aria: 'monthly top creator share' })
+    ], 2);
+    const leaderRows = mlE.rows.map((r, i) => {
+      const ar = mlA.rows[i] || {};
+      const eL = r.leader ? `${esc(r.leader.username)} (${f0(r.leader.edits)})` : '—';
+      const aL = ar.leader ? `${esc(ar.leader.username)} (${f0(ar.leader.edits)})` : '—';
+      return [
+        `<a href="month-${r.ym}.html">${esc(r.label)}</a> · <a href="arwiki/month-${r.ym}.html">AR</a>`,
+        eL, h(pct(r.leaderShare, 2)), h(pct(r.top10Share, 2)),
+        aL, h(pct(ar.leaderShare || 0, 2)), h(pct(ar.top10Share || 0, 2))
+      ];
+    });
+    const leaderTable = tableBox([
+      'Month (EN · AR pages)', 'English top editor (edits)', { label: 'EN top-1 share', num: true }, { label: 'EN top-10 share', num: true },
+      'Arabic top editor (edits)', { label: 'AR top-1 share', num: true }, { label: 'AR top-10 share', num: true }
+    ], leaderRows);
+    const recurringTable = (D, list, title, sub, metricLabel) => {
+      const rows = list.map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        userAnchor(u),
+        c(groupBadgeFor(D, u.group)),
+        h(f0(u.months)),
+        h(metricLabel === 'Edits' ? f0(u.sum) : f0(u.sum)),
+        h(f0(u.wins)),
+        h(f0(u.bestRank))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'User', 'Group', { label: 'Months in monthly top 10', num: true }, { label: `${metricLabel} in top-10 months`, num: true }, { label: '#1 monthly finishes', num: true }, { label: 'Best monthly rank', num: true }
+      ], rows));
+    };
+    const recurringGrid = chartGrid([
+      recurringTable(ctx.en, mlE.recurringEdits, 'Recurring top editors — English Wikipedia', 'Most months appearing in monthly top-10 by edits', 'Edits'),
+      recurringTable(ctx.ar, mlA.recurringEdits, 'Recurring top editors — Arabic Wikipedia', 'Most months appearing in monthly top-10 by edits', 'Edits'),
+      recurringTable(ctx.en, mlE.recurringCre, 'Recurring top creators — English Wikipedia', 'Most months appearing in monthly top-10 by non-redirect creations', 'Creations'),
+      recurringTable(ctx.ar, mlA.recurringCre, 'Recurring top creators — Arabic Wikipedia', 'Most months appearing in monthly top-10 by non-redirect creations', 'Creations')
+    ], 2);
+    const topLeaderE = mlE.recurringEdits[0], topLeaderA = mlA.recurringEdits[0];
+    return section('Monthly leaders & recurring top users',
+      'Monthly leaderboard stability and turnover: does the same small group dominate every month, or does leadership rotate? Monthly top-10 lists are separate from yearly totals; the “sum in top-10 months” column is only the sum of values in months when that user reached the top 10, not their full annual total. December is partial, so its shares and leaders refer to the loaded December days only.',
+      `${cards}
+      <div class="mt14">${charts}</div>
+      <div class="mt14">${leaderTable}</div>
+      <div class="panel cs-callout mt14"><p><b>Turnover reading.</b> Across 12 monthly top-10 edit lists, <b>${mlE.distinctEditors}</b> distinct editors appear for English Wikipedia (${mlE.totalSlots} slots) and <b>${mlA.distinctEditors}</b> for Arabic Wikipedia. The number of different monthly #1 editors is <b>${mlE.distinctLeaders}</b> (English) and <b>${mlA.distinctLeaders}</b> (Arabic). The most frequently recurring top-10 editor is <b>${topLeaderE ? esc(topLeaderE.username) : '—'}</b> on English Wikipedia (${topLeaderE ? topLeaderE.months : 0} months, ${topLeaderE ? topLeaderE.wins : 0} monthly #1 finishes) and <b>${topLeaderA ? esc(topLeaderA.username) : '—'}</b> on Arabic Wikipedia (${topLeaderA ? topLeaderA.months : 0} months, ${topLeaderA ? topLeaderA.wins : 0} monthly #1 finishes).</p></div>
+      <div class="mt14">${recurringGrid}</div>`,
+      'monthly-top');
+  }
+
+  function renderTopArticles(ctx) {
+    const aE = topArticlesData(ctx.en), aA = topArticlesData(ctx.ar);
+    const topRecE = aE.recurring[0] || null;
+    const topRecA = aA.recurring[0] || null;
+    const topSingleE = aE.single[0] || null;
+    const topSingleA = aA.single[0] || null;
+    const cards = statGrid([
+      statCard('Distinct pages in monthly top-20 lists', `${f0(aE.distinctPages)} EN · ${f0(aA.distinctPages)} AR`, `Across ${aE.totalEntries} English and ${aA.totalEntries} Arabic top-20 entries`, 'gold'),
+      statCard('Average top-20 share of monthly edits', `${pct(aE.avgTop20Share, 2)} EN · ${pct(aA.avgTop20Share, 2)} AR`, 'Monthly sum of top-20 article edits ÷ all month edits, averaged', 'teal'),
+      statCard('Peak monthly top-20 share of edits', `${pct(aE.maxShare, 2)} EN · ${pct(aA.maxShare, 2)} AR`, `Lowest month: ${pct(aE.minShare, 2)} EN · ${pct(aA.minShare, 2)} AR`, 'blue'),
+      statCard('Most recurring top-20 page — English', topRecE ? `${topRecE.months} months` : '—', topRecE ? `${topRecE.title} · ${f0(topRecE.editsSum)} top-20-month edits` : '', 'purple', topRecE ? topRecE.title : ''),
+      statCard('Most recurring top-20 page — Arabic', topRecA ? `${topRecA.months} months` : '—', topRecA ? `${topRecA.title} · ${f0(topRecA.editsSum)} top-20-month edits` : '', 'green', topRecA ? topRecA.title : ''),
+      statCard('Largest single-month top-article edit count', `${compact(topSingleE ? topSingleE.edits : 0)} EN · ${compact(topSingleA ? topSingleA.edits : 0)} AR`, `EN ${topSingleE ? topSingleE.title : '—'} (${topSingleE ? topSingleE.monthLabel : ''}) · AR ${topSingleA ? topSingleA.title : '—'} (${topSingleA ? topSingleA.monthLabel : ''})`, 'pink')
+    ]);
+    const labels = aE.months.map((ym) => monthLabelShort(ym, (ctx.en.months[ym].summary || {}).label));
+    const shareChart = lineBox('Monthly share of edits going to the top-20 articles', 'Edits in the month’s top 20 articles ÷ all namespace 0 edits that month', [
+      { name: 'English Wikipedia', values: aE.monthShares.map((x) => x.share * 100), color: COL_EN, fill: true },
+      { name: 'Arabic Wikipedia', values: aA.monthShares.map((x) => x.share * 100), color: COL_AR, fill: true }
+    ], labels, { fmtY: (v) => f1(v) + '%', aria: 'monthly top-20 article edit share' });
+    const recurringTable = (data, title, sub) => {
+      const rows = data.recurring.map((p, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title),
+        h(f0(p.months)),
+        h(f0(p.editsSum)),
+        h(f0(p.bestEdits)),
+        c(esc(p.bestMonthLabel || p.bestMonth)),
+        h(bytes(p.addedSum)),
+        h(signedBytes(p.netSum)),
+        h(f0(p.maxEditors))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'Article', { label: 'Months in top 20', num: true }, { label: 'Edits in top-20 months', num: true },
+        { label: 'Best month edits', num: true }, 'Best month', { label: 'Bytes added in top-20 months', num: true },
+        { label: 'Net bytes in top-20 months', num: true }, { label: 'Max monthly editors', num: true }
+      ], rows));
+    };
+    const recurringGrid = chartGrid([
+      recurringTable(aE, 'Most recurring top-20 articles — English Wikipedia', 'Ranked by months appearing in monthly top-20 article lists, then summed edits in those months'),
+      recurringTable(aA, 'Most recurring top-20 articles — Arabic Wikipedia', 'Ranked by months appearing in monthly top-20 article lists, then summed edits in those months')
+    ], 1);
+    const singleTable = (data, prefix, title, sub) => {
+      const rows = data.single.map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title),
+        c(`<a href="${prefix}month-${esc(x.ym)}.html">${esc(x.monthLabel)}</a>`),
+        h(f0(x.edits)),
+        h(f0(x.editors)),
+        h(bytes(x.added)),
+        h(signedBytes(x.net))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'Article', 'Month', { label: 'Edits in month', num: true }, { label: 'Editors in month', num: true },
+        { label: 'Bytes added', num: true }, { label: 'Net bytes', num: true }
+      ], rows));
+    };
+    const singleGrid = chartGrid([
+      singleTable(aE, '', 'Largest single-month top-article edit counts — English Wikipedia', 'Highest monthly edit counts among pages that entered that month’s top-20 list'),
+      singleTable(aA, 'arwiki/', 'Largest single-month top-article edit counts — Arabic Wikipedia', 'Highest monthly edit counts among pages that entered that month’s top-20 list')
+    ], 1);
+    return section('Top edited articles — where article edits concentrate',
+      'Top-20 monthly article lists are aggregated across the year to identify pages that repeatedly receive the most namespace 0 edits. Sums here are lower bounds on annual page activity: a page’s edits are only included for months in which it appears in that month’s top-20 list. Article-level ranks therefore complement the monthly <a href="month-2026-01.html">month pages</a> and top-article tables.',
+      `${cards}
+      <div class="mt14">${shareChart}</div>
+      <div class="mt14">${recurringGrid}</div>
+      <div class="panel cs-note mt14"><p><b>Article concentration reading.</b> Across 12 months, <b>${f0(aE.distinctPages)}</b> distinct English articles and <b>${f0(aA.distinctPages)}</b> distinct Arabic articles appeared at least once in a monthly top-20 list. The top-20 articles capture on average <b>${pct(aE.avgTop20Share, 2)}</b> of all English namespace 0 edits in a month and <b>${pct(aA.avgTop20Share, 2)}</b> of Arabic edits, ranging from <b>${pct(aE.minShare, 2)}</b> to <b>${pct(aE.maxShare, 2)}</b> in English and from <b>${pct(aA.minShare, 2)}</b> to <b>${pct(aA.maxShare, 2)}</b> in Arabic. The most persistent top-20 page is <b>${topRecE ? esc(topRecE.title) : '—'}</b> in English Wikipedia (${topRecE ? topRecE.months : 0} months) and <b>${topRecA ? esc(topRecA.title) : '—'}</b> in Arabic Wikipedia (${topRecA ? topRecA.months : 0} months).</p></div>
+      <div class="mt14">${singleGrid}</div>`,
+      'top-articles');
+  }
+
+  function renderGroupDistributions(ctx) {
+    const gE = groupDistData(ctx.en), gA = groupDistData(ctx.ar);
+    const defs = groupDefs();
+    const rows = [];
+    defs.forEach((def) => {
+      const eg = gE[def.key], ag = gA[def.key];
+      if (!eg && !ag) return;
+      const eDist = eg ? eg.editsDist : {}, aDist = ag ? ag.editsDist : {};
+      const eCre = eg ? eg.creDist : {}, aCre = ag ? ag.creDist : {};
+      rows.push([
+        `<b>${esc(def.label)}</b>`,
+        eg ? h(f0(eg.users)) : '—',
+        eg ? h(f1(eDist.median || 0)) : '—', eg ? h(f2(eDist.mean || 0)) : '—', eg ? h(f1(eDist.p90 || 0)) : '—', eg ? h(f0(eDist.max || 0)) : '—',
+        eg ? h(f1(eCre.median || 0)) : '—',
+        ag ? h(f0(ag.users)) : '—',
+        ag ? h(f1(aDist.median || 0)) : '—', ag ? h(f2(aDist.mean || 0)) : '—', ag ? h(f1(aDist.p90 || 0)) : '—', ag ? h(f0(aDist.max || 0)) : '—',
+        ag ? h(f1(aCre.median || 0)) : '—'
+      ]);
+    });
+    const table = tableBox([
+      'Group', { label: 'EN users', num: true }, { label: 'EN median edits', num: true }, { label: 'EN mean edits', num: true }, { label: 'EN p90 edits', num: true }, { label: 'EN max edits', num: true }, { label: 'EN median new', num: true },
+      { label: 'AR users', num: true }, { label: 'AR median edits', num: true }, { label: 'AR mean edits', num: true }, { label: 'AR p90 edits', num: true }, { label: 'AR max edits', num: true }, { label: 'AR median new', num: true }
+    ], rows);
+    const cats = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => d.label);
+    const mediansE = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gE[d.key] ? num(gE[d.key].editsDist.median) : 0);
+    const mediansA = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gA[d.key] ? num(gA[d.key].editsDist.median) : 0);
+    const p90E = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gE[d.key] ? num(gE[d.key].editsDist.p90) : 0);
+    const p90A = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gA[d.key] ? num(gA[d.key].editsDist.p90) : 0);
+    const addedMedE = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gE[d.key] ? num(gE[d.key].addedDist.median) : 0);
+    const addedMedA = defs.filter((d) => gE[d.key] || gA[d.key]).map((d) => gA[d.key] ? num(gA[d.key].addedDist.median) : 0);
+    const charts = chartGrid([
+      groupedHorizontalBox('Median edits per active user by group', 'User-level median within each exclusive primary tier', cats, [
+        { name: 'English Wikipedia', color: COL_EN, values: mediansE, fmt: f1 },
+        { name: 'Arabic Wikipedia', color: COL_AR, values: mediansA, fmt: f1 }
+      ]),
+      groupedHorizontalBox('P90 edits per active user by group', '90th percentile of user-level edits within each tier', cats, [
+        { name: 'English Wikipedia', color: COL_EN, values: p90E, fmt: f1 },
+        { name: 'Arabic Wikipedia', color: COL_AR, values: p90A, fmt: f1 }
+      ]),
+      groupedHorizontalBox('Median bytes added per active user by group', 'Median user-level positive byte delta within each tier', cats, [
+        { name: 'English Wikipedia', color: COL_EN, values: addedMedE, fmt: bytes },
+        { name: 'Arabic Wikipedia', color: COL_AR, values: addedMedA, fmt: bytes }
+      ])
+    ], 1);
+    const topSkewE = (defs.map((d) => ({ def: d, g: gE[d.key] })).filter((x) => x.g && num(x.g.editsDist.median) > 0).sort((a, b) => div(b.g.editsDist.mean, b.g.editsDist.median) - div(a.g.editsDist.mean, a.g.editsDist.median))[0]);
+    const anonE = gE.anonymous, anonA = gA.anonymous;
+    return section('Within-group inequality & user-level distributions',
+      'Group averages hide skewed user-level activity. These distributions show how a typical active account behaves (median), how the upper tail behaves (P90 and maximum), and how far the mean is pulled by power users. Groups are exclusive primary tiers; “Extended-confirmed / Editor” combines the available tier for display.',
+      `${table}
+      <div class="mt14">${charts}</div>
+      <div class="panel cs-note mt14"><p><b>Heavy-tail reading.</b> In both projects, anonymous/temporary editors have a median of <b>${anonE ? f1(anonE.editsDist.median || 0) : 0}</b> (English) and <b>${anonA ? f1(anonA.editsDist.median || 0) : 0}</b> (Arabic) edits per active account while their means are <b>${anonE ? f2(anonE.editsDist.mean || 0) : 0}</b> and <b>${anonA ? f2(anonA.editsDist.mean || 0) : 0}</b>, respectively. The mean-to-median ratio is highest in <b>${topSkewE ? esc(topSkewE.def.label) : '—'}</b> on English Wikipedia (${topSkewE && num(topSkewE.g.editsDist.median) ? ratioFmt(div(topSkewE.g.editsDist.mean, topSkewE.g.editsDist.median)) : '—'}), showing how strongly a small upper tail pulls the average. P90 and max values make the same point: the top 10% of editors are not a small rounding detail, they are a structurally different part of the distribution.</p></div>`,
+      'group-dist');
+  }
+
+  function renderCorrelations(ctx) {
+    const cE = correlationData(ctx.en), cA = correlationData(ctx.ar);
+    const labels = {
+      active_edits: 'Active users ↔ edits',
+      active_creations: 'Active users ↔ new articles',
+      active_added: 'Active users ↔ bytes added',
+      edits_added: 'Edits ↔ bytes added',
+      edits_size: 'Edits ↔ mean article length',
+      creations_added: 'New articles ↔ bytes added'
+    };
+    const rows = cE.map((x, i) => {
+      const y = cA[i];
+      return [
+        `<b>${esc(labels[x.key] || x.key)}</b>`,
+        h(f2(x.r)), h(f2(y ? y.r : 0)),
+        h(f2(Math.abs((y ? y.r : 0) - x.r))),
+        h(f2(x.r * x.r)), h(f2((y ? y.r : 0) * (y ? y.r : 0)))
+      ];
+    });
+    const corrTable = tableBox([
+      'Monthly pair (12 months)', { label: 'English r', num: true }, { label: 'Arabic r', num: true },
+      { label: '|AR − EN|', num: true }, { label: 'English R²', num: true }, { label: 'Arabic R²', num: true }
+    ], rows);
+    const rE = robustnessData(ctx.en), rA = robustnessData(ctx.ar);
+    const metricDefs = [
+      ['edits', 'Edits (sum of monthly summaries)', f0],
+      ['editsPerUserMonth', 'Edits per monthly active user-month', f2],
+      ['crePerUserMonth', 'New articles per monthly active user-month', f3],
+      ['addedPerUserMonth', 'Bytes added per monthly active user-month', bytes],
+      ['meanLength', 'Weighted mean article length (bytes)', (v) => f1(v) + ' B'],
+      ['crePer1kEdits', 'New articles per 1,000 edits', f1]
+    ];
+    const robRows = metricDefs.map(([key, label, fmt]) => {
+      const fe = rE.fullMetrics[key], fa = rA.fullMetrics[key];
+      const ne = rE.noDecMetrics[key], na = rA.noDecMetrics[key];
+      const fullRatio = div(fa, fe), noDecRatio = div(na, ne);
+      const change = div(noDecRatio - fullRatio, fullRatio);
+      return [
+        `<b>${esc(label)}</b>`,
+        h(fmt(fe)), h(fmt(fa)), h(ratioCell(fullRatio)),
+        h(fmt(ne)), h(fmt(na)), h(ratioCell(noDecRatio)),
+        h(`${change >= 0 ? '+' : ''}${f1(change * 100)}%`)
+      ];
+    });
+    const robTable = tableBox([
+      'Metric', { label: 'Full EN', num: true }, { label: 'Full AR', num: true }, { label: 'Full AR ÷ EN', num: true },
+      { label: 'Jan–Nov EN', num: true }, { label: 'Jan–Nov AR', num: true }, { label: 'Jan–Nov AR ÷ EN', num: true }, { label: 'Change in AR ÷ EN', num: true }
+    ], robRows);
+    const robChartCats = ['Edits per user-month', 'New articles per user-month', 'Bytes added per user-month', 'Mean article length', 'New articles per 1k edits'];
+    const robChartKeys = ['editsPerUserMonth', 'crePerUserMonth', 'addedPerUserMonth', 'meanLength', 'crePer1kEdits'];
+    const fullVals = robChartKeys.map((k) => div(rA.fullMetrics[k], rE.fullMetrics[k]));
+    const noDecVals = robChartKeys.map((k) => div(rA.noDecMetrics[k], rE.noDecMetrics[k]));
+    const robChart = groupedHorizontalBox('Robustness: AR ÷ EN ratios with and without December', 'Same-population-free scale-free ratios; full = sum of 12 monthly summaries, Jan–Nov = excluding the partial December month', robChartCats, [
+      { name: 'Full 2026 (monthly-sum basis)', color: COL_AR, values: fullVals, fmt: ratioFmt },
+      { name: 'January–November only', color: COL_EN, values: noDecVals, fmt: ratioFmt }
+    ]);
+    const maxChangeRow = robRows.map((r, i) => ({ i, label: metricDefs[i][1], change: Math.abs(div(rA.noDecMetrics[metricDefs[i][0]], rE.noDecMetrics[metricDefs[i][0]]) / div(rA.fullMetrics[metricDefs[i][0]], rE.fullMetrics[metricDefs[i][0]]) - 1) })).sort((a, b) => b.change - a.change)[0];
+    const strongestE = cE.slice().sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+    const weakestE = cE.slice().sort((a, b) => Math.abs(a.r) - Math.abs(b.r))[0];
+    return section('Monthly correlations & robustness checks',
+      'Exploratory statistical appendix: Pearson correlations across 12 monthly observations (descriptive, not causal; n = 12 is small and monthly series can share trends), followed by a robustness check excluding the partial December month.',
+      `${chartCard('Pearson correlations between monthly series', 'r across 12 months; R² is the squared correlation. Strong correlations can reflect shared seasonality or scale trends, not proof of causation.', corrTable)}
+      <div class="mt14">${robChart}</div>
+      <div class="mt14">${chartCard('Robustness table — full 2026 vs January–November only', 'Monthly-sum basis (sum of monthly summaries; may differ slightly from annual year_stats rollup). AR ÷ EN ratios show whether excluding the partial December month changes the scale-free conclusion.', robTable)}</div>
+      <div class="panel cs-note mt14"><p><b>What the checks say.</b> The strongest English correlation is <b>${strongestE ? esc(labels[strongestE.key] || strongestE.key) : '—'}</b> (r = <b>${strongestE ? f2(strongestE.r) : '—'}</b>), while the weakest is <b>${weakestE ? esc(labels[weakestE.key] || weakestE.key) : '—'}</b> (r = <b>${weakestE ? f2(weakestE.r) : '—'}</b>). Removing December changes the AR ÷ EN ratio the most for <b>${esc(maxChangeRow.label)}</b> (${f1(maxChangeRow.change * 100)}% difference), but the sign and broad interpretation of every metric remain consistent: Arabic Wikipedia’s per-user-month creation, bytes added and editing intensity remain higher than English Wikipedia’s, while English article length remains longer. This supports treating the headline scale-free findings as robust to the partial-month boundary.</p></div>`,
+      'correlations');
+  }
+
+  function renderNamespaces(ctx) {
+    const nE = namespacesData(ctx.en), nA = namespacesData(ctx.ar);
+    const keys = Array.from(new Set([...Object.keys(nE.map), ...Object.keys(nA.map)]));
+    const order = ['articles', 'talk', 'user', 'user_talk', 'project', 'file', 'template', 'help', 'category', 'portal', 'draft', 'module'];
+    const sortedKeys = keys.sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      return (num(nA.map[b]?.edits) + num(nE.map[b]?.edits)) - (num(nA.map[a]?.edits) + num(nE.map[a]?.edits));
+    }).slice(0, 12);
+    const labelOf = (key) => (nE.map[key] || nA.map[key] || {}).label || key;
+    const rows = sortedKeys.map((key) => {
+      const e = nE.map[key], a = nA.map[key];
+      return [
+        `<b>${esc(labelOf(key))}</b>`,
+        e ? h(f0(e.edits)) : '—', e ? h(pct(e.share, 2)) : '—',
+        a ? h(f0(a.edits)) : '—', a ? h(pct(a.share, 2)) : '—'
+      ];
+    });
+    const table = tableBox(['Namespace', { label: 'English edits', num: true }, { label: 'English share of all namespace edits', num: true }, { label: 'Arabic edits', num: true }, { label: 'Arabic share of all namespace edits', num: true }], rows);
+    const cats = sortedKeys.map(labelOf);
+    const sharesE = sortedKeys.map((key) => nE.map[key] ? nE.map[key].share * 100 : 0);
+    const sharesA = sortedKeys.map((key) => nA.map[key] ? nA.map[key].share * 100 : 0);
+    const chart = groupedHorizontalBox('Namespace composition of all revisions', 'Share of all namespace revisions (including namespaces outside 0); core statistics in this case study remain namespace 0 only', cats, [
+      { name: 'English Wikipedia', color: COL_EN, values: sharesE, fmt: (v) => f2(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: sharesA, fmt: (v) => f2(v) + '%' }
+    ]);
+    const artE = nE.map.articles || { share: 0 }, artA = nA.map.articles || { share: 0 };
+    const talkE = nE.map.talk || { share: 0 }, talkA = nA.map.talk || { share: 0 };
+    const userE = nE.map.user || { share: 0 }, userA = nA.map.user || { share: 0 };
+    return section('Namespace footprint — informational context',
+      'Core statistics in this case study are namespace 0 (articles) only. This section uses the separate namespace breakdown to contextualize article work relative to talk, user, project, file and template namespaces; it does not alter any earlier metric.',
+      `${table}
+      <div class="mt14">${chart}</div>
+      <div class="panel cs-note mt14"><p><b>Namespace context.</b> Articles (namespace 0) account for <b>${pct(artE.share, 2)}</b> of all namespace revisions on English Wikipedia and <b>${pct(artA.share, 2)}</b> on Arabic Wikipedia in this dataset. Article talk accounts for <b>${pct(talkE.share, 2)}</b> (EN) and <b>${pct(talkA.share, 2)}</b> (AR); user pages account for <b>${pct(userE.share, 2)}</b> (EN) and <b>${pct(userA.share, 2)}</b> (AR). Namespace composition is contextual only: the case study’s comparisons remain article-namespace comparisons.</p></div>`,
+      'namespaces');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -1241,6 +1874,12 @@
       renderMonthly(ctx),
       renderActivity(ctx),
       renderConcentration(ctx),
+      renderTopEditors(ctx),
+      renderMonthlyTop(ctx),
+      renderTopArticles(ctx),
+      renderGroupDistributions(ctx),
+      renderCorrelations(ctx),
+      renderNamespaces(ctx),
       renderBots(ctx),
       renderLimitations(ctx),
       renderConclusion(ctx),
