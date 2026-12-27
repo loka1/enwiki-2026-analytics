@@ -129,9 +129,9 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
     <main id="main" style="display:none"></main>
     <footer id="footer" class="footer"></footer>
   </div>
-  <script src="../five-wiki-case.js?v=20261227c"></script>
-  <script src="../five-wiki-case-part2.js?v=20261227c"></script>
-  <script src="case-study-ar.js?v=20261227c"></script>
+  <script src="../five-wiki-case.js?v=20261227d"></script>
+  <script src="../five-wiki-case-part2.js?v=20261227d"></script>
+  <script src="case-study-ar.js?v=20261227d"></script>
 </body>
 </html>
 """

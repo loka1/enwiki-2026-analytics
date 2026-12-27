@@ -67,7 +67,14 @@
   function chartGrid(content, cols = 2) { return `<div class="grid grid-${cols}">${content}</div>`; }
   function tableBox(headers, rows, opts = {}) {
     if (!rows || !rows.length) return `<div class="empty">No data.</div>`;
-    const th = headers.map((x) => `<th${typeof x === 'object' && x.num ? ' class="num"' : ''}>${esc(typeof x === 'object' ? x.label : x)}</th>`).join('');
+    const th = headers.map((x) => {
+      const isObj = x && typeof x === 'object';
+      const rawLabel = isObj ? x.label : x;
+      const str = String(rawLabel == null ? '' : rawLabel);
+      const renderHtml = (isObj && x.html) || /^\s*</.test(str);
+      const label = renderHtml ? str : esc(str);
+      return `<th${isObj && x.num ? ' class="num"' : ''}>${label}</th>`;
+    }).join('');
     const body = rows.map((r) => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.cells || r).map((cell) => `<td${typeof cell === 'object' && cell.num ? ' class="num"' : ''}>${typeof cell === 'object' ? cell.html : cell}</td>`).join('')}</tr>`).join('');
     return `<div class="table-wrap"><table class="${opts.cls || ''}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
   }

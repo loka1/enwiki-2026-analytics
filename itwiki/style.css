@@ -407,3 +407,8 @@ html[dir="rtl"] .cs-toc-part-title { letter-spacing: 0; }
 @media (max-width: 560px) {
   .cs-hero-grid { grid-template-columns: 1fr; }
 }
+
+/* Links inside table column headers */
+th a { color: #dbe7f8; text-decoration: none; }
+th a:hover { color: var(--gold); text-decoration: underline; }
+html[dir="rtl"] th { text-align: right; }
