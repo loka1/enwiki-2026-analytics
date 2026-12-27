@@ -7,7 +7,7 @@ Single repository and single GitHub Pages site hosting both projects with the sa
 | **English Wikipedia (enwiki)** | https://loka1.github.io/enwiki-2026-analytics/ | Root files: `fetch_data.py`, `build_data.py`, `generate_pages.py`, `app.js`, `style.css`, `DOCUMENTATION.md` |
 | **Arabic Wikipedia (arwiki)** | https://loka1.github.io/enwiki-2026-analytics/arwiki/ | `arwiki/`: `arwiki/fetch_data.py`, `arwiki/build_data.py`, `arwiki/generate_pages.py`, `arwiki/app.js`, `arwiki/style.css`, `arwiki/DOCUMENTATION.md` |
 
-Top navigation links allow switching between the English and Arabic sites. Every page also has a header **Include bots** switch (off by default) that flips between the bot-excluded dataset (`data-nobot.json`) and the all-accounts dataset (`data.json`).
+Top navigation links allow switching between the English and Arabic sites and open the **Case Study** page. Every page also has a header **Include bots** switch (off by default) that flips between the bot-excluded dataset (`data-nobot.json`) and the all-accounts dataset (`data.json`).
 
 ## English Wikipedia 2026 Analytics
 
@@ -30,6 +30,7 @@ Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering th
 | `top-2026.html` | Yearly top-10 leaderboards |
 | `day-2026-01-01.html` … `day-2026-12-27.html` | Lightweight page for every day loaded: daily stats, hourly chart, group breakdown, month-to-date context |
 | `groups.html` | Yearly user-group analysis: tier table, comparison charts, creation gaps, per-group user distributions/histograms, monthly trends, hourly heatmap |
+| `case-study.html` | Long cross-wiki research-style case study comparing English and Arabic Wikipedia, normalized per 100,000 active users, same-population scaling, content-footprint normalization, creation dynamics, groups, monthly/activity rhythms, top-user concentration, bot sensitivity, limitations and links to all analytics pages |
 
 ## User groups (exclusive primary tiers)
 
@@ -89,7 +90,8 @@ python3 -m http.server 8080
 | `fetch_data.py` | Runs per-month SQL aggregation queries on the enwiki analytics replica and writes raw TSVs |
 | `build_data.py` | Aggregates raw TSVs, classifies users into tiers, computes distributions/gaps/top users, writes `data.json` |
 | `generate_pages.py` | Generates all static HTML shells from one template |
-| `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all page types |
+| `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all English/Arabic analytics pages |
+| `case-study.js` | Client-side renderer for `case-study.html`; fetches all four cross-wiki datasets, renders normalized comparison, charts and toggle behavior |
 | `style.css` | Shared dark theme and responsive layout |
 | `raw/` | Raw TSV query outputs |
 | `data.json` | Complete site dataset (bots included) |

@@ -48,6 +48,8 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 - Namespace breakdown, top edited articles, largest new articles
 - Monthly and yearly top-10 user leaderboards (separate HTML pages)
 
+Cross-wiki comparison: the **Case Study** page (`../case-study.html`) compares Arabic and English Wikipedia on active-user-normalized and site-footprint-normalized metrics, with links to the Arabic and English analytics pages.
+
 ## 2026 headline totals
 
 Default view (bot-excluded):

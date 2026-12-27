@@ -275,3 +275,52 @@ th.num { text-align: right; }
 .bot-toggle input:checked + .bots-track { background: var(--gold); }
 .bot-toggle input:checked + .bots-track .bots-thumb { transform: translateX(13px); background: #0b1020; }
 .bot-toggle input:focus-visible + .bots-track { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* ---------- Cross-wiki case study ---------- */
+.cs-hero h1 { max-width: 1100px; }
+.cs-toc { margin: 18px 0 8px; padding: 18px 20px; }
+.cs-toc-title { font-weight: 800; color: var(--gold); letter-spacing: .02em; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; }
+.cs-toc-list { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+.cs-toc-list a { color: #cfe0f6; text-decoration: none; }
+.cs-toc-list a:hover { color: var(--gold); text-decoration: underline; }
+.cs-abstract { padding: 18px 20px; border-left: 3px solid var(--gold); }
+.cs-abstract p { margin: 0 0 10px; color: #dbe7f8; line-height: 1.65; font-size: 13.5px; }
+.cs-abstract p:last-child { margin-bottom: 0; }
+.cs-finding-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.cs-finding { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: rgba(8, 13, 26, .45); color: #cfe0f6; font-size: 12.8px; line-height: 1.6; }
+.cs-finding-num { flex: 0 0 auto; color: var(--gold); font-weight: 800; font-size: 12px; border: 1px solid rgba(245, 196, 81, .35); border-radius: 8px; padding: 2px 7px; height: fit-content; background: rgba(245, 196, 81, .08); }
+.cs-method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cs-limit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cs-link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cs-note h3 { margin: 0 0 8px; font-size: 13px; color: var(--gold); letter-spacing: .01em; }
+.cs-note p, .cs-note li { color: var(--muted); font-size: 12.6px; line-height: 1.65; margin: 0 0 7px; }
+.cs-note p:last-child, .cs-note ul:last-child { margin-bottom: 0; }
+.cs-note ul { margin: 0; padding-left: 18px; }
+.cs-callout { padding: 14px 16px; border-left: 3px solid var(--teal); color: #cfe0f6; font-size: 12.8px; line-height: 1.65; }
+.cs-callout p { margin: 0 0 8px; }
+.cs-callout p:last-child { margin-bottom: 0; }
+.cs-code { display: inline-block; white-space: normal; font-size: 11.5px; color: #bae6fd; }
+.cs-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.6px; line-height: 1.65; }
+.cs-list li { margin-bottom: 6px; }
+.cs-ghb { display: flex; flex-direction: column; gap: 0; }
+.cs-ghb-item { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, .10); }
+.cs-ghb-item:last-of-type { border-bottom: 0; }
+.cs-ghb-cat { color: #cfe0f6; font-size: 11.5px; line-height: 1.3; padding-top: 2px; }
+.cs-ghb-pair { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cs-ghb-row { display: grid; grid-template-columns: 112px minmax(40px, 1fr) auto; gap: 8px; align-items: center; font-size: 11px; }
+.cs-ghb-series { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-ghb-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, .10); overflow: hidden; }
+.cs-ghb-fill { display: block; height: 100%; border-radius: 999px; min-width: 2px; }
+.cs-ghb-val { color: #dbe7f8; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 10.5px; }
+.section[id], .panel[id] { scroll-margin-top: 18px; }
+@media (max-width: 900px) {
+  .cs-toc-list { columns: 1; }
+  .cs-finding-grid, .cs-method-grid, .cs-limit-grid, .cs-link-grid { grid-template-columns: 1fr; }
+  .cs-ghb-item { grid-template-columns: 140px minmax(0, 1fr); }
+  .cs-ghb-row { grid-template-columns: 92px minmax(30px, 1fr) auto; }
+}
+@media print {
+  .topbar, .navdays, .bot-toggle, .cs-toc { display: none !important; }
+  body { background: #fff; color: #111; }
+  .panel, .chart-card, .stat, .cs-finding, .cs-abstract { background: #fff !important; border-color: #ccc !important; color: #111 !important; }
+}
