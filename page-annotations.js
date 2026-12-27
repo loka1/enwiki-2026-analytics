@@ -572,6 +572,139 @@
     return ratio;
   }
 
+  /* ---------- help popover ---------- */
+  const HELP_DATA = new Map();
+  let HELP_SEQ = 0;
+  let popoverEl = null;
+  let activeHelpBtn = null;
+  let helpPinned = false;
+  let helpHideTimer = null;
+
+  function ensurePopover() {
+    if (popoverEl) return popoverEl;
+    popoverEl = document.createElement('div');
+    popoverEl.id = 'num-popover';
+    popoverEl.setAttribute('role', 'dialog');
+    popoverEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(popoverEl);
+    popoverEl.addEventListener('mouseenter', () => { if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; } });
+    popoverEl.addEventListener('mouseleave', () => { if (!helpPinned) scheduleHelpHide(); });
+    return popoverEl;
+  }
+
+  function registerHelp(info, cls = '') {
+    const id = ++HELP_SEQ;
+    HELP_DATA.set(id, info);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'num-help' + (cls ? ' ' + cls : '');
+    btn.dataset.helpId = id;
+    btn.setAttribute('aria-label', T('Show explanation for this number', 'عرض شرح هذا الرقم'));
+    btn.textContent = '?';
+    return btn;
+  }
+
+  function renderPopover(info) {
+    const e = ensurePopover();
+    const rows = [];
+    if (info.value) rows.push(`<div class="np-value"><span>${escapeHtml(T('Value', 'القيمة'))}</span> <b>${escapeHtml(info.value)}</b></div>`);
+    rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('What it means', 'المعنى'))}</div><div class="np-v">${escapeHtml(info.meaning || '')}</div></div>`);
+    rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Acceptable margin', 'الهامش المقبول'))}</div><div class="np-v">${escapeHtml(info.margin || '')}</div></div>`);
+    if (info.formula) rows.push(`<div class="np-row"><div class="np-k">${escapeHtml(T('Formula', 'الصيغة'))}</div><div class="np-v"><code>${escapeHtml(info.formula)}</code></div></div>`);
+    rows.push(`<div class="np-status"><span class="num-status-chip chip-${escapeHtml(info.statusCls || 'neutral')}">${escapeHtml(info.statusText || '')}</span></div>`);
+    e.innerHTML = `<div class="np-title">${escapeHtml(info.title || '')}</div>${rows.join('')}`;
+  }
+
+  function positionPopover(btn) {
+    if (!popoverEl || !btn) return;
+    const r = btn.getBoundingClientRect();
+    const pad = 10;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    popoverEl.style.visibility = 'hidden';
+    popoverEl.style.display = 'block';
+    const pw = Math.min(360, vw - pad * 2);
+    popoverEl.style.width = pw + 'px';
+    const ph = popoverEl.offsetHeight || 200;
+    let left = r.left + r.width / 2 - pw / 2;
+    left = Math.max(pad, Math.min(left, vw - pw - pad));
+    let top = r.bottom + 8;
+    if (top + ph > vh - pad && r.top - ph - 8 >= pad) top = r.top - ph - 8;
+    if (top < pad) top = pad;
+    popoverEl.style.left = left + 'px';
+    popoverEl.style.top = top + 'px';
+    popoverEl.style.visibility = 'visible';
+  }
+
+  function showHelp(btn, pin) {
+    if (!btn) return;
+    const info = HELP_DATA.get(Number(btn.dataset.helpId));
+    if (!info) return;
+    if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; }
+    if (activeHelpBtn && activeHelpBtn !== btn) activeHelpBtn.classList.remove('is-open');
+    activeHelpBtn = btn;
+    helpPinned = !!pin;
+    btn.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    renderPopover(info);
+    positionPopover(btn);
+  }
+
+  function hideHelp() {
+    if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; }
+    helpPinned = false;
+    if (activeHelpBtn) {
+      activeHelpBtn.classList.remove('is-open');
+      activeHelpBtn.setAttribute('aria-expanded', 'false');
+      activeHelpBtn = null;
+    }
+    if (popoverEl) {
+      popoverEl.classList.remove('open');
+      popoverEl.style.display = 'none';
+    }
+  }
+  function scheduleHelpHide() {
+    if (helpHideTimer) clearTimeout(helpHideTimer);
+    helpHideTimer = setTimeout(() => { if (!helpPinned) hideHelp(); }, 220);
+  }
+  function bindHelpEvents() {
+    if (bindHelpEvents.done) return;
+    bindHelpEvents.done = true;
+    document.addEventListener('mouseover', (e) => {
+      const btn = e.target.closest && e.target.closest('.num-help');
+      if (btn) showHelp(btn, false);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const btn = e.target.closest && e.target.closest('.num-help');
+      if (btn && (!e.relatedTarget || (!btn.contains(e.relatedTarget) && !(popoverEl && popoverEl.contains(e.relatedTarget))))) scheduleHelpHide();
+    });
+    document.addEventListener('focusin', (e) => {
+      const btn = e.target.closest && e.target.closest('.num-help');
+      if (btn) showHelp(btn, false);
+    });
+    document.addEventListener('focusout', (e) => {
+      const btn = e.target.closest && e.target.closest('.num-help');
+      if (btn && !helpPinned) scheduleHelpHide();
+    });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest && e.target.closest('.num-help');
+      if (btn) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (activeHelpBtn === btn && helpPinned) hideHelp();
+        else { showHelp(btn, true); ensurePopover().classList.add('open'); }
+        return;
+      }
+      if (popoverEl && !e.target.closest('#num-popover')) hideHelp();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideHelp(); });
+    window.addEventListener('scroll', () => {
+      if (!activeHelpBtn) return;
+      if (helpPinned) positionPopover(activeHelpBtn); else hideHelp();
+    }, true);
+    window.addEventListener('resize', () => { if (activeHelpBtn) positionPopover(activeHelpBtn); });
+  }
+
   /* ---------- annotation builders ---------- */
   function annotateStat(stat) {
     if (!stat || stat.dataset.annotated) return;
@@ -593,16 +726,14 @@
     if (ratio == null && (currentWiki === 'ar' || stat.querySelector('.cs-baseline-tag'))) ratio = 1;
     const status = computeStatus(entry, value, label + ' ' + rawText, ratio);
     mark(valEl, status.cls);
-    const box = document.createElement('div');
-    box.className = 'num-explain';
-    const margin = marginTextFor(entry);
-    const formula = formulaFor(entry);
-    const statusHtml = `<span class="num-status-chip chip-${status.cls}">${escapeHtml(status.text || '')}</span>`;
-    box.innerHTML = `<div class="num-meaning"><b>${escapeHtml(T('Meaning:', 'المعنى:'))}</b> ${escapeHtml(fullMeaning(entry))}</div>
-      <div class="num-margin"><b>${escapeHtml(T('Acceptable margin:', 'الهامش المقبول:'))}</b> ${escapeHtml(margin)}</div>
-      ${formula ? `<div class="num-formula"><b>${escapeHtml(T('Formula:', 'الصيغة:'))}</b> <code>${escapeHtml(formula)}</code></div>` : ''}
-      <div class="num-status-line">${escapeHtml(T('Status:', 'الحالة:'))} ${statusHtml}</div>`;
-    valEl.insertAdjacentElement('afterend', box);
+    // one clear help icon per stat: remove the old label-level ? and use our rich popover
+    stat.querySelectorAll('.label .help').forEach((x) => x.remove());
+    const btn = registerHelp({
+      title: shortName(entry), value: rawText, meaning: fullMeaning(entry), margin: marginTextFor(entry),
+      formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
+    });
+    btn.classList.add('num-help-stat');
+    valEl.appendChild(btn);
   }
 
   function escapeHtml(s) {
@@ -656,18 +787,16 @@
         const ratio = getCellRatio(cell, resolved.label + ' ' + info.cardTitle, resolved.rowLabel);
         const status = computeStatus(entry, value, rawText + ' ' + header, ratio);
         cell.dataset.annotated = '1';
-        // wrap current content to colour/main-style without touching metadata
         const main = document.createElement('span');
         main.className = 'num-main';
         while (cell.firstChild) main.appendChild(cell.firstChild);
         cell.appendChild(main);
-        cell.classList.add('has-num-explain', 'cell-' + status.cls);
-        const box = document.createElement('div');
-        box.className = 'num-explain num-explain-sm';
-        box.title = `${fullMeaning(entry)} | ${marginTextFor(entry)} | ${status.text}`;
-        box.innerHTML = `<span class="num-short">${escapeHtml(shortName(entry))}</span>
-          <span class="num-status-mini chip-${status.cls}">${escapeHtml(status.text || '')}</span>`;
-        cell.appendChild(box);
+        cell.classList.add('has-num-help', 'cell-' + status.cls);
+        const btn = registerHelp({
+          title: shortName(entry), value: rawText, meaning: fullMeaning(entry), margin: marginTextFor(entry),
+          formula: formulaFor(entry), statusText: status.text, statusCls: status.cls
+        }, 'num-help-cell');
+        cell.appendChild(btn);
       });
     });
   }
@@ -689,33 +818,27 @@
       const value = parseNum(rawText);
       const status = computeStatus(entry, value, title + ' ' + rawText, null);
       mark(valEl, status.cls);
-      const badge = document.createElement('span');
-      badge.className = 'num-status-mini chip-' + status.cls;
-      badge.textContent = status.text;
-      badge.title = `${fullMeaning(entry)} | ${margin}`;
-      valEl.insertAdjacentElement('afterend', badge);
+      const existing = bar.getAttribute('title') || '';
+      bar.setAttribute('title', `${existing} — ${status.text} | ${fullMeaning(entry)} | ${margin}`);
+      valEl.setAttribute('title', `${shortName(entry)}: ${rawText} — ${status.text}`);
     });
-    const note = document.createElement('div');
-    note.className = 'chart-explain';
-    note.innerHTML = `<b>${escapeHtml(T('What this shows:', 'ماذا يوضح هذا الرسم:'))}</b> ${escapeHtml(fullMeaning(entry))}<br><b>${escapeHtml(T('Acceptable margin:', 'الهامش المقبول:'))}</b> ${escapeHtml(margin)}`;
-    chartCard.appendChild(note);
   }
 
   function annotateChartCard(card) {
     if (!card || card.dataset.annotatedChart) return;
-    if (card.querySelector('.bar-col, .hbar-row')) {
-      annotateBars(card);
-      card.dataset.annotatedChart = '1';
-      return;
-    }
     card.dataset.annotatedChart = '1';
     const title = cleanLabel(card.querySelector('.chart-title span'));
     const sub = cleanLabel(card.querySelector('.chart-title small'));
     const entry = entryFor(title + ' ' + sub) || fallbackEntry(title || T('chart', 'رسم'));
-    const note = document.createElement('div');
-    note.className = 'chart-explain';
-    note.innerHTML = `<b>${escapeHtml(T('What this shows:', 'ماذا يوضح هذا الرسم:'))}</b> ${escapeHtml(fullMeaning(entry))}<br><b>${escapeHtml(T('Acceptable margin:', 'الهامش المقبول:'))}</b> ${escapeHtml(marginTextFor(entry))}`;
-    card.appendChild(note);
+    if (card.querySelector('.bar-col, .hbar-row')) annotateBars(card);
+    const titleRow = card.querySelector('.chart-title');
+    if (titleRow) {
+      const btn = registerHelp({
+        title: title || shortName(entry), value: '', meaning: fullMeaning(entry), margin: marginTextFor(entry),
+        formula: formulaFor(entry), statusText: T('Applies to every value in this chart', 'ينطبق على كل قيمة في هذا الرسم'), statusCls: 'neutral'
+      }, 'num-help-chart');
+      titleRow.appendChild(btn);
+    }
   }
 
   let annotating = false;
@@ -742,6 +865,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    bindHelpEvents();
     const target = document.getElementById('main') || document.getElementById('app') || document.body;
     if (target && window.MutationObserver) {
       const obs = new MutationObserver(() => {
@@ -761,8 +885,10 @@
       const main = document.getElementById('main') || document.getElementById('app');
       if (main) {
         main.querySelectorAll('[data-annotated]').forEach((el) => { delete el.dataset.annotated; });
-        main.querySelectorAll('.num-explain, .chart-explain, .num-status-mini').forEach((el) => el.remove());
-        main.querySelectorAll('.num-good,.num-warn,.num-high,.num-neutral,.cell-good,.cell-warn,.cell-high,.cell-neutral,.has-num-explain').forEach((el) => el.classList.remove('num-good','num-warn','num-high','num-neutral','cell-good','cell-warn','cell-high','cell-neutral','has-num-explain'));
+        main.querySelectorAll('.num-help').forEach((el) => el.remove());
+        if (popoverEl) { popoverEl.remove(); popoverEl = null; }
+        main.querySelectorAll('.num-good,.num-warn,.num-high,.num-neutral,.cell-good,.cell-warn,.cell-high,.cell-neutral,.has-num-help').forEach((el) => el.classList.remove('num-good','num-warn','num-high','num-neutral','cell-good','cell-warn','cell-high','cell-neutral','has-num-help'));
+        main.querySelectorAll('.num-main').forEach((el) => { while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); el.remove(); });
       }
       loadWorld();
     });
@@ -771,6 +897,7 @@
   });
   // also run if DOM is already loaded when script executes
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    bindHelpEvents();
     // let main scripts finish rendering then attempt
     setTimeout(() => { if (!WORLD.ready) loadWorld(); else scheduleAnnotate(); }, 300);
   }

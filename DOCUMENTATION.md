@@ -130,7 +130,7 @@ With bots included, the `bot` group has **949** users / **6,556,853** edits (**1
 
 ### Number explanations, margins and status colours (all pages)
 
-Every HTML page loads `page-annotations.js` (after the page renderer) plus shared CSS styles. It automatically adds, under each statistic card, table number and chart value/caption, a plain-language explanation of what the number means, the acceptable margin policy and its current status:
+Every HTML page loads `page-annotations.js` (after the page renderer) plus shared CSS styles. It automatically adds a small **?** icon beside each statistic card, table number and chart title. Hovering, focusing or clicking the icon opens a styled pop-up with a plain-language explanation of what the number means, the acceptable margin policy, the formula and the current status:
 
 - **Default reference margin:** ±10% around Arabic Wikipedia as the 1.00× baseline (`0.90×–1.10×`). When a value is outside the band the page shows how many times outside (for example `Outside margin ×1.8`).
 - **Data-consistency margin:** reconciliation differences should stay within ±0.5% of the annual total (or within ±5 raw events).

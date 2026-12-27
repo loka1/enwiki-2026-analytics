@@ -435,3 +435,27 @@ td.has-num-explain .num-main { display: inline; }
 .bar-col .num-status-mini { display: block; margin: 3px auto 0; font-size: 8.6px; padding: 0 4px; }
 .hbar-row .num-status-mini { grid-column: 1 / -1; font-size: 9px; padding: 0 4px; display: inline-block; margin-top: 1px; justify-self: start; }
 html[dir="rtl"] .num-explain, html[dir="rtl"] .chart-explain { text-align: right; }
+
+/* ? help icon + floating explanation popover */
+.num-help { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; min-width: 16px; padding: 0; margin-inline-start: 5px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .45); background: rgba(148, 163, 184, .12); color: #cbd5e1; font: 800 10px/1 Inter, system-ui, sans-serif; cursor: pointer; vertical-align: middle; transition: background .12s ease, color .12s ease, border-color .12s ease, transform .12s ease; }
+.num-help:hover, .num-help:focus-visible, .num-help.is-open { background: var(--gold); border-color: var(--gold); color: #0b1220; outline: none; transform: scale(1.06); }
+.num-help-cell { width: 14px; height: 14px; min-width: 14px; font-size: 9px; margin-inline-start: 3px; opacity: .72; vertical-align: 1px; }
+td.has-num-help:hover .num-help-cell { opacity: 1; }
+.num-help-chart { margin-inline-start: 7px; vertical-align: 1px; }
+.num-help-stat { width: 15px; height: 15px; min-width: 15px; font-size: 9.5px; margin-inline-start: 4px; vertical-align: 2px; opacity: .78; }
+.stat:hover .num-help-stat, .stat .value:hover .num-help-stat { opacity: 1; }
+#num-popover { position: fixed; z-index: 10000; display: none; width: min(360px, calc(100vw - 20px)); max-height: min(70vh, 460px); overflow: auto; padding: 13px 14px 12px; border-radius: 13px; border: 1px solid rgba(245, 196, 81, .38); background: #0b1324; color: #dbe7f8; box-shadow: 0 18px 46px rgba(0, 0, 0, .58), 0 0 0 1px rgba(255, 255, 255, .03) inset; font-size: 12px; line-height: 1.55; text-align: start; }
+#num-popover .np-title { font-weight: 800; color: var(--gold); font-size: 12.5px; letter-spacing: .01em; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(148, 163, 184, .16); }
+#num-popover .np-value { display: flex; gap: 8px; align-items: baseline; margin-bottom: 7px; font-size: 11.5px; color: var(--muted); }
+#num-popover .np-value b { color: #f8fafc; font-size: 13px; font-variant-numeric: tabular-nums; }
+#num-popover .np-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; padding: 4px 0; }
+#num-popover .np-k { color: #93c5fd; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .025em; padding-top: 1px; }
+#num-popover .np-v { color: #dbe7f8; font-size: 11.8px; }
+#num-popover .np-v code { font-size: 10.5px; color: #bae6fd; background: rgba(15, 23, 42, .7); padding: 1px 5px; border-radius: 4px; word-break: break-word; }
+#num-popover .np-status { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, .14); }
+#num-popover .num-status-chip { font-size: 10.5px; padding: 2px 8px; line-height: 1.5; }
+html[dir="rtl"] #num-popover { text-align: right; }
+html[dir="rtl"] #num-popover .np-k { letter-spacing: 0; text-transform: none; }
+@media (max-width: 560px) {
+  #num-popover .np-row { grid-template-columns: 1fr; gap: 1px; padding: 5px 0; }
+}
