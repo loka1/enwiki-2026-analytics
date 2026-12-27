@@ -9,7 +9,7 @@ Static analytics site for **Arabic Wikipedia (arwiki)** covering the **2026 full
 - **Other namespaces:** reported separately in the namespace breakdown section only; they do not enter core statistics.
 - **UI language:** English LTR, same theme/layout as enwiki site.
 - **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
-- **Cross-wiki case study:** every Arabic page header links to `../case-study.html` (English LTR research-style comparison of Arabic and English Wikipedia, normalized per 100,000 active users and per article-edited footprint, with links to both sites' pages and charts).
+- **Cross-wiki case study:** every Arabic page header links to `../case-study.html` (English default, LTR research-style comparison of Arabic and English Wikipedia, normalized per 100,000 active users and per article-edited footprint, with links to both sites' pages and charts). The Arabic RTL version is `arwiki/case-study.html`, rendered by `arwiki/case-study-ar.js`; both case-study pages have an **English / العربية** switch in the topbar, with English as the default header target.
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page). Group pages show averages/distributions, not user profiles.
 
@@ -137,4 +137,4 @@ python3 generate_pages.py
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 389 HTML pages + `data.json`, `app.js`, `style.css`.
+Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 390 HTML pages (389 standard analytics pages + `case-study.html` Arabic RTL case study) + `data.json`, `data-nobot.json`, `app.js`, `case-study-ar.js`, `style.css`.

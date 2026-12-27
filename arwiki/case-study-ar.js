@@ -1,0 +1,1361 @@
+/* دراسة حالة عابرة للويكيات: ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية (تحليلات 2026). */
+(function () {
+  'use strict';
+
+  const PREF_KEY = 'wiki2026_include_bots';
+  const COL_EN = '#f5c451';
+  const COL_AR = '#2dd4bf';
+  const WEEK_SHORT = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+
+  let INCLUDE_BOTS = false;
+  let ALL = null;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => Number(v) || 0;
+  const div = (a, b) => (Number(b) ? num(a) / num(b) : 0);
+  const f0 = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(num(n));
+  const f1 = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(num(n));
+  const f2 = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num(n));
+  const f3 = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(num(n));
+  const pct = (x, d = 1) => (num(x) * 100).toFixed(d) + '%';
+  const pctNum = (x, d = 1) => (num(x) || 0).toFixed(d) + '%';
+  const compact = (n) => {
+    const x = num(n); const a = Math.abs(x);
+    if (a >= 1e12) return (x / 1e12).toFixed(2).replace(/\.00$/, '') + 'T';
+    if (a >= 1e9) return (x / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';
+    if (a >= 1e6) return (x / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+    if (a >= 1e3) return (x / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return f0(x);
+  };
+  const bytes = (n) => {
+    const x = num(n); const a = Math.abs(x);
+    if (a >= 1099511627776) return f2(x / 1099511627776) + ' TB';
+    if (a >= 1073741824) return f2(x / 1073741824) + ' GB';
+    if (a >= 1048576) return f2(x / 1048576) + ' MB';
+    if (a >= 1024) return f1(x / 1024) + ' KB';
+    return f0(x) + ' بايت';
+  };
+  const ratioFmt = (r) => {
+    if (!Number.isFinite(r) || r <= 0) return '—';
+    if (r >= 100) return f1(r) + '×';
+    if (r >= 10) return f2(r) + '×';
+    if (r >= 1) return f2(r) + '×';
+    if (r >= 0.1) return f3(r) + '×';
+    return r.toPrecision(2) + '×';
+  };
+  const ratioCell = (r) => {
+    if (!Number.isFinite(r) || r <= 0) return '—';
+    return `<b>${ratioFmt(r)}</b>`;
+  };
+  const h = (html) => ({ num: true, html });
+  const c = (html) => ({ html });
+  const signed = (v, digits = 0) => {
+    const x = num(v);
+    return `${x >= 0 ? '+' : ''}${digits ? (digits === 1 ? f1(x) : f2(x)) : f0(x)}`;
+  };
+
+  function statCard(label, value, hint = '', cls = '', tooltip = '') {
+    const tip = tooltip || hint || label;
+    return `<div class="stat ${cls}" title="${esc(tip)}">
+      <div class="label">${esc(label)} <span class="help" title="${esc(tip)}">?</span></div>
+      <div class="value">${value}</div>
+      ${hint ? `<div class="hint">${esc(hint)}</div>` : ''}
+    </div>`;
+  }
+  function statGrid(cards) { return `<div class="stats">${cards.join('')}</div>`; }
+  function section(title, sub, content, id = '') {
+    return `<section class="section"${id ? ` id="${esc(id)}"` : ''}>
+      <div class="section-head"><div><h2 class="section-title">${title}</h2>${sub ? `<p class="section-sub">${sub}</p>` : ''}</div></div>
+      ${content}
+    </section>`;
+  }
+  function chartCard(title, sub, content) {
+    return `<div class="chart-card">
+      <div class="chart-title"><span>${title}</span>${sub ? `<small>${sub}</small>` : ''}</div>
+      ${content}
+    </div>`;
+  }
+  function chartGrid(content, cols = 2) { return `<div class="grid grid-${cols}">${content}</div>`; }
+  function tableBox(headers, rows, opts = {}) {
+    if (!rows || !rows.length) return `<div class="empty">No data.</div>`;
+    const th = headers.map((x) => `<th${typeof x === 'object' && x.num ? ' class="num"' : ''}>${esc(typeof x === 'object' ? x.label : x)}</th>`).join('');
+    const body = rows.map((r) => `<tr>${r.map((cell) => `<td${typeof cell === 'object' && cell.num ? ' class="num"' : ''}>${typeof cell === 'object' ? cell.html : cell}</td>`).join('')}</tr>`).join('');
+    return `<div class="table-wrap"><table class="${opts.cls || ''}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  function panel(html, cls = 'panel') { return `<div class="${cls}">${html}</div>`; }
+  function chartLegend(items) {
+    return `<div class="legend">${items.map((x) => `<span><span class="legend-dot" style="background:${x.color}"></span>${esc(x.name)}</span>`).join('')}</div>`;
+  }
+
+  /* ---------- charts ---------- */
+  function barChart(items, opts = {}) {
+    const fmtFn = opts.fmtFn || compact;
+    const max = Math.max(1, ...items.map((i) => Math.abs(num(i.value))));
+    const bars = items.map((it) => {
+      const val = num(it.value);
+      const hgt = val > 0 ? Math.max(3, Math.round((Math.abs(val) / max) * 100)) : 0;
+      return `<div class="bar-col" title="${esc(it.title || `${it.label}: ${fmtFn(val)}`)}">
+        <span class="bar-val">${esc(it.display !== undefined ? it.display : fmtFn(val))}</span>
+        <span class="bar-track"><span class="bar-fill ${it.cls || opts.cls || ''}" style="height:${hgt}%"></span></span>
+        <span class="bar-name">${esc(it.label)}</span>
+      </div>`;
+    }).join('');
+    return `<div class="chart"><div class="bars">${bars}</div></div>`;
+  }
+  function barBox(title, sub, items, opts = {}) {
+    return chartCard(title, sub, barChart(items, opts));
+  }
+  function horizontalBars(items, opts = {}) {
+    const max = Math.max(1, ...items.map((i) => Math.abs(num(i.value))));
+    const rows = items.map((it) => {
+      const val = num(it.value);
+      const w = val > 0 ? Math.max(2, Math.round((Math.abs(val) / max) * 100)) : 0;
+      const color = it.color || opts.color || 'linear-gradient(90deg, var(--blue), var(--teal))';
+      return `<div class="hbar-row" title="${esc(it.title || `${it.label}: ${opts.fmtFn ? opts.fmtFn(val) : f2(val)}`)}">
+        <span class="hbar-label" title="${esc(it.label)}">${esc(it.label)}</span>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${w}%;background:${color}"></div></div>
+        <div class="hbar-val">${esc(it.display !== undefined ? it.display : (opts.fmtFn ? opts.fmtFn(val) : compact(val)))}</div>
+      </div>`;
+    }).join('');
+    return `<div class="hbar-list">${rows}</div>`;
+  }
+  function horizontalBox(title, sub, items, opts = {}) {
+    return chartCard(title, sub, horizontalBars(items, opts));
+  }
+  function groupedHorizontalBox(title, sub, categories, series, opts = {}) {
+    const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => Math.abs(num(v)))));
+    const rows = categories.map((cat, i) => {
+      const pair = series.map((s) => {
+        const v = num(s.values[i]);
+        const w = v > 0 ? Math.max(2, Math.round((Math.abs(v) / max) * 100)) : 0;
+        const fmt = s.fmt || opts.fmt || f1;
+        return `<div class="cs-ghb-row">
+          <span class="cs-ghb-series">${esc(s.name)}</span>
+          <span class="cs-ghb-track"><span class="cs-ghb-fill" style="width:${w}%;background:${s.color}"></span></span>
+          <span class="cs-ghb-val">${esc(fmt(v))}</span>
+        </div>`;
+      }).join('');
+      return `<div class="cs-ghb-item"><div class="cs-ghb-cat">${esc(cat)}</div><div class="cs-ghb-pair">${pair}</div></div>`;
+    }).join('');
+    const legend = chartLegend(series.map((s) => ({ name: s.name, color: s.color })));
+    return chartCard(title, sub, `<div class="cs-ghb">${rows}</div>${legend}`);
+  }
+  function lineChart(series, labels, opts = {}) {
+    const W = opts.width || 760, H = opts.height || 250;
+    const padL = 62, padR = 18, padT = 18, padB = 38;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const allVals = series.flatMap((s) => s.values.map((v) => num(v)));
+    const rawMax = Math.max(1e-9, ...allVals);
+    const exp = Math.pow(10, Math.floor(Math.log10(rawMax)));
+    const f = rawMax / exp;
+    const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    const max = nf * exp;
+    const n = labels.length;
+    const x = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
+    const y = (v) => padT + plotH - (Math.min(max, Math.max(0, v)) / max) * plotH;
+    const fmtY = opts.fmtY || ((v) => compact(v));
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const yy = padT + (plotH / 4) * i;
+      const val = max * (1 - i / 4);
+      grid += `<line class="lc-grid" x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" />`;
+      grid += `<text class="lc-axis" x="${padL - 8}" y="${yy + 4}" text-anchor="end">${esc(fmtY(val))}</text>`;
+    }
+    const step = Math.max(1, Math.ceil(n / (opts.maxLabels || 14)));
+    const xLabels = labels.map((lbl, i) => {
+      if (i % step !== 0 && i !== n - 1) return '';
+      return `<text class="lc-axis" x="${x(i)}" y="${H - 12}" text-anchor="middle">${esc(lbl)}</text>`;
+    }).join('');
+    const paths = series.map((s, si) => {
+      const color = s.color || [COL_EN, COL_AR, '#60a5fa', '#a78bfa', '#f472b6'][si % 5];
+      const pts = s.values.map((v, i) => ({ x: x(i), y: y(num(v)), v: num(v) }));
+      const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const fill = s.fill && pts.length ? `<path d="${d} L${pts[pts.length - 1].x.toFixed(1)},${padT + plotH} L${pts[0].x.toFixed(1)},${padT + plotH} Z" fill="${color}" opacity="0.09" />` : '';
+      const dots = pts.map((p, i) => `<circle class="lc-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${color}"><title>${esc(s.name)} — ${esc(labels[i])}: ${esc(fmtY(p.v))}</title></circle>`).join('');
+      return `${fill}<path class="lc-line" d="${d}" stroke="${color}" />${dots}`;
+    }).join('');
+    const legend = chartLegend(series.map((s, si) => ({ name: s.name, color: s.color || [COL_EN, COL_AR, '#60a5fa', '#a78bfa', '#f472b6'][si % 5] })));
+    return `<div class="line-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || titleText(opts))}">
+      ${grid}${xLabels}${paths}
+    </svg></div>${legend}`;
+  }
+  function titleText(opts) { return opts.title || opts.aria || 'مخطط خطي'; }
+  function lineBox(title, sub, series, labels, opts = {}) {
+    return chartCard(title, sub, lineChart(series, labels, Object.assign({ title }, opts)));
+  }
+  function heatmap(matrix, rowLabels, colLabels, opts = {}) {
+    const all = matrix.flat().map((v) => num(v));
+    const max = Math.max(1, ...all);
+    const cols = colLabels.length;
+    const cellW = opts.cellW || 18, rowH = opts.rowH || 16, labelW = opts.labelW || 54;
+    let html = `<div class="heat-wrap"><div class="heatmap" style="grid-template-columns:${labelW}px repeat(${cols}, ${cellW}px);gap:2px;">`;
+    html += `<div></div>` + colLabels.map((x) => `<div class="hm-axis">${esc(x)}</div>`).join('');
+    matrix.forEach((row, ri) => {
+      html += `<div class="hm-label">${esc(rowLabels[ri] || '')}</div>`;
+      row.forEach((v, ci) => {
+        const val = num(v);
+        const ratio = val > 0 ? Math.min(1, Math.pow(val / max, 0.55)) : 0;
+        const bg = val > 0 ? `rgba(45,212,191,${(0.10 + ratio * 0.85).toFixed(2)})` : 'rgba(148,163,184,.07)';
+        const label = opts.valueFmt ? opts.valueFmt(val) : `${f0(val)} تعديل`;
+        html += `<div class="hm-cell" style="height:${rowH}px;background:${bg}" title="${esc((rowLabels[ri] || '') + ' · ' + (colLabels[ci] || '') + ': ' + label)}"></div>`;
+      });
+    });
+    html += `</div></div>`;
+    const scale = [0.12, 0.3, 0.5, 0.7, 0.95].map((a) => `<span style="background:rgba(45,212,191,${a})"></span>`).join('');
+    html += `<div class="heatmap legend" style="min-width:0;display:flex;gap:8px;margin-top:8px">أقل <span class="hm-scale">${scale}</span> أكثر</div>`;
+    return html;
+  }
+  function heatmapBox(title, sub, matrix, rowLabels, colLabels, opts = {}) {
+    return chartCard(title, sub, heatmap(matrix, rowLabels, colLabels, opts));
+  }
+
+  /* ---------- data helpers ---------- */
+  function summary(d) { return d.year.summary; }
+  function nr(s) { return num(s.non_redirect_creations !== undefined ? s.non_redirect_creations : s.creations); }
+  function ensureLabel(v, fallback = '—') { return v === undefined || v === null ? fallback : v; }
+
+  function derived(d) {
+    const s = summary(d), y = d.year;
+    const active = num(s.active_users);
+    const n = nr(s);
+    const pages = num(s.pages);
+    const creators = num(s.creators);
+    const creations = num(s.creations);
+    const redirects = num(s.redirect_creations !== undefined ? s.redirect_creations : creations - n);
+    const cs = y.creation_stats || {};
+    const gs = cs.gap_stats || {};
+    const groups = y.groups || [];
+    const bot = groups.find((g) => g.key === 'bot') || null;
+    return {
+      d, y, s, active, n, pages, creators, creations, redirects,
+      edits: num(s.edits),
+      added: num(s.added),
+      net: num(s.net),
+      editsPerUser: div(s.edits, active),
+      pagesPerUser: div(pages, active),
+      creationsPerUser: div(n, active),
+      allCreationsPerUser: div(creations, active),
+      addedPerUser: div(s.added, active),
+      netPerUser: div(s.net, active),
+      creatorsShare: div(creators, active),
+      creatorsPer100k: div(creators, active) * 100000,
+      creationsPerCreator: div(n, creators),
+      bytesPerEdit: num(s.avg_bytes_added_per_edit),
+      netPerEdit: div(s.net, s.edits),
+      avgRev: num(s.avg_revision_size),
+      avgCre: num(s.avg_creation_size),
+      gapAvg: num(s.creation_gap_avg_minutes),
+      gapMedian: num(s.creation_gap_median_minutes),
+      gapSameAvg: num(s.creation_gap_same_day_avg_minutes),
+      gapP90: num(gs.p90_gap_minutes),
+      gapCount: num(gs.gap_count),
+      redirectShare: div(redirects, creations),
+      minorShare: s.minor_share !== undefined ? num(s.minor_share) : div(s.minor, s.edits),
+      editsPerPage: div(s.edits, pages),
+      addedPerPage: div(s.added, pages),
+      netPerPage: div(s.net, pages),
+      creationsPer1kPages: div(n, pages) * 1000,
+      allCreationsPer1kPages: div(creations, pages) * 1000,
+      creatorsPer1kPages: div(creators, pages) * 1000,
+      botUsers: bot ? num(bot.users) : 0,
+      botEdits: bot ? num(bot.edits) : 0,
+      botAdded: bot ? num(bot.added) : 0,
+      botCreations: bot ? num(bot.nonredirect_creations) : 0,
+      botShareUsers: bot ? div(bot.users, active) : 0,
+      botShareEdits: bot ? div(bot.edits, s.edits) : 0,
+      botShareAdded: bot ? div(bot.added, s.added) : 0
+    };
+  }
+
+  function normalizedRows(ctx) {
+    const sE = ctx.sE, sA = ctx.sA;
+    const defs = [
+      { key: 'edits', label: 'تعديلات النطاق 0', get: (s) => num(s.edits), fmt: f0 },
+      { key: 'pages', label: 'المقالات المُحرَّرة (صفحات فريدة)', get: (s) => num(s.pages), fmt: f0 },
+      { key: 'n', label: 'المقالات المُنشأة (بدون تحويل)', get: (s) => nr(s), fmt: f0 },
+      { key: 'creations', label: 'الصفحات الجديدة مع التحويلات', get: (s) => num(s.creations), fmt: f0 },
+      { key: 'redirects', label: 'صفحات التحويل المُنشأة', get: (s) => num(s.redirect_creations !== undefined ? s.redirect_creations : num(s.creations) - nr(s)), fmt: f0 },
+      { key: 'creators', label: 'منشئو المقالات الجديدة', get: (s) => num(s.creators), fmt: f0 },
+      { key: 'added', label: 'البايتات المُضافة (الفروق الموجبة)', get: (s) => num(s.added), fmt: bytes },
+      { key: 'net', label: 'صافي البايتات', get: (s) => num(s.net), fmt: bytes }
+    ];
+    const aE = num(sE.active_users), aA = num(sA.active_users);
+    return defs.map((r) => {
+      const e = r.get(sE), a = r.get(sA);
+      const ep = div(e, aE) * 100000, ap = div(a, aA) * 100000;
+      return {
+        ...r, e, a,
+        rawRatio: div(e, a),
+        ePer100k: ep, aPer100k: ap,
+        normRatio: div(ap, ep)
+      };
+    });
+  }
+
+  function intensityDefs() {
+    return [
+      { key: 'editsPerUser', label: 'التعديلات لكل مستخدم نشط', get: (x) => x.editsPerUser, fmt: f2, def: 'تعديلات النطاق 0 ÷ المستخدمون النشطون.' },
+      { key: 'pagesPerUser', label: 'المقالات المُحرَّرة لكل مستخدم نشط', get: (x) => x.pagesPerUser, fmt: f2, def: 'صفحات النطاق 0 الفريدة المُحرَّرة ÷ المستخدمون النشطون.' },
+      { key: 'creationsPerUser', label: 'المقالات المُنشأة لكل مستخدم نشط', get: (x) => x.creationsPerUser, fmt: f3, def: 'المقالات الجديدة بدون تحويل ÷ المستخدمون النشطون.' },
+      { key: 'allCreationsPerUser', label: 'الصفحات الجديدة مع التحويلات لكل مستخدم نشط', get: (x) => x.allCreationsPerUser, fmt: f3, def: 'جميع إنشاءات النطاق 0 ÷ المستخدمون النشطون.' },
+      { key: 'addedPerUser', label: 'البايتات المُضافة لكل مستخدم نشط', get: (x) => x.addedPerUser, fmt: (v) => f0(v) + ' بايت', def: 'الفروق الموجبة للبايتات ÷ المستخدمون النشطون.' },
+      { key: 'netPerUser', label: 'صافي البايتات لكل مستخدم نشط', get: (x) => x.netPerUser, fmt: (v) => f0(v) + ' بايت', def: 'صافي فروق البايتات ÷ المستخدمون النشطون.' },
+      { key: 'creatorsShare', label: 'نسبة المنشئين إلى المستخدمين النشطين', get: (x) => x.creatorsShare, fmt: (v) => pct(v, 2), def: 'منشئو المقالات الجديدة بدون تحويل ÷ المستخدمون النشطون.' },
+      { key: 'creationsPerCreator', label: 'المقالات بدون تحويل لكل منشئ', get: (x) => x.creationsPerCreator, fmt: f2, def: 'المقالات الجديدة ÷ منشئيها.' },
+      { key: 'bytesPerEdit', label: 'متوسط البايتات المُضافة لكل تعديل', get: (x) => x.bytesPerEdit, fmt: (v) => f1(v) + ' بايت', def: 'البايتات المُضافة ÷ تعديلات النطاق 0.' },
+      { key: 'netPerEdit', label: 'متوسط صافي البايتات لكل تعديل', get: (x) => x.netPerEdit, fmt: (v) => f1(v) + ' بايت', def: 'صافي البايتات ÷ تعديلات النطاق 0.' },
+      { key: 'avgRev', label: 'متوسط طول المقالة بعد التعديل', get: (x) => x.avgRev, fmt: (v) => f1(v) + ' بايت', def: 'متوسط طول المراجعة بالبايت بعد تعديلات النطاق 0 (len_sum ÷ التعديلات).' },
+      { key: 'avgCre', label: 'متوسط حجم المقالة الجديدة', get: (x) => x.avgCre, fmt: (v) => f1(v) + ' بايت', def: 'متوسط طول المقالات المُنشأة بدون تحويل بالبايت.' },
+      { key: 'redirectShare', label: 'نسبة التحويلات من الصفحات الجديدة', get: (x) => x.redirectShare, fmt: (v) => pct(v, 2), def: 'إنشاءات التحويل ÷ جميع إنشاءات النطاق 0.' },
+      { key: 'minorShare', label: 'نسبة التعديلات الطفيفة', get: (x) => x.minorShare, fmt: (v) => pct(v, 2), def: 'التعديلات الطفيفة ÷ تعديلات النطاق 0.' },
+      { key: 'editsPerPage', label: 'التعديلات لكل مقالة مُحرَّرة', get: (x) => x.editsPerPage, fmt: f2, def: 'التعديلات ÷ المقالات الفريدة المُحرَّرة.' },
+      { key: 'addedPerPage', label: 'البايتات المُضافة لكل مقالة مُحرَّرة', get: (x) => x.addedPerPage, fmt: bytes, def: 'البايتات المُضافة ÷ المقالات الفريدة المُحرَّرة.' },
+      { key: 'creationsPer1kPages', label: 'إنشاءات بدون تحويل لكل 1,000 مقالة مُحرَّرة', get: (x) => x.creationsPer1kPages, fmt: f2, def: 'المقالات الجديدة ÷ المقالات المُحرَّرة × 1,000.' },
+      { key: 'gapAvg', label: 'متوسط فجوة الإنشاء (دقائق)', get: (x) => x.gapAvg, fmt: (v) => f2(v) + ' د', def: 'متوسط الدقائق بين إنشاءات متتالية بدون تحويل لمستخدم واحد.' },
+      { key: 'gapMedian', label: 'وسيط فجوة الإنشاء (دقائق)', get: (x) => x.gapMedian, fmt: (v) => f2(v) + ' د', def: 'وسيط الدقائق بين الإنشاءات المتتالية.' },
+      { key: 'gapSameAvg', label: 'متوسط فجوة الإنشاء في اليوم نفسه (دقائق)', get: (x) => x.gapSameAvg, fmt: (v) => f2(v) + ' د', def: 'متوسط الفجوة للأزواج الواقعة في التاريخ نفسه بتوقيت UTC.' },
+      { key: 'gapP90', label: 'المئين 90 لفجوة الإنشاء (دقائق)', get: (x) => x.gapP90, fmt: (v) => f2(v) + ' د', def: 'المئين 90 لجميع فجوات الإنشاء.' }
+    ];
+  }
+
+  function groupDefs() {
+    return [
+      { key: 'anonymous', label: 'مجهول / حساب مؤقت', match: ['anonymous'] },
+      { key: 'new_registered', label: 'مسجَّل جديد', match: ['new_registered'] },
+      { key: 'autoconfirmed', label: 'مؤكَّد تلقائيًا', match: ['autoconfirmed'] },
+      { key: 'extended_editor', label: 'مؤكَّد ممتد / محرر', match: ['extended_confirmed', 'editor'] },
+      { key: 'advanced_editor', label: 'محرر بصلاحيات متقدمة', match: ['advanced_editor'] },
+      { key: 'sysop', label: 'إداري', match: ['sysop'] },
+      { key: 'high_privilege', label: 'صلاحيات عليا', match: ['high_privilege'] },
+      { key: 'bot', label: 'البوتات', match: ['bot'] }
+    ];
+  }
+  function combinedGroup(D, matches) {
+    const groups = D.year.groups || [];
+    const picked = matches.map((m) => groups.find((g) => g.key === m)).filter(Boolean);
+    if (!picked.length) return null;
+    let users = 0, edits = 0, n = 0, added = 0, pagesSum = 0;
+    let gapCount = 0, gapWeighted = 0, medianVals = [], sameWeighted = 0, sameCount = 0, p90Weighted = 0;
+    picked.forEach((g) => {
+      users += num(g.users); edits += num(g.edits);
+      n += num(g.nonredirect_creations !== undefined ? g.nonredirect_creations : g.creations);
+      added += num(g.added); pagesSum += num(g.pages_sum);
+      const gs = g.gap_stats || {};
+      const gc = num(gs.gap_count);
+      if (gc) {
+        gapCount += gc;
+        gapWeighted += num(gs.avg_gap_minutes) * gc;
+        sameWeighted += num(gs.avg_same_day_gap_minutes) * num(gs.same_day_count);
+        sameCount += num(gs.same_day_count);
+        p90Weighted += num(gs.p90_gap_minutes) * gc;
+        if (gs.median_gap_minutes !== undefined && gs.median_gap_minutes !== null) medianVals.push(num(gs.median_gap_minutes));
+      }
+    });
+    const active = num(D.year.summary.active_users);
+    const totalEdits = num(D.year.summary.edits);
+    return {
+      users, edits, n, added, pagesSum,
+      userShare: div(users, active),
+      usersPer100k: div(users, active) * 100000,
+      editsShare: div(edits, totalEdits),
+      avgEditsPerUser: div(edits, users),
+      avgCreationsPerUser: div(n, users),
+      avgAddedPerUser: div(added, users),
+      gapCount,
+      avgGap: gapCount ? gapWeighted / gapCount : 0,
+      medianGap: medianVals.length ? medianVals.reduce((a, b) => a + b, 0) / medianVals.length : 0,
+      avgSameDayGap: sameCount ? sameWeighted / sameCount : 0,
+      p90Gap: gapCount ? p90Weighted / gapCount : 0
+    };
+  }
+  function groupRowsFor(D) {
+    const out = {};
+    groupDefs().forEach((def) => { out[def.key] = combinedGroup(D, def.match); });
+    return out;
+  }
+
+  function topStats(D) {
+    const s = summary(D), ty = D.top_users['2026'] || {};
+    const sumField = (field, n = 10) => (ty[field] || []).slice(0, n).reduce((a, u) => a + num(u[
+      field === 'by_edits' ? 'edits' : field === 'by_creations' ? 'creations' : field === 'by_bytes' ? 'added' : field === 'by_edits_nonbot' ? 'edits' : field === 'by_creations_all' ? 'creations_all' : 'active_days'
+    ]), 0);
+    const first = (field, key) => {
+      const arr = ty[field] || [];
+      return arr.length ? arr[0][key] : 0;
+    };
+    const defs = [
+      { key: 'edits', label: 'التعديلات', list: 'by_edits', field: 'edits', total: num(s.edits) },
+      { key: 'creations', label: 'المقالات المُنشأة بدون تحويل', list: 'by_creations', field: 'creations', total: nr(s) },
+      { key: 'added', label: 'البايتات المُضافة', list: 'by_bytes', field: 'added', total: num(s.added) }
+    ];
+    return defs.map((x) => {
+      const arr = (ty[x.list] || []).slice(0, 10);
+      const top10 = arr.reduce((a, u) => a + num(u[x.field]), 0);
+      const top1 = arr.length ? num(arr[0][x.field]) : 0;
+      return {
+        ...x,
+        top1, top10,
+        top1Share: div(top1, x.total),
+        top10Share: div(top10, x.total),
+        top1User: arr.length ? arr[0] : null,
+        listData: arr
+      };
+    });
+  }
+
+  function activityProfile(D) {
+    const y = D.year;
+    const hourly = y.hourly || Array(24).fill(0);
+    const totalHour = hourly.reduce((a, b) => a + num(b), 0);
+    const hourlyShare = hourly.map((v) => div(v, totalHour) * 100);
+    const peakHour = hourlyShare.indexOf(Math.max(...hourlyShare));
+    const sortedHours = hourlyShare.slice().sort((a, b) => b - a);
+    const top4Share = sortedHours.slice(0, 4).reduce((a, b) => a + b, 0);
+    let best4 = { start: 0, val: 0 };
+    for (let i = 0; i < 24; i++) {
+      let v = 0;
+      for (let j = 0; j < 4; j++) v += hourlyShare[(i + j) % 24];
+      if (v > best4.val) best4 = { start: i, val: v };
+    }
+    const wh = y.weekday_hour || WEEK_SHORT.map(() => Array(24).fill(0));
+    const dayTotals = wh.map((row) => row.reduce((a, b) => a + num(b), 0));
+    const dayTotal = dayTotals.reduce((a, b) => a + b, 0);
+    const weekdayShare = dayTotals.map((v) => div(v, dayTotal) * 100);
+    const peakDay = weekdayShare.indexOf(Math.max(...weekdayShare));
+    const weekendShare = weekdayShare[5] + weekdayShare[6];
+    const weekdayBlockShare = weekdayShare.slice(0, 5).reduce((a, b) => a + b, 0);
+    return {
+      hourlyShare, peakHour, peakHourShare: hourlyShare[peakHour] || 0,
+      top4Share, best4,
+      weekdayShare, peakDay, weekendShare, weekdayBlockShare
+    };
+  }
+
+  /* ---------- section renderers ---------- */
+  function renderHero(ctx) {
+    const modeLabel = ctx.mode === 'all' ? 'البوتات مُضمَّنة (جميع الحسابات)' : 'البوتات مستبعدة (العرض الافتراضي)';
+    const pills = [
+      `لقطة البيانات: 2026 حتى ${esc(ctx.en.meta.latest_date || ctx.sE.last_date || '')}`,
+      'جميع الأوقات بتوقيت UTC',
+      'النطاق 0 (المقالات) فقط',
+      modeLabel,
+      'مُطبَّع حسب المستخدمين النشطين وبصمة المحتوى وتحجيم السكان',
+      'روابط لجميع صفحات التحليلات المُنشأة'
+    ];
+    return `<header class="hero cs-hero" id="top">
+      <div class="eyebrow">دراسة حالة عابرة للويكيات · 2026 · ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية</div>
+      <h1>دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية (2026)</h1>
+      <p class="subtitle">مقارنة بأسلوب بحثي ومُعدَّلة حسب الحجم لتعديلات نطاق المقالات، وإنتاج المقالات الجديدة، ونمو البايتات، وتركيبة المساهمين، والإيقاع الزمني، وتركز أفضل المستخدمين في <b>ويكيبيديا الإنجليزية (enwiki)</b> و<b>ويكيبيديا العربية (arwiki)</b>. لأن ويكيبيديا الإنجليزية لديها تقريبًا <b>${ratioFmt(ctx.activeRatio)}</b> ضعف عدد المستخدمين النشطين في ويكيبيديا العربية (${f0(ctx.dE.active)} مقابل ${f0(ctx.dA.active)} في هذه اللقطة)، فإن الأرقام الخام مضللة. كل مقارنة أدناه معروضة كرقم خام، أو لكل مستخدم، أو لكل 100,000 مستخدم نشط، أو بسيناريو تعداد السكان نفسه، أو لكل 1,000 مقالة مُحرَّرة، مع روابط للصفحات الأساسية على الموقع.</p>
+      <div class="pills">${pills.map((p) => `<span class="pill">${p}</span>`).join('')}</div>
+    </header>`;
+  }
+
+  function renderToc() {
+    const items = [
+      ['abstract', 'الملخص والاستنتاجات التنفيذية'], ['methodology', 'البيانات والنطاق والمنهجية'],
+      ['headline', 'المقارنة الرئيسية — الأحجام الخام'], ['normalization', 'التطبيع عند تعداد المستخدمين المتساوي'],
+      ['intensity', 'الكثافة والكفاءة والمقاييس المستقلة عن الحجم'], ['content-size', 'بصمة المحتوى وتطبيع حجم الموقع'],
+      ['creations', 'ديناميكيات إنشاء المقالات'], ['groups', 'مجموعات المحررين وتكوينهم'],
+      ['monthly', 'الديناميكيات الشهرية والموسمية'], ['activity', 'إيقاع النشاط — ساعة UTC ويوم الأسبوع'],
+      ['concentration', 'تركز أفضل المستخدمين'], ['bots', 'حساسية البوتات — مستبعدة مقابل مُضمَّنة'],
+      ['limitations', 'القيود ومهددات الصلاحية'], ['conclusion', 'الخلاصة والتركيب'],
+      ['pages', 'استكشاف جميع صفحات الموقع'], ['appendix', 'الملحق — الصيغ والتعريفات']
+    ];
+    return `<nav class="cs-toc panel" aria-label="محتويات دراسة الحالة">
+      <div class="cs-toc-title">محتويات دراسة الحالة</div>
+      <ol class="cs-toc-list">${items.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ol>
+    </nav>`;
+  }
+
+  function renderAbstract(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const scale = ctx.activeRatio;
+    const cards = [
+      statCard('حجم المستخدمين النشطين (خام)', ratioFmt(scale), `الإنجليزية ${f0(e.active)} مقابل العربية ${f0(a.active)} حسابًا نشطًا`, 'gold', 'نسبة المستخدمين النشطين في 2026: ويكيبيديا الإنجليزية ÷ ويكيبيديا العربية.'),
+      statCard('حجم التعديلات (خام)', ratioFmt(div(e.edits, a.edits)), `الإنجليزية ${compact(e.edits)} مقابل العربية ${compact(a.edits)} تعديلًا`, 'teal'),
+      statCard('التعديلات لكل مستخدم نشط', ratioFmt(div(a.editsPerUser, e.editsPerUser)) + ' للعربية', `العربية ${f2(a.editsPerUser)} مقابل الإنجليزية ${f2(e.editsPerUser)} تعديل/مستخدم`, 'blue'),
+      statCard('المقالات الجديدة لكل مستخدم نشط', ratioFmt(div(a.creationsPerUser, e.creationsPerUser)) + ' للعربية', `العربية ${f2(a.creationsPerUser)} مقابل الإنجليزية ${f3(e.creationsPerUser)}/مستخدم`, 'purple'),
+      statCard('البايتات المُضافة لكل مستخدم نشط', ratioFmt(div(a.addedPerUser, e.addedPerUser)) + ' للعربية', `العربية ${bytes(a.addedPerUser)} مقابل الإنجليزية ${bytes(e.addedPerUser)} لكل مستخدم`, 'green'),
+      statCard('متوسط طول المقالة', ratioFmt(div(e.avgRev, a.avgRev)) + ' للإنجليزية', `الإنجليزية ${f1(e.avgRev)} بايت مقابل العربية ${f1(a.avgRev)} بايت`, 'pink'),
+      statCard('متوسط فجوة الإنشاء', ratioFmt(div(e.gapAvg, a.gapAvg)) + ' للإنجليزية', `الإنجليزية ${f1(e.gapAvg)} مقابل العربية ${f1(a.gapAvg)} دقيقة`, 'orange')
+    ];
+    const findings = [
+      `<b>الفرق في الحجم كبير جدًا.</b> في لقطة «${ctx.modeLabel}»، تمتلك ويكيبيديا الإنجليزية <b>${f0(e.active)}</b> مستخدمًا نشطًا في نطاق المقالات مقابل <b>${f0(a.active)}</b> في ويكيبيديا العربية — أي <b>${ratioFmt(scale)}</b> حسابات نشطة أكثر. يختلف إجمالي التعديلات الخام بفارق <b>${ratioFmt(div(e.edits, a.edits))}</b>، وتختلف المقالات الفريدة المُحرَّرة بفارق <b>${ratioFmt(div(e.pages, a.pages))}</b>.`,
+      `<b>الإنتاج الخام يقلل من كثافة المحرر العربي.</b> عندما يكون المستخدمون النشطون هو المقام، يحقق محررو ويكيبيديا العربية في المتوسط <b>${f2(a.editsPerUser)}</b> تعديلًا مقابل <b>${f2(e.editsPerUser)}</b> في ويكيبيديا الإنجليزية (<b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b> للعربية).`,
+      `<b>إنشاء المقالات هو أكبر فجوة.</b> تنتج ويكيبيديا العربية <b>${f2(a.creationsPerUser)}</b> مقالة جديدة بدون تحويل لكل مستخدم نشط مقابل <b>${f3(e.creationsPerUser)}</b> في ويكيبيديا الإنجليزية — أعلى بنسبة <b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b> لكل مستخدم نشط. يشكل المنشئون <b>${pct(a.creatorsShare, 2)}</b> من المستخدمين النشطين في العربية مقابل <b>${pct(e.creatorsShare, 2)}</b> في الإنجليزية، وينشئ المنشئ العربي <b>${ratioFmt(div(a.creationsPerCreator, e.creationsPerCreator))}</b> مقالة إضافية لكل منشئ.`,
+      `<b>يضيف المحررون العرب بايتات أكثر بكثير لكل محرر وينشئون مقالات جديدة أكبر.</b> البايتات المُضافة لكل مستخدم نشط أعلى بنسبة <b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b> في ويكيبيديا العربية (${bytes(a.addedPerUser)} مقابل ${bytes(e.addedPerUser)})، ومتوسط حجم المقالة الجديدة <b>${f1(a.avgCre)} بايت</b> مقابل <b>${f1(e.avgCre)} بايت</b> (<b>${ratioFmt(div(a.avgCre, e.avgCre))}</b>). المقالات الإنجليزية أطول في المتوسط بعد التعديلات (<b>${f1(e.avgRev)} بايت</b> مقابل <b>${f1(a.avgRev)} بايت</b>، <b>${ratioFmt(div(e.avgRev, a.avgRev))}</b> للإنجليزية) وتتلقى تعديلات أكثر لكل مقالة مُحرَّرة (<b>${ratioFmt(e.editsPerPage ? div(e.editsPerPage, a.editsPerPage) : 0)}</b> للإنجليزية).`,
+      `<b>ينشئ المحررون العرب المقالات أسرع بكثير.</b> متوسط الفجوة بين إنشاءات متتالية بدون تحويل هو <b>${f1(a.gapAvg)} دقيقة</b> في ويكيبيديا العربية مقابل <b>${f1(e.gapAvg)} دقيقة</b> في الإنجليزية (أقصر بـ <b>${ratioFmt(div(e.gapAvg, a.gapAvg))}</b>)؛ ووسيط الفجوة <b>${f1(a.gapMedian)} دقيقة</b> مقابل <b>${f1(e.gapMedian)} دقيقة</b> (أقصر بـ <b>${ratioFmt(div(e.gapMedian, a.gapMedian))}</b>).`,
+      `<b>سياسة البوتات حساسية جوهرية.</b> الانتقال من استبعاد البوتات إلى تضمينها يضيف <b>${signed(ctx.botEffect.en.editsPct * 100, 1)}%</b> تعديلًا في ويكيبيديا الإنجليزية و<b>${signed(ctx.botEffect.ar.editsPct * 100, 1)}%</b> في ويكيبيديا العربية. في عرض جميع الحسابات تشكل البوتات <b>${pct(ctx.botShareAll.en.edits, 2)}</b> من تعديلات الإنجليزية و<b>${pct(ctx.botShareAll.ar.edits, 2)}</b> من تعديلات العربية. العرض الافتراضي للموقع يستبعد البوتات؛ ومفتاح الهيدر يبدّل كل الصفحات وهذه الدراسة بين العالمين.`,
+      `<b>التطبيع يغيّر الاستنتاجات وليس الأحجام فقط.</b> في الأرقام الخام تهيمن ويكيبيديا الإنجليزية على كل أحجام الإنتاج؛ وعلى أساس كل مستخدم نشط تتقدم ويكيبيديا العربية في التعديلات وإنشاء المقالات والبايتات المُضافة وكثافة المنشئين، بينما تتقدم الإنجليزية في متوسط طول المقالة والتعديلات لكل مقالة مُحرَّرة. تتعامل الدراسة مع الجانبين كوقائع وصفية للقطة واحدة في 2026، وليس كترتيب أفضلية.`
+    ];
+    return section('الملخص والاستنتاجات التنفيذية',
+      `سؤال البحث: كيف تتقارن ويكيبيديا الإنجليزية والعربية بعد أخذ اختلاف تعداد المستخدمين النشطين وبصمة الموقع في الحسبان؟ اللقطة: سنة 2026 حتى تاريخها، ${esc(ctx.modeLabel)}.`,
+      `<div class="cs-abstract panel">
+        <p><b>الهدف.</b> مقارنة مشروعين لويكيميديا بحجمين مختلفين جدًا باستخدام تعريفات متطابقة وتطبيع شفاف. البيانات المصدر هي تجميعات النطاق 0 الخاصة بالموقعين لعام 2026: التعديلات، والمقالات الفريدة المُحرَّرة، والإنشاءات، والبايتات المُضافة والصافية، ومجموعات المستخدمين، والنشاط الشهري والساعي، وقوائم أفضل المستخدمين. جميع الأرقام بتوقيت UTC وتغطي الفترة من 2026-01-01 حتى آخر يوم متاح في النسخة المتماثلة (${esc(ctx.en.meta.latest_date || '')}).</p>
+        <p><b>المنهج في جملة واحدة.</b> لمتغيرات العدد نحسب القيم الخام والقيم لكل 100,000 مستخدم نشط؛ وللمعدلات والمتوسطات نقارن مباشرة لأنها مستقلة عن الحجم؛ ولآثار حجم الموقع نقسم على المقالات الفريدة المُحرَّرة؛ ونعرض الإجماليات الخام على تعداد مستخدمين مشترك (بتحجيم ويكيبيديا العربية إلى قاعدة مستخدمي الإنجليزية وبتحجيم الإنجليزية إلى قاعدة العربية) لتلبية طلب المقارنة.</p>
+        <p><b>النتيجة الرئيسية.</b> قاعدة المستخدمين النشطين في ويكيبيديا الإنجليزية أكبر <b>${ratioFmt(scale)}</b> وحجم التعديلات الخام أكبر <b>${ratioFmt(div(e.edits, a.edits))}</b>، ومع ذلك تنتج ويكيبيديا العربية <b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b> مقالات جديدة بدون تحويل أكثر لكل مستخدم نشط وتضيف <b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b> بايتات أكثر لكل مستخدم نشط. مقالات ويكيبيديا الإنجليزية أطول وأكثر تحريرًا لكل مقالة، بينما فئة منشئي المقالات في العربية أكبر وأكثر تركيزًا بين المنشئين (${pct(a.creatorsShare, 2)} مقابل ${pct(e.creatorsShare, 2)} من المستخدمين النشطين) وأسرع بين عمليات الإنشاء.</p>
+      </div>
+      ${statGrid(cards)}
+      <div class="cs-finding-grid">${findings.map((x, i) => `<div class="cs-finding"><span class="cs-finding-num">F${i + 1}</span><div>${x}</div></div>`).join('')}</div>`,
+      'abstract');
+  }
+
+  function renderMethodology(ctx) {
+    const e = ctx.en, a = ctx.ar, sE = ctx.sE, sA = ctx.sA;
+    const snapshotRows = [
+      ['المشروع', 'ويكيبيديا الإنجليزية (enwiki)', 'ويكيبيديا العربية (arwiki)'],
+      ['قاعدة بيانات التحليلات', esc(e.meta.source.database), esc(a.meta.source.database)],
+      ['السنة / الفترة', '2026 حتى تاريخها', '2026 حتى تاريخها'],
+      ['آخر يوم مراجعة متاح', esc(e.meta.latest_date || sE.last_date || ''), esc(a.meta.latest_date || sA.last_date || '')],
+      ['عدد الأيام المُحمَّلة', f0(e.meta.days_covered || sE.days), f0(a.meta.days_covered || sA.days)],
+      ['نطاق الصفحات', 'النطاق 0 (المقالات) فقط', 'النطاق 0 (المقالات) فقط'],
+      ['المنطقة الزمنية', 'UTC', 'UTC'],
+      ['تصفية الحسابات في هذا العرض', ctx.mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)', ctx.mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)'],
+      ['تعريف البوت', 'مجموعة bot/flow-bot أو اسم المستخدم يحتوي bot / بوت (دون حساسية لحالة الأحرف)', 'مجموعة bot/flow-bot أو اسم المستخدم يحتوي bot / بوت (دون حساسية لحالة الأحرف)'],
+      ['المستخدم النشط', 'فاعل فريد لديه تعديل واحد على الأقل في النطاق 0 خلال الفترة', 'فاعل فريد لديه تعديل واحد على الأقل في النطاق 0 خلال الفترة'],
+      ['مصدر الوصول', 'Toolforge عبر lokasbot · ssh toolforge ← sql -N enwiki', 'Toolforge عبر lokasbot · ssh toolforge ← sql -N arwiki']
+    ];
+    const snapshot = tableBox(['البُعد', 'ويكيبيديا الإنجليزية', 'ويكيبيديا العربية'], snapshotRows.map((r) => [esc(r[0]), esc(r[1]), esc(r[2])]));
+    const formulas = [
+      ['لكل 100,000 مستخدم نشط', 'per_100k(M) = M / active_users × 100,000', 'تزيل حجم تعداد المحررين النشطين من مقاييس العدد؛ قابلة للمقارنة مباشرة بين الويكيين.'],
+      ['العربية عند قاعدة مستخدمي الإنجليزية', 'AR_scaled = M_AR × (active_users_EN / active_users_AR)', 'تحجيم خطي افتراضي: «ماذا سيعني معدل ويكيبيديا العربية المرصود لو كان لديها تعداد مستخدمي ويكيبيديا الإنجليزية النشطين؟»'],
+      ['الإنجليزية عند قاعدة مستخدمي العربية', 'EN_scaled = M_EN × (active_users_AR / active_users_EN)', 'السيناريو العكسي المطابق للمقارنة عند نفس التعداد السكاني.'],
+      ['النسبة المُعدَّلة بالحجم', 'R = (M_AR / active_users_AR) / (M_EN / active_users_EN)', 'لمقاييس العدد فقط؛ R > 1 يعني معدلًا أعلى لكل مستخدم نشط في ويكيبيديا العربية؛ R = 1 يعني التكافؤ.'],
+      ['النسبة المستقلة عن الحجم', 'R = M_AR / M_EN', 'للمعدلات والمتوسطات والحصص والفجوات والأحجام المستقلة أصلًا عن عدد المستخدمين النشطين.'],
+      ['لكل 1,000 مقالة مُحرَّرة', 'per_1k_pages(M) = M / distinct_articles_edited × 1,000', 'تطبيع حسب بصمة محتوى الموقع باستخدام صفحات النطاق 0 الفريدة المُحرَّرة في 2026 كمؤشر تقريبي مرصود.']
+    ];
+    const formulaTable = tableBox(['التطبيع', 'الصيغة', 'التفسير'], formulas.map((r) => [`<b>${esc(r[0])}</b>`, `<code class="cs-code">${esc(r[1])}</code>`, esc(r[2])]));
+    return section('البيانات والنطاق والمنهجية',
+      'المصدر نفسه، والتعريفات نفسها، ومشروعان مختلفان. تفصل المنهجية بين الحجم الخام، وكثافة الاستخدام لكل مستخدم، وتطبيع بصمة المحتوى حتى لا يتحكم مقام واحد في الاستنتاج.',
+      `${snapshot}
+      <div class="mt14">${formulaTable}</div>
+      <div class="cs-method-grid mt14">
+        <div class="panel cs-note"><h3>لماذا المستخدمون النشطون هو المقام الأساسي</h3><p>المستخدمون النشطون هم المقياس الأكثر قابلية للمقارنة لتعداد المساهمين المتاح في البيانات: فاعلون فريدون لديهم تعديل واحد على الأقل في النطاق 0 خلال 2026. الإجابة بالتطبيع حسب المستخدمين النشطين هي: <i>بالنظر إلى مجموعة ثابتة من 100,000 محرر نشط، كم ينتج كل مشروع من التعديلات وإنشاء المقالات ونمو البايتات؟</i> هذا هو المقام الذي يطلبه طلب المقارنة (أرقام الإنجليزية على 100 ألف مستخدم مقابل أرقام العربية على قاعدتها، مع التحجيم المناسب).</p></div>
+        <div class="panel cs-note"><h3>لماذا يحتاج حجم الموقع إلى عدسة ثانية</h3><p>لا تحتوي البيانات على العدد الإجمالي للمقالات أو حجم التفريغ الكامل XML. لكنها تحتوي على <b>صفحات النطاق 0 الفريدة المُحرَّرة في 2026</b>، و<b>البايتات المُضافة</b>، و<b>صافي البايتات</b>، و<b>متوسط طول المراجعة بعد التعديل</b>. لذلك نستخدم المقالات الفريدة المُحرَّرة باعتبارها <i>بصمة محتوى مرصودة لعام 2026</i>، وليست حجم الويكي الكلي، ونعرض مقاييس لكل 1,000 مقالة مُحرَّرة إلى جانب مقاييس كل مستخدم. بذلك لا ندّعي أن المقالات النشطة هي كل المقالات الموجودة.</p></div>
+        <div class="panel cs-note"><h3>التعريفات المستخدمة في الدراسة</h3><ul class="cs-list"><li><b>التعديل:</b> مراجعة واحدة في النطاق 0 (المقالات) خلال 2026 بتوقيت UTC.</li><li><b>المستخدم النشط:</b> فاعل فريد لديه تعديل واحد على الأقل في النطاق 0 خلال الفترة.</li><li><b>المقالات المُحرَّرة:</b> صفحات النطاق 0 الفريدة التي تلقت تعديلًا واحدًا على الأقل خلال الفترة.</li><li><b>مقالة مُنشأة (بدون تحويل):</b> مراجعة في النطاق 0 مع parent id = 0 والصفحة الحالية ليست تحويلًا.</li><li><b>الصفحات الجديدة مع التحويلات:</b> جميع إنشاءات النطاق 0 بغض النظر عن حالة التحويل.</li><li><b>البايتات المُضافة:</b> مجموع فروق البايتات الموجبة؛ <b>صافي البايتات:</b> مجموع كل فروق البايتات الموقعة.</li><li><b>متوسط طول المقالة بعد التعديل:</b> مجموع أطوال المراجعات ÷ التعديلات (بايت).</li><li><b>فجوة الإنشاء:</b> الدقائق بتوقيت UTC بين إنشاءات متتالية بدون تحويل للمستخدم نفسه؛ ونعرض الوسيط والمتوسط ومتوسط اليوم نفسه والمئين 90.</li></ul></div>
+        <div class="panel cs-note"><h3>ربط مجموعات المستخدمين والبوتات</h3><p>يعيّن المشروعان مستوى أساسيًا حصريًا واحدًا لكل حساب (أعلى دور) لمنع العد المزدوج. لدى ويكيبيديا الإنجليزية مستوى <code>extended_confirmed</code> بينما لدى ويكيبيديا العربية مستوى <code>editor</code>؛ ولذلك يظهران معًا في مخططات المجموعات العابرة للويكيات باسم <b>مؤكَّد ممتد / محرر</b> مع التنبيه صراحةً إلى أنهما ليسا تعريفين متطابقين للصلاحيات. البوتات مستبعدة افتراضيًا؛ حالة البوت = مجموعة <code>bot</code>/<code>flow-bot</code> <b>أو</b> احتواء اسم المستخدم على <code>bot</code> أو <code>بوت</code> (دون حساسية لحالة الأحرف)، حتى بدون علم بوت. مفتاح الهيدر يبدّل الويكيين معًا.</p></div>
+      </div>
+      <div class="panel cs-callout mt14"><b>إمكانية إعادة الإنتاج.</b> مجموعات البيانات الأساسية هي <code>data.json</code> (جميع الحسابات)، و<code>data-nobot.json</code> (البوتات مستبعدة)، و<code>arwiki/data.json</code>، و<code>arwiki/data-nobot.json</code>. منطق الاستعلامات في <code>fetch_data.py</code> / <code>arwiki/fetch_data.py</code>، والتجميع في <code>build_data.py</code> / <code>arwiki/build_data.py</code>، وتوليد الصفحات في <code>generate_pages.py</code> / <code>arwiki/generate_pages.py</code>. انظر <a href="../DOCUMENTATION.md">توثيق ويكيبيديا الإنجليزية</a> و<a href="DOCUMENTATION.md">توثيق ويكيبيديا العربية</a>.</div>`,
+      'methodology');
+  }
+
+  function renderHeadline(ctx) {
+    const rows = normalizedRows(ctx);
+    const trs = rows.map((r) => [
+      `<b>${esc(r.label)}</b>`,
+      h(r.fmt(r.e)), h(r.fmt(r.a)),
+      h(ratioCell(div(r.e, r.a))),
+      h(r.fmt(r.ePer100k)), h(r.fmt(r.aPer100k)),
+      h(ratioCell(r.normRatio))
+    ]);
+    const table = tableBox([
+      'المقياس', { label: 'الإنجليزية خام', num: true }, { label: 'العربية خام', num: true }, { label: 'خام الإنجليزية ÷ العربية', num: true },
+      { label: 'الإنجليزية لكل 100 ألف مستخدم نشط', num: true }, { label: 'العربية لكل 100 ألف مستخدم نشط', num: true }, { label: 'العربية ÷ الإنجليزية (مُعدَّلة بالحجم)', num: true }
+    ], trs);
+    const cats = ['التعديلات', 'المقالات المُحرَّرة', 'المقالات الجديدة', 'التحويلات', 'المنشئون', 'البايتات المُضافة', 'صافي البايتات'];
+    const rawLead = [div(ctx.dE.edits, ctx.dA.edits), div(ctx.dE.pages, ctx.dA.pages), div(ctx.dE.n, ctx.dA.n), div(ctx.dE.redirects, ctx.dA.redirects), div(ctx.dE.creators, ctx.dA.creators), div(ctx.dE.added, ctx.dA.added), div(ctx.dE.net, ctx.dA.net)];
+    const normLead = [div(ctx.dA.editsPerUser, ctx.dE.editsPerUser), div(ctx.dA.pagesPerUser, ctx.dE.pagesPerUser), div(ctx.dA.creationsPerUser, ctx.dE.creationsPerUser), div(div(ctx.dA.redirects, ctx.dA.active), div(ctx.dE.redirects, ctx.dE.active)), div(ctx.dA.creatorsShare, ctx.dE.creatorsShare), div(ctx.dA.addedPerUser, ctx.dE.addedPerUser), div(ctx.dA.netPerUser, ctx.dE.netPerUser)];
+    const changeChart = groupedHorizontalBox('كيف يغيّر التطبيع القصة', 'النسبة الخام = الإنجليزية ÷ العربية؛ النسبة المُعدَّلة بالحجم = العربية ÷ الإنجليزية لكل مستخدم نشط. القيم أكبر من 1 ترجّح الجهة المذكورة في ذلك المقياس.', cats, [
+      { name: 'التقدم الخام للإنجليزية (EN ÷ AR)', color: COL_EN, values: rawLead, fmt: ratioFmt },
+      { name: 'التقدم المُعدَّل بالحجم للعربية (AR ÷ EN لكل مستخدم نشط)', color: COL_AR, values: normLead, fmt: ratioFmt }
+    ]);
+    return section('المقارنة الرئيسية — الأحجام الخام',
+      `الإجماليات الخام والقيم المُعدَّلة بالحجم لمقاييس العدد الثمانية التي تقود بقية التقرير. ${ctx.mode === 'all' ? 'هذا العرض يتضمن البوتات.' : 'هذا العرض يستبعد البوتات (الافتراضي).'}`,
+      `${table}
+      <div class="mt14">${changeChart}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة الجدول.</b> عمود النسبة الأول يجيب: «كم مرة أكبر رقم الإنجليزية الخام؟». العمود الأخير يجيب: «بعد وضع المشروعين على قاعدة المستخدمين النشطين نفسها، كم مرة أكبر رقم العربية؟». مثلًا، تعديلات الإنجليزية الخام أكبر <b>${ratioFmt(div(ctx.dE.edits, ctx.dA.edits))}</b>، لكن لكل مستخدم نشط تعديلات العربية أكبر <b>${ratioFmt(div(ctx.dA.editsPerUser, ctx.dE.editsPerUser))}</b>. العبارتان صحيحتان لأن ويكيبيديا الإنجليزية لديها <b>${ratioFmt(ctx.activeRatio)}</b> مستخدمين نشطين أكثر.</p></div>`,
+      'headline');
+  }
+
+  function renderNormalization(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const scale = ctx.activeRatio;
+    const defs = [
+      ['التعديلات', e.edits, a.edits, f0],
+      ['المقالات المُحرَّرة (صفحات فريدة)', e.pages, a.pages, f0],
+      ['المقالات المُنشأة (بدون تحويل)', e.n, a.n, f0],
+      ['الصفحات الجديدة مع التحويلات', e.creations, a.creations, f0],
+      ['منشئو المقالات الجديدة', e.creators, a.creators, f0],
+      ['البايتات المُضافة', e.added, a.added, bytes],
+      ['صافي البايتات', e.net, a.net, bytes]
+    ];
+    const rows = defs.map(([label, ev, av, fmt]) => {
+      const enAtAr = div(ev, scale), arAtEn = av * scale;
+      const normRatio = div(div(av, a.active), div(ev, e.active));
+      return [
+        `<b>${esc(label)}</b>`, h(fmt(ev)), h(fmt(av)), h(fmt(enAtAr)), h(fmt(arAtEn)), h(ratioCell(normRatio))
+      ];
+    });
+    const table = tableBox([
+      'المقياس', { label: 'الإنجليزية الفعلي', num: true }, { label: 'العربية الفعلي', num: true },
+      { label: `الإنجليزية عند قاعدة العربية (÷${f2(scale)})`, num: true },
+      { label: `العربية عند قاعدة الإنجليزية (×${f2(scale)})`, num: true },
+      { label: 'العربية ÷ الإنجليزية لكل مستخدم نشط', num: true }
+    ], rows);
+    const boxChart = (title, sub, enVal, arVal, fmt) => barBox(title, sub, [
+      { label: 'ويكيبيديا الإنجليزية', value: enVal, display: fmt(enVal), cls: 'gold' },
+      { label: 'ويكيبيديا العربية', value: arVal, display: fmt(arVal), cls: 'teal' }
+    ], { fmtFn: fmt });
+    const per100 = chartGrid([
+      boxChart('التعديلات لكل 100,000 مستخدم نشط', 'تعديلات النطاق 0', div(e.edits, e.active) * 100000, div(a.edits, a.active) * 100000, compact),
+      boxChart('المقالات الجديدة لكل 100,000 مستخدم نشط', 'إنشاءات بدون تحويل', div(e.n, e.active) * 100000, div(a.n, a.active) * 100000, compact),
+      boxChart('البايتات المُضافة لكل 100,000 مستخدم نشط', 'فروق البايتات الموجبة', div(e.added, e.active) * 100000, div(a.added, a.active) * 100000, bytes),
+      boxChart('المنشئون لكل 100,000 مستخدم نشط', 'منشئو المقالات بدون تحويل', div(e.creators, e.active) * 100000, div(a.creators, a.active) * 100000, compact)
+    ], 2);
+    return section('التطبيع عند تعداد المستخدمين المتساوي',
+      `يقول الطلب: إذا عُرضت أرقام ويكيبيديا الإنجليزية على 100,000 مستخدم بينما لدى ويكيبيديا العربية 10,000 مستخدم، فاقسم أرقام العربية على 10 لتصبح المقارنة ممكنة. وبشكل أعم، اقسم كل عدد خام على تعداد المستخدمين النشطين الخاص به واضرب في 100,000. هنا معامل الحجم الفعلي هو <b>${f0(ctx.dE.active)} ÷ ${f0(ctx.dA.active)} = ${ratioFmt(scale)}</b>، لذا تُضرب إجماليات ويكيبيديا العربية الخام في <b>${f2(scale)}</b> عند التعبير عنها على قاعدة مستخدمي ويكيبيديا الإنجليزية النشطين، وتُقسم إجماليات الإنجليزية على <b>${f2(scale)}</b> عند قاعدة مستخدمي ويكيبيديا العربية.`,
+      `${table}
+      <div class="panel cs-callout mt14"><p><b>السيناريو المقابل بنفس التعداد السكاني بالكلمات.</b> لو كان لدى ويكيبيديا العربية عدد مستخدمي ويكيبيديا الإنجليزية النشطين (${f0(e.active)} مستخدمًا) واستمرت معدلاتها المرصودة لكل مستخدم، فإن إنتاجها في 2026 سيعني تقريبًا <b>${compact(a.edits * scale)} تعديلًا</b>، و<b>${compact(a.n * scale)} مقالة جديدة بدون تحويل</b>، و<b>${bytes(a.added * scale)} بايت مُضافة</b>، و<b>${compact(a.creators * scale)} منشئًا</b>. وبالعكس، لو حُجّمت ويكيبيديا الإنجليزية إلى قاعدة مستخدمي ويكيبيديا العربية النشطين (${f0(a.active)} مستخدمًا)، فإن إجمالياتها الخام ستعني نحو <b>${compact(e.edits / scale)} تعديلًا</b> و<b>${compact(e.n / scale)} مقالة جديدة</b>. هذه سيناريوهات خطية للتفسير وليست تنبؤات.</p></div>
+      <div class="mt14">${per100}</div>`,
+      'normalization');
+  }
+
+  function renderIntensity(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const defs = intensityDefs();
+    const rows = defs.map((r) => {
+      const ev = r.get(e), av = r.get(a);
+      return [
+        `<b>${esc(r.label)}</b><div class="muted small">${esc(r.def)}</div>`,
+        h(r.fmt(ev)), h(r.fmt(av)), h(ratioCell(div(av, ev)))
+      ];
+    });
+    const table = tableBox([
+      'مقياس مستقل عن الحجم', { label: 'ويكيبيديا الإنجليزية', num: true }, { label: 'ويكيبيديا العربية', num: true }, { label: 'العربية ÷ الإنجليزية', num: true }
+    ], rows);
+    const chartRows = [
+      ['التعديلات / مستخدم', e.editsPerUser, a.editsPerUser, f2],
+      ['المقالات المُحرَّرة / مستخدم', e.pagesPerUser, a.pagesPerUser, f2],
+      ['المقالات الجديدة / مستخدم', e.creationsPerUser, a.creationsPerUser, f3],
+      ['البايتات المُضافة / مستخدم', e.addedPerUser, a.addedPerUser, (v) => bytes(v)],
+      ['نسبة المنشئين', e.creatorsShare, a.creatorsShare, (v) => pct(v, 2)],
+      ['المقالات الجديدة / منشئ', e.creationsPerCreator, a.creationsPerCreator, f2],
+      ['البايتات المُضافة / تعديل', e.bytesPerEdit, a.bytesPerEdit, (v) => f1(v) + ' بايت'],
+      ['متوسط طول المقالة', e.avgRev, a.avgRev, (v) => f1(v) + ' بايت'],
+      ['متوسط حجم المقالة الجديدة', e.avgCre, a.avgCre, (v) => f1(v) + ' بايت'],
+      ['متوسط فجوة الإنشاء', e.gapAvg, a.gapAvg, (v) => f1(v) + ' د'],
+      ['وسيط فجوة الإنشاء', e.gapMedian, a.gapMedian, (v) => f1(v) + ' د'],
+      ['نسبة التحويلات', e.redirectShare, a.redirectShare, (v) => pct(v, 2)],
+      ['نسبة التعديلات الطفيفة', e.minorShare, a.minorShare, (v) => pct(v, 2)],
+      ['التعديلات / مقالة مُحرَّرة', e.editsPerPage, a.editsPerPage, f2],
+      ['المقالات الجديدة / 1,000 مقالة مُحرَّرة', e.creationsPer1kPages, a.creationsPer1kPages, f2]
+    ];
+    const indexItems = chartRows.map(([label, ev, av]) => {
+      const ratio = div(av, ev);
+      return { label, value: ratio, display: ratioFmt(ratio) };
+    });
+    const chart = horizontalBox('مؤشر الأداء المُعدَّل بالحجم — العربية ÷ الإنجليزية', '1.00 = التكافؤ. بالنسبة للمتوسطات والحصص والفجوات هذه هي النسبة المباشرة؛ وبالنسبة للأعداد فهي تتضمن أصلًا التطبيع حسب المستخدمين النشطين. الأشرطة فوق 1 تعني أن ويكيبيديا العربية أعلى في ذلك المقياس؛ وتحت 1 تعني أن ويكيبيديا الإنجليزية أعلى.', indexItems, { fmtFn: ratioFmt });
+    return section('الكثافة والكفاءة والمقاييس المستقلة عن الحجم',
+      'هذه المقاييس تقسم أصلًا على التعديلات أو المستخدمين النشطين أو المنشئين أو الصفحات. وهي تجيب عن شكل المحرر أو التعديل أو المنشئ أو المقالة المُحرَّرة في المتوسط في كل مشروع، بمعزل عن إجمالي تعداد المشروع.',
+      `${table}
+      <div class="mt14">${chart}</div>
+      <div class="cs-method-grid mt14">
+        <div class="panel cs-note"><h3>حيث تكون ويكيبيديا العربية أعلى لكل مستخدم نشط</h3><p>التعديلات لكل مستخدم نشط: <b>${f2(a.editsPerUser)}</b> مقابل <b>${f2(e.editsPerUser)}</b> (${ratioFmt(div(a.editsPerUser, e.editsPerUser))}). المقالات المُنشأة بدون تحويل لكل مستخدم نشط: <b>${f2(a.creationsPerUser)}</b> مقابل <b>${f3(e.creationsPerUser)}</b> (${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}). البايتات المُضافة لكل مستخدم نشط: <b>${bytes(a.addedPerUser)}</b> مقابل <b>${bytes(e.addedPerUser)}</b> (${ratioFmt(div(a.addedPerUser, e.addedPerUser))}). نسبة المنشئين إلى المستخدمين النشطين: <b>${pct(a.creatorsShare, 2)}</b> مقابل <b>${pct(e.creatorsShare, 2)}</b> (${ratioFmt(div(a.creatorsShare, e.creatorsShare))}).</p></div>
+        <div class="panel cs-note"><h3>حيث تكون ويكيبيديا الإنجليزية أعلى لكل مستخدم نشط أو لكل مقالة</h3><p>متوسط طول المقالة بعد التعديلات: <b>${f1(e.avgRev)} بايت</b> مقابل <b>${f1(a.avgRev)} بايت</b> (${ratioFmt(div(e.avgRev, a.avgRev))}). التعديلات لكل مقالة فريدة مُحرَّرة: <b>${f2(e.editsPerPage)}</b> مقابل <b>${f2(a.editsPerPage)}</b> (${ratioFmt(div(e.editsPerPage, a.editsPerPage))}). البايتات المُضافة لكل تعديل: <b>${f1(e.bytesPerEdit)} بايت</b> مقابل <b>${f1(a.bytesPerEdit)} بايت</b> (${ratioFmt(div(e.bytesPerEdit, a.bytesPerEdit))})؛ الفروق الموجبة الصغيرة تهيمن على حجم التعديل الإنجليزي، بينما تضيف التعديلات العربية بايتات أكثر بكثير لكل تعديل.</p></div>
+        <div class="panel cs-note"><h3>سرعة الإنشاء وحجمه</h3><p>متوسط فجوة الإنشاء <b>${f1(a.gapAvg)} دقيقة</b> في ويكيبيديا العربية مقابل <b>${f1(e.gapAvg)} دقيقة</b> في الإنجليزية (${ratioFmt(div(a.gapAvg, e.gapAvg))} بهذا الطول)؛ ووسيط الفجوة <b>${f1(a.gapMedian)} دقيقة</b> مقابل <b>${f1(e.gapMedian)} دقيقة</b> (${ratioFmt(div(a.gapMedian, e.gapMedian))} بهذا الطول). متوسط حجم المقالة الجديدة بدون تحويل <b>${f1(a.avgCre)} بايت</b> مقابل <b>${f1(e.avgCre)} بايت</b> (${ratioFmt(div(a.avgCre, e.avgCre))} للعربية).</p></div>
+        <div class="panel cs-note"><h3>ضابط التفسير</h3><p>نسبة كل مستخدم هي نسبة تجميعات، وليست ادعاءً بأن الحساب الفردي النمطي يتصرف بالطريقة نفسها. تتضمن قواعد المستخدمين النشطين مزيجًا مختلفًا من المحررين المجهولين/المؤقتين والحسابات الجديدة والمحررين المخضرمين والمستخدمين ذوي النشاط الكثيف؛ والأقسام التالية تفكك هذه الخلائط. يمكن أن تشوّه التوزيعات ذات الذيل الثقيل الفجوات والمتوسطات الخام، لذلك يُعرض الوسيط والمئين 90 إلى جانب المتوسط.</p></div>
+      </div>`,
+      'intensity');
+  }
+
+  function renderContentSize(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const defs = [
+      ['التعديلات لكل 1,000 مقالة مُحرَّرة', div(e.edits, e.pages) * 1000, div(a.edits, a.pages) * 1000, f1, 'المراجعات لكل مقالة فريدة مُحرَّرة خلال 2026'],
+      ['البايتات المُضافة لكل مقالة مُحرَّرة', div(e.added, e.pages), div(a.added, a.pages), bytes, 'فرق البايتات الموجب ÷ المقالات المُحرَّرة'],
+      ['صافي البايتات لكل مقالة مُحرَّرة', div(e.net, e.pages), div(a.net, a.pages), bytes, 'صافي فرق البايتات ÷ المقالات المُحرَّرة'],
+      ['مقالات جديدة بدون تحويل لكل 1,000 مقالة مُحرَّرة', div(e.n, e.pages) * 1000, div(a.n, a.pages) * 1000, f1, 'ضغط الإنشاء نسبةً إلى بصمة المقالات المُحرَّرة في 2026'],
+      ['صفحات جديدة مع التحويلات لكل 1,000 مقالة مُحرَّرة', div(e.creations, e.pages) * 1000, div(a.creations, a.pages) * 1000, f1, 'جميع إنشاءات النطاق 0 ÷ المقالات المُحرَّرة'],
+      ['المنشئون لكل 1,000 مقالة مُحرَّرة', div(e.creators, e.pages) * 1000, div(a.creators, a.pages) * 1000, f1, 'منشئو المقالات الجديدة ÷ المقالات المُحرَّرة'],
+      ['متوسط طول المقالة بعد التعديل', e.avgRev, a.avgRev, (v) => f1(v) + ' بايت', 'len_sum ÷ التعديلات']
+    ];
+    const rows = defs.map(([label, ev, av, fmt, note]) => [
+      `<b>${esc(label)}</b><div class="muted small">${esc(note)}</div>`,
+      h(fmt(ev)), h(fmt(av)), h(ratioCell(div(av, ev)))
+    ]);
+    const table = tableBox(['مقياس بصمة المحتوى', { label: 'ويكيبيديا الإنجليزية', num: true }, { label: 'ويكيبيديا العربية', num: true }, { label: 'العربية ÷ الإنجليزية', num: true }], rows);
+    const cards = statGrid([
+      statCard('المقالات الفريدة المُحرَّرة — الإنجليزية', f0(e.pages), `${f2(div(e.pages, e.active))} لكل مستخدم نشط`, 'gold'),
+      statCard('المقالات الفريدة المُحرَّرة — العربية', f0(a.pages), `${f2(div(a.pages, a.active))} لكل مستخدم نشط`, 'teal'),
+      statCard('فارق حجم المقالات المُحرَّرة', ratioFmt(div(e.pages, a.pages)), 'نسبة الإنجليزية ÷ العربية الخام', 'blue'),
+      statCard('التعديلات لكل مقالة مُحرَّرة — الإنجليزية', f2(e.editsPerPage), 'مراجعات لكل مقالة مُحرَّرة', 'purple'),
+      statCard('التعديلات لكل مقالة مُحرَّرة — العربية', f2(a.editsPerPage), 'مراجعات لكل مقالة مُحرَّرة', 'green'),
+      statCard('البايتات المُضافة لكل مقالة مُحرَّرة', ratioFmt(div(a.addedPerPage, e.addedPerPage)) + ' للعربية', `الإنجليزية ${bytes(e.addedPerPage)} · العربية ${bytes(a.addedPerPage)}`, 'pink')
+    ]);
+    const charts = chartGrid([
+      barBox('التعديلات لكل 1,000 مقالة مُحرَّرة', 'كثافة المراجعات على مستوى المقالة', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.edits, e.pages) * 1000, display: f1(div(e.edits, e.pages) * 1000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.edits, a.pages) * 1000, display: f1(div(a.edits, a.pages) * 1000), cls: 'teal' }
+      ], { fmtFn: f1 }),
+      barBox('البايتات المُضافة لكل مقالة مُحرَّرة', 'بصمة تعديلات المقالات المرصودة في 2026', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.added, e.pages), display: bytes(div(e.added, e.pages)), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.added, a.pages), display: bytes(div(a.added, a.pages)), cls: 'teal' }
+      ], { fmtFn: bytes }),
+      barBox('مقالات جديدة بدون تحويل لكل 1,000 مقالة مُحرَّرة', 'الإنشاء نسبةً إلى البصمة المُحرَّرة', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.n, e.pages) * 1000, display: f1(div(e.n, e.pages) * 1000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.n, a.pages) * 1000, display: f1(div(a.n, a.pages) * 1000), cls: 'teal' }
+      ], { fmtFn: f1 })
+    ], 3);
+    return section('بصمة المحتوى وتطبيع حجم الموقع',
+      'يصف المستخدمون النشطون تعداد المساهمين؛ أما «حجم الموقع» فيحتاج إلى عدسة منفصلة. نستخدم المقالات الفريدة في النطاق 0 التي حُرِّرت في 2026 كبصمة محتوى مرصودة، إضافة إلى متوسط طول المقالة بعد التعديل. هذا ليس العدد الإجمالي للمقالات في كل ويكيبيديا (فهذا الرقم غير موجود في البيانات)، بل الجزء من كل ويكيبيديا الذي تلقى نشاط تحرير فعليًا في 2026.',
+      `${cards}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${charts}</div>
+      <div class="panel cs-note mt14"><p><b>خلاصة حجم الموقع.</b> بصمة المقالات المُحرَّرة في ويكيبيديا الإنجليزية خلال 2026 أكبر <b>${ratioFmt(div(e.pages, a.pages))}</b> من نظيرتها في ويكيبيديا العربية، وكل مقالة إنجليزية مُحرَّرة تتلقى <b>${ratioFmt(div(e.editsPerPage, a.editsPerPage))}</b> تعديلات أكثر في المتوسط. بصمة ويكيبيديا العربية هي <b>${f0(a.pages)}</b> مقالة، ومع ذلك يضيف محرروها <b>${ratioFmt(div(a.addedPerPage, e.addedPerPage))}</b> بايتات أكثر لكل مقالة مُحرَّرة وينشئون <b>${ratioFmt(div(a.creationsPer1kPages, e.creationsPer1kPages))}</b> مقالة جديدة بدون تحويل لكل 1,000 مقالة مُحرَّرة.</p></div>`,
+      'content-size');
+  }
+
+  function histShare(hist) {
+    const arr = (hist || []).map(num);
+    const total = arr.reduce((a, b) => a + b, 0) || 1;
+    return arr.map((v) => div(v, total) * 100);
+  }
+  function renderCreations(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const csE = e.y.creation_stats || {}, csA = a.y.creation_stats || {};
+    const gsE = csE.gap_stats || {}, gsA = csA.gap_stats || {};
+    const defs = [
+      ['نسبة المنشئين إلى المستخدمين النشطين', e.creatorsShare, a.creatorsShare, (v) => pct(v, 2)],
+      ['المقالات الجديدة بدون تحويل لكل مستخدم نشط', e.creationsPerUser, a.creationsPerUser, f3],
+      ['المقالات الجديدة بدون تحويل لكل منشئ', e.creationsPerCreator, a.creationsPerCreator, f2],
+      ['نسبة التحويلات من الصفحات الجديدة', e.redirectShare, a.redirectShare, (v) => pct(v, 2)],
+      ['متوسط حجم المقالة الجديدة', e.avgCre, a.avgCre, (v) => f1(v) + ' بايت'],
+      ['متوسط فجوة الإنشاء', e.gapAvg, a.gapAvg, (v) => f1(v) + ' دقيقة'],
+      ['وسيط فجوة الإنشاء', e.gapMedian, a.gapMedian, (v) => f1(v) + ' دقيقة'],
+      ['متوسط فجوة الإنشاء في اليوم نفسه', e.gapSameAvg, a.gapSameAvg, (v) => f1(v) + ' دقيقة'],
+      ['المئين 90 لفجوة الإنشاء', e.gapP90, a.gapP90, (v) => f1(v) + ' دقيقة']
+    ];
+    const table = tableBox(['مقياس الإنشاء', { label: 'ويكيبيديا الإنجليزية', num: true }, { label: 'ويكيبيديا العربية', num: true }, { label: 'العربية ÷ الإنجليزية', num: true }], defs.map(([label, ev, av, fmt]) => [
+      `<b>${esc(label)}</b>`, h(fmt(ev)), h(fmt(av)), h(ratioCell(div(av, ev)))
+    ]));
+    const cards = statGrid([
+      statCard('مقالات جديدة بدون تحويل', `${f0(e.n)} إنجليزية · ${f0(a.n)} عربية`, `الإنجليزية ${f1(div(e.n, num(ctx.en.meta.days_covered) || 365))} / يوم · العربية ${f1(div(a.n, num(ctx.ar.meta.days_covered) || 365))} / يوم على مدار الأيام المُحمَّلة`, 'teal'),
+      statCard('منشئو المقالات الجديدة', `${f0(e.creators)} إنجليزية · ${f0(a.creators)} عربية`, `نسبة المستخدمين النشطين ${pct(e.creatorsShare, 2)} مقابل ${pct(a.creatorsShare, 2)}`, 'gold'),
+      statCard('مقالات جديدة لكل منشئ', `${f2(e.creationsPerCreator)} إنجليزية · ${f2(a.creationsPerCreator)} عربية`, `${ratioFmt(div(a.creationsPerCreator, e.creationsPerCreator))} للعربية`, 'blue'),
+      statCard('نسبة التحويلات من الصفحات الجديدة', `${pct(e.redirectShare, 2)} إنجليزية · ${pct(a.redirectShare, 2)} عربية`, `إنشاءات التحويل ${f0(e.redirects)} مقابل ${f0(a.redirects)}`, 'purple'),
+      statCard('متوسط حجم المقالة الجديدة', `${f1(e.avgCre)} بايت إنجليزية · ${f1(a.avgCre)} بايت عربية`, `${ratioFmt(div(a.avgCre, e.avgCre))} للعربية`, 'green'),
+      statCard('متوسط فجوة الإنشاء', `${f1(e.gapAvg)} د إنجليزية · ${f1(a.gapAvg)} د عربية`, `${ratioFmt(div(a.gapAvg, e.gapAvg))} من مدة الإنجليزية للعربية`, 'pink')
+    ]);
+    const intensityCharts = chartGrid([
+      barBox('المنشئون لكل 100,000 مستخدم نشط', 'نسبة المستخدمين النشطين الذين ينشئون مقالة واحدة على الأقل بدون تحويل', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.creators, e.active) * 100000, display: f0(div(e.creators, e.active) * 100000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.creators, a.active) * 100000, display: f0(div(a.creators, a.active) * 100000), cls: 'teal' }
+      ], { fmtFn: compact }),
+      barBox('المقالات الجديدة لكل 100,000 مستخدم نشط', 'إنشاءات بدون تحويل', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.n, e.active) * 100000, display: f0(div(e.n, e.active) * 100000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.n, a.active) * 100000, display: f0(div(a.n, a.active) * 100000), cls: 'teal' }
+      ], { fmtFn: compact }),
+      barBox('الصفحات الجديدة مع التحويلات لكل 100,000 مستخدم نشط', 'جميع إنشاءات النطاق 0', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.creations, e.active) * 100000, display: f0(div(e.creations, e.active) * 100000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.creations, a.active) * 100000, display: f0(div(a.creations, a.active) * 100000), cls: 'teal' }
+      ], { fmtFn: compact }),
+      barBox('إنشاءات التحويل لكل 100,000 مستخدم نشط', 'صفحات التحويل فقط', [
+        { label: 'ويكيبيديا الإنجليزية', value: div(e.redirects, e.active) * 100000, display: f0(div(e.redirects, e.active) * 100000), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: div(a.redirects, a.active) * 100000, display: f0(div(a.redirects, a.active) * 100000), cls: 'teal' }
+      ], { fmtFn: compact })
+    ], 2);
+    const gapCharts = chartGrid([
+      barBox('متوسط فجوة الإنشاء (دقائق)', 'جميع الإنشاءات المتتالية بدون تحويل', [
+        { label: 'ويكيبيديا الإنجليزية', value: e.gapAvg, display: f1(e.gapAvg) + ' د', cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: a.gapAvg, display: f1(a.gapAvg) + ' د', cls: 'teal' }
+      ], { fmtFn: (v) => f1(v) + ' د' }),
+      barBox('وسيط فجوة الإنشاء (دقائق)', 'الوسيط أقل بكثير من المتوسط في الويكيين', [
+        { label: 'ويكيبيديا الإنجليزية', value: e.gapMedian, display: f1(e.gapMedian) + ' د', cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: a.gapMedian, display: f1(a.gapMedian) + ' د', cls: 'teal' }
+      ], { fmtFn: (v) => f1(v) + ' د' }),
+      barBox('متوسط حجم المقالة الجديدة (بايت)', 'مقالات مُنشأة بدون تحويل', [
+        { label: 'ويكيبيديا الإنجليزية', value: e.avgCre, display: f1(e.avgCre) + ' بايت', cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: a.avgCre, display: f1(a.avgCre) + ' بايت', cls: 'teal' }
+      ], { fmtFn: (v) => f1(v) + ' بايت' }),
+      barBox('نسبة التحويلات من الصفحات الجديدة', 'التحويلات ÷ كل صفحات النطاق 0 الجديدة', [
+        { label: 'ويكيبيديا الإنجليزية', value: e.redirectShare, display: pct(e.redirectShare, 2), cls: 'gold' },
+        { label: 'ويكيبيديا العربية', value: a.redirectShare, display: pct(a.redirectShare, 2), cls: 'teal' }
+      ], { fmtFn: (v) => pct(v, 2) })
+    ], 2);
+    const labelsEdit = ['< 0', '0', '1–100', '101–500', '501–2 ألف', '2–10 آلاف', '> 10 آلاف'];
+    const labelsSize = ['< 1 ك.بايت', '1–5 ك.بايت', '5–10 ك.بايت', '10–50 ك.بايت', '50–100 ك.بايت', '> 100 ك.بايت'];
+    const labelsGap = ['< 0.5 د', '0.5–1 د', '1–5 د', '5–15 د', '15–60 د', '1–4 س', '4–24 س', '> 24 س'];
+    const distCharts = chartGrid([
+      lineBox('توزيع حجم التعديل', 'نسبة تعديلات النطاق 0 حسب فئة فرق البايتات', [
+        { name: 'ويكيبيديا الإنجليزية', values: histShare(e.y.edit_hist), color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: histShare(a.y.edit_hist), color: COL_AR, fill: true }
+      ], labelsEdit, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'توزيع حجم التعديل' }),
+      lineBox('توزيع حجم المقالة', 'نسبة التعديلات حسب فئة طول المقالة الناتجة', [
+        { name: 'ويكيبيديا الإنجليزية', values: histShare(e.y.size_hist), color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: histShare(a.y.size_hist), color: COL_AR, fill: true }
+      ], labelsSize, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'توزيع حجم المقالة' }),
+      lineBox('توزيع حجم المقالة الجديدة', 'نسبة المقالات المُنشأة بدون تحويل حسب فئة الحجم', [
+        { name: 'ويكيبيديا الإنجليزية', values: histShare(csE.size_hist), color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: histShare(csA.size_hist), color: COL_AR, fill: true }
+      ], labelsSize, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'توزيع حجم المقالة الجديدة' }),
+      lineBox('توزيع فجوة الإنشاء', 'نسبة فجوات الإنشاء المتتالية حسب فئة المدة', [
+        { name: 'ويكيبيديا الإنجليزية', values: histShare(gsE.gap_hist), color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: histShare(gsA.gap_hist), color: COL_AR, fill: true }
+      ], labelsGap, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'توزيع فجوة الإنشاء' })
+    ], 2);
+    return section('ديناميكيات إنشاء المقالات',
+      `تُظهر مقاييس الإنشاء أكبر فرق بين الويكيين من حيث كل محرر. إجماليات الإنشاء الخام أكبر ${ratioFmt(div(e.n, a.n))} في ويكيبيديا الإنجليزية، لكن قاعدة مستخدمي ويكيبيديا العربية أصغر ${ratioFmt(ctx.activeRatio)}؛ لذا تنقلب المقارنة المُطبَّعة بقوة.`,
+      `${cards}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${intensityCharts}</div>
+      <div class="mt14">${gapCharts}</div>
+      <div class="mt14">${distCharts}</div>
+      <div class="panel cs-note mt14"><p><b>لماذا تهم نسبة التحويلات عند قراءة الجدول.</b> تنشئ ويكيبيديا الإنجليزية صفحات تحويل أكثر بكثير لكل مقالة جديدة (<b>${pct(e.redirectShare, 2)}</b> من صفحات النطاق 0 الجديدة تحويلات مقابل <b>${pct(a.redirectShare, 2)}</b> في ويكيبيديا العربية). إذا نظرنا فقط إلى «الصفحات الجديدة مع التحويلات»، فستبدو فجوة كل محرر أصغر مما هي عليه في إنشاء المقالات الفعلي بدون تحويل. مقياس «المقالات المُنشأة» الأساسي في هذا التقرير يستبعد التحويلات؛ وتُعرض التحويلات منفصلة لأنها نشاط تحريري مختلف.</p></div>`,
+      'creations');
+  }
+
+  function groupLabelAr(key) {
+    const def = groupDefs().find((d) => d.match.includes(key));
+    return def ? def.label : key;
+  }
+  function renderGroups(ctx) {
+    const defs = groupDefs();
+    const enG = groupRowsFor(ctx.en), arG = groupRowsFor(ctx.ar);
+    const rows = [];
+    defs.forEach((def) => {
+      const eg = enG[def.key], ag = arG[def.key];
+      if (!eg && !ag) return;
+      if (def.key === 'bot' && !eg && !ag) return;
+      rows.push([
+        `<b>${esc(def.label)}</b>`,
+        eg ? h(f0(eg.users)) : '—', eg ? h(f0(eg.usersPer100k)) : '—', eg ? h(pct(eg.editsShare, 2)) : '—', eg ? h(f2(eg.avgEditsPerUser)) : '—', eg ? h(f2(eg.avgCreationsPerUser)) : '—',
+        ag ? h(f0(ag.users)) : '—', ag ? h(f0(ag.usersPer100k)) : '—', ag ? h(pct(ag.editsShare, 2)) : '—', ag ? h(f2(ag.avgEditsPerUser)) : '—', ag ? h(f2(ag.avgCreationsPerUser)) : '—'
+      ]);
+    });
+    const table = tableBox([
+      'المجموعة', { label: 'مستخدمو الإنجليزية', num: true }, { label: 'الإنجليزية لكل 100 ألف', num: true }, { label: 'نسبة تعديلات الإنجليزية', num: true }, { label: 'تعديلات/مستخدم إنجليزية', num: true }, { label: 'جديدة/مستخدم إنجليزية', num: true },
+      { label: 'مستخدمو العربية', num: true }, { label: 'العربية لكل 100 ألف', num: true }, { label: 'نسبة تعديلات العربية', num: true }, { label: 'تعديلات/مستخدم عربية', num: true }, { label: 'جديدة/مستخدم عربية', num: true }
+    ], rows);
+    const catDefs = defs.filter((d) => (enG[d.key] || arG[d.key]) && (d.key !== 'bot' || enG.bot || arG.bot));
+    const cats = catDefs.map((d) => d.label);
+    const userShares = [catDefs.map((d) => (enG[d.key] ? enG[d.key].userShare * 100 : 0)), catDefs.map((d) => (arG[d.key] ? arG[d.key].userShare * 100 : 0))];
+    const editShares = [catDefs.map((d) => (enG[d.key] ? enG[d.key].editsShare * 100 : 0)), catDefs.map((d) => (arG[d.key] ? arG[d.key].editsShare * 100 : 0))];
+    const avgEdits = [catDefs.map((d) => (enG[d.key] ? enG[d.key].avgEditsPerUser : 0)), catDefs.map((d) => (arG[d.key] ? arG[d.key].avgEditsPerUser : 0))];
+    const avgNew = [catDefs.map((d) => (enG[d.key] ? enG[d.key].avgCreationsPerUser : 0)), catDefs.map((d) => (arG[d.key] ? arG[d.key].avgCreationsPerUser : 0))];
+    const pctFmt = (v) => pctNum(v, 1);
+    const groupCharts = chartGrid([
+      groupedHorizontalBox('نسبة المستخدمين النشطين حسب المجموعة', 'نسبة من المستخدمين النشطين في كل ويكيبيديا', cats, [
+        { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: userShares[0], fmt: pctFmt },
+        { name: 'ويكيبيديا العربية', color: COL_AR, values: userShares[1], fmt: pctFmt }
+      ]),
+      groupedHorizontalBox('نسبة التعديلات حسب المجموعة', 'نسبة تعديلات النطاق 0', cats, [
+        { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: editShares[0], fmt: pctFmt },
+        { name: 'ويكيبيديا العربية', color: COL_AR, values: editShares[1], fmt: pctFmt }
+      ]),
+      groupedHorizontalBox('متوسط التعديلات لكل مستخدم نشط حسب المجموعة', 'متوسط التعديلات لكل مستخدم نشط داخل المجموعة', cats, [
+        { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: avgEdits[0], fmt: f1 },
+        { name: 'ويكيبيديا العربية', color: COL_AR, values: avgEdits[1], fmt: f1 }
+      ]),
+      groupedHorizontalBox('متوسط المقالات الجديدة لكل مستخدم نشط حسب المجموعة', 'إنشاءات بدون تحويل لكل مستخدم في المجموعة', cats, [
+        { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: avgNew[0], fmt: f2 },
+        { name: 'ويكيبيديا العربية', color: COL_AR, values: avgNew[1], fmt: f2 }
+      ])
+    ], 2);
+    const gapRows = catDefs.map((def) => {
+      const eg = enG[def.key], ag = arG[def.key];
+      return [
+        `<b>${esc(def.label)}</b>`,
+        eg && eg.gapCount ? h(f0(eg.gapCount)) : '—', eg && eg.gapCount ? h(f1(eg.avgGap)) : '—', eg && eg.gapCount ? h(f1(eg.medianGap)) : '—', eg && eg.gapCount ? h(f1(eg.avgSameDayGap)) : '—',
+        ag && ag.gapCount ? h(f0(ag.gapCount)) : '—', ag && ag.gapCount ? h(f1(ag.avgGap)) : '—', ag && ag.gapCount ? h(f1(ag.medianGap)) : '—', ag && ag.gapCount ? h(f1(ag.avgSameDayGap)) : '—'
+      ];
+    });
+    const gapTable = tableBox([
+      'المجموعة', { label: 'فجوات الإنجليزية', num: true }, { label: 'متوسط إنجليزية (د)', num: true }, { label: 'وسيط إنجليزية', num: true }, { label: 'نفس اليوم إنجليزية', num: true },
+      { label: 'فجوات العربية', num: true }, { label: 'متوسط عربية (د)', num: true }, { label: 'وسيط عربية', num: true }, { label: 'نفس اليوم عربية', num: true }
+    ], gapRows);
+    const enDesc = (ctx.en.meta.groups || []).filter((g) => g.key !== 'bot').sort((a, b) => div(b.edits, num(ctx.sE.edits)) - div(a.edits, num(ctx.sE.edits)));
+    const arDesc = (ctx.ar.meta.groups || []).filter((g) => g.key !== 'bot').sort((a, b) => div(b.edits, num(ctx.sA.edits)) - div(a.edits, num(ctx.sA.edits)));
+    const enTop = enDesc[0], arTop = arDesc[0];
+    const enAnon = enG.anonymous, arAnon = arG.anonymous;
+    return section('مجموعات المحررين وتكوينهم',
+      'تُظهر المستويات الأساسية الحصرية أي فئات المساهمين تحمل العمل. تُطبَّع أعداد المجموعات لكل 100,000 مستخدم نشط؛ والمتوسطات هي متوسطات داخل المجموعة لكل مستخدم. «مؤكَّد ممتد / محرر» يجمع بين مستوى extended-confirmed في ويكيبيديا الإنجليزية ومستوى editor في ويكيبيديا العربية؛ وليسا تكوينًا متطابقًا للصلاحيات، وقد وُضِّح ذلك.',
+      `${table}
+      <div class="mt14">${groupCharts}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة التكوين.</b> في ويكيبيديا الإنجليزية تشكل الحسابات المجهولة/المؤقتة <b>${pct(enAnon ? enAnon.userShare : 0, 1)}</b> من المستخدمين النشطين وتساهم بـ <b>${pct(enAnon ? enAnon.editsShare : 0, 1)}</b> من التعديلات؛ وفي ويكيبيديا العربية تشكل <b>${pct(arAnon ? arAnon.userShare : 0, 1)}</b> من المستخدمين النشطين وتساهم بـ <b>${pct(arAnon ? arAnon.editsShare : 0, 1)}</b> من التعديلات. أكبر فئة من حيث التعديلات هي <b>${esc(enTop ? groupLabelAr(enTop.key) : '—')}</b> في ويكيبيديا الإنجليزية و<b>${esc(arTop ? groupLabelAr(arTop.key) : '—')}</b> في ويكيبيديا العربية.</p></div>
+      <div class="mt14">${chartCard('خصائص فجوة الإنشاء حسب المجموعة', 'الدقائق بين إنشاءات متتالية بدون تحويل من قِبل المنشئين في كل مجموعة؛ — حيث لم تُرصد فجوات', gapTable)}</div>`,
+      'groups');
+  }
+
+  function monthLabelShort(ym, label) {
+    const m = Number(String(ym).split('-')[1]);
+    return ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1] || ym;
+  }
+  function monthNameAr(ym) {
+    const [y, m] = String(ym).split('-').map(Number);
+    return `${['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1]} ${y}`;
+  }
+  function renderMonthly(ctx) {
+    const eM = ctx.en.year.months || [], aM = ctx.ar.year.months || [];
+    const aBy = {}; aM.forEach((m) => { aBy[m.month] = m; });
+    const rows = eM.map((em) => {
+      const am = aBy[em.month] || {};
+      const ym = em.month;
+      const eDays = (ctx.en.months[ym] && ctx.en.months[ym].summary && ctx.en.months[ym].summary.days) || null;
+      return { ym, em, am, eDays };
+    });
+    const labels = rows.map((r) => monthLabelShort(r.ym, r.em.label));
+    const sE = ctx.sE, sA = ctx.sA;
+    const series = (enFn, arFn) => [
+      { name: 'ويكيبيديا الإنجليزية', values: rows.map((r) => enFn(r.em)), color: COL_EN, fill: false },
+      { name: 'ويكيبيديا العربية', values: rows.map((r) => arFn(r.am, r.em)), color: COL_AR, fill: false }
+    ];
+    const charts = chartGrid([
+      lineBox('التعديلات الشهرية لكل مستخدم نشط شهريًا', 'التعديلات ÷ المستخدمون النشطون في الشهر', series((m) => div(m.edits, m.active_users), (m) => div(m.edits, m.active_users)), labels, { fmtY: (v) => f2(v), aria: 'التعديلات الشهرية لكل مستخدم نشط' }),
+      lineBox('المقالات الجديدة الشهرية لكل 100,000 مستخدم نشط شهريًا', 'إنشاءات بدون تحويل ÷ المستخدمون النشطون شهريًا × 100,000', series((m) => div(m.nonredirect_creations, m.active_users) * 100000, (m) => div(m.nonredirect_creations, m.active_users) * 100000), labels, { fmtY: (v) => compact(v), aria: 'المقالات الجديدة الشهرية لكل 100 ألف مستخدم' }),
+      lineBox('البايتات المُضافة الشهرية لكل 100,000 مستخدم نشط شهريًا', 'البايتات المُضافة ÷ المستخدمون النشطون شهريًا × 100,000', series((m) => div(m.added, m.active_users) * 100000, (m) => div(m.added, m.active_users) * 100000), labels, { fmtY: (v) => bytes(v), aria: 'البايتات المُضافة الشهرية لكل 100 ألف مستخدم' }),
+      lineBox('المستخدمون النشطون شهريًا كنسبة من المستخدمين النشطين سنويًا', 'المستخدمون النشطون الفريدون شهريًا ÷ المستخدمون النشطون الفريدون سنويًا', series((m) => div(m.active_users, sE.active_users) * 100, (m) => div(m.active_users, sA.active_users) * 100), labels, { fmtY: (v) => f1(v) + '%', aria: 'حصة المستخدمين النشطين الشهرية' }),
+      lineBox('حصة الشهر من تعديلات السنة', 'تعديلات الشهر ÷ تعديلات السنة', series((m) => div(m.edits, sE.edits) * 100, (m) => div(m.edits, sA.edits) * 100), labels, { fmtY: (v) => f1(v) + '%', aria: 'حصة الشهر من تعديلات السنة' }),
+      lineBox('حصة الشهر من المقالات الجديدة سنويًا', 'إنشاءات الشهر بدون تحويل ÷ إنشاءات السنة بدون تحويل', series((m) => div(m.nonredirect_creations, ctx.dE.n) * 100, (m) => div(m.nonredirect_creations, ctx.dA.n) * 100), labels, { fmtY: (v) => f1(v) + '%', aria: 'حصة الشهر من المقالات الجديدة' }),
+      lineBox('متوسط طول المقالة الشهري بعد التعديلات', 'بايت', series((m) => num(m.avg_revision_size), (m) => num(m.avg_revision_size)), labels, { fmtY: (v) => compact(v), aria: 'متوسط طول المقالة الشهري' }),
+      lineBox('متوسط فجوة الإنشاء الشهري', 'الدقائق بين الإنشاءات بدون تحويل', series((m) => num(m.creation_gap_avg_minutes), (m) => num(m.creation_gap_avg_minutes)), labels, { fmtY: (v) => compact(v), aria: 'متوسط فجوة الإنشاء الشهري' })
+    ], 2);
+    const tableRows = rows.map(({ ym, em, am }) => {
+      const eLink = `<a href="../month-${ym}.html">الإنجليزية</a>`;
+      const aLink = `<a href="month-${ym}.html">${esc(monthNameAr(ym))} (العربية)</a>`;
+      return [
+        c(aLink + ' · ' + eLink),
+        h(f0(em.active_users)), h(f0(am.active_users)),
+        h(f0(em.edits)), h(f0(am.edits)),
+        h(f2(div(em.edits, em.active_users))), h(f2(div(am.edits, am.active_users))),
+        h(f0(div(em.nonredirect_creations, em.active_users) * 100000)), h(f0(div(am.nonredirect_creations, am.active_users) * 100000)),
+        h(bytes(div(em.added, em.active_users) * 100000)), h(bytes(div(am.added, am.active_users) * 100000)),
+        h(f1(num(em.avg_revision_size))), h(f1(num(am.avg_revision_size)))
+      ];
+    });
+    const table = tableBox([
+      'الشهر (العربية · الإنجليزية)', { label: 'نشط إنجليزية', num: true }, { label: 'نشط عربية', num: true },
+      { label: 'تعديلات إنجليزية', num: true }, { label: 'تعديلات عربية', num: true }, { label: 'تعديلات/مستخدم إنجليزية', num: true }, { label: 'تعديلات/مستخدم عربية', num: true },
+      { label: 'جديدة/100 ألف إنجليزية', num: true }, { label: 'جديدة/100 ألف عربية', num: true }, { label: 'بايتات/100 ألف إنجليزية', num: true }, { label: 'بايتات/100 ألف عربية', num: true },
+      { label: 'متوسط الطول إنجليزية (بايت)', num: true }, { label: 'متوسط الطول عربية (بايت)', num: true }
+    ], tableRows);
+    const peakE = rows.reduce((a, r) => r.em.edits > a.em.edits ? r : a, rows[0]);
+    const peakA = rows.reduce((a, r) => r.am.edits > a.am.edits ? r : a, rows[0]);
+    return section('الديناميكيات الشهرية والموسمية',
+      'تُطبَّع القيم الشهرية حسب قاعدة المستخدمين النشطين في كل شهر في مخططات الكثافة. ديسمبر شهر جزئي في هذه اللقطة (حتى آخر يوم متاح في النسخة المتماثلة)، لذا لا ينبغي مقارنة إجمالياته الخام بالأشهر الكاملة دون ملاحظة الأيام الناقصة؛ أما الحصص والمعدلات لكل مستخدم نشط فتبقى قابلة للتفسير.',
+      `${charts}
+      <div class="mt14">${table}</div>
+      <div class="panel cs-note mt14"><p><b>خلاصة الموسمية.</b> أكبر شهر من حيث التعديلات الخام هو <b>${esc(monthNameAr(peakE.ym))}</b> في ويكيبيديا الإنجليزية (${f0(peakE.em.edits)} تعديلًا) و<b>${esc(monthNameAr(peakA.ym))}</b> في ويكيبيديا العربية (${f0(peakA.am.edits)} تعديلًا). تتراوح التعديلات الشهرية لكل مستخدم نشط شهريًا بين <b>${f2(Math.min(...rows.map((r) => div(r.em.edits, r.em.active_users))))}</b> و<b>${f2(Math.max(...rows.map((r) => div(r.em.edits, r.em.active_users))))}</b> في ويكيبيديا الإنجليزية، وبين <b>${f2(Math.min(...rows.map((r) => div(r.am.edits, r.am.active_users))))}</b> و<b>${f2(Math.max(...rows.map((r) => div(r.am.edits, r.am.active_users))))}</b> في ويكيبيديا العربية. يُظهر المشروعان تباينًا شهريًا كبيرًا، لذا فإن مقارنة شهر واحد يمكن أن تشوّه العلاقة السنوية بسهولة.</p></div>`,
+      'monthly');
+  }
+
+  function renderActivity(ctx) {
+    const pe = activityProfile(ctx.en), pa = activityProfile(ctx.ar);
+    const rows = [
+      ['ساعة UTC الأكثر نشاطًا (تعديلات)', `${String(pe.peakHour).padStart(2, '0')}:00 UTC`, `${String(pa.peakHour).padStart(2, '0')}:00 UTC`],
+      ['حصة التعديلات في ساعة الذروة', pctNum(pe.peakHourShare, 2), pctNum(pa.peakHourShare, 2)],
+      ['حصة أعلى 4 ساعات UTC من التعديلات', pctNum(pe.top4Share, 2), pctNum(pa.top4Share, 2)],
+      ['أكثر نافذة 4 ساعات نشاطًا (UTC)', `${String(pe.best4.start).padStart(2, '0')}:00–${String((pe.best4.start + 4) % 24).padStart(2, '0')}:00`, `${String(pa.best4.start).padStart(2, '0')}:00–${String((pa.best4.start + 4) % 24).padStart(2, '0')}:00`],
+      ['يوم الأسبوع الأكثر نشاطًا (تعديلات)', WEEK_SHORT[pe.peakDay], WEEK_SHORT[pa.peakDay]],
+      ['حصة السبت + الأحد من التعديلات', pctNum(pe.weekendShare, 2), pctNum(pa.weekendShare, 2)],
+      ['حصة الإثنين–الجمعة من التعديلات', pctNum(pe.weekdayBlockShare, 2), pctNum(pa.weekdayBlockShare, 2)]
+    ];
+    const table = tableBox(['مؤشر إيقاع النشاط', 'ويكيبيديا الإنجليزية', 'ويكيبيديا العربية'], rows.map((r) => [`<b>${esc(r[0])}</b>`, esc(r[1]), esc(r[2])]));
+    const hourly = lineBox('ملف النشاط الساعي (UTC)', 'نسبة تعديلات 2026 حسب ساعة اليوم بتوقيت UTC', [
+      { name: 'ويكيبيديا الإنجليزية', values: pe.hourlyShare, color: COL_EN, fill: true },
+      { name: 'ويكيبيديا العربية', values: pa.hourlyShare, color: COL_AR, fill: true }
+    ], HOURS, { fmtY: (v) => f1(v) + '%', maxLabels: 24, aria: 'ملف النشاط الساعي' });
+    const weekday = groupedHorizontalBox('ملف النشاط حسب يوم الأسبوع', 'نسبة تعديلات 2026 حسب يوم الأسبوع بتوقيت UTC؛ الصفوف من الإثنين إلى الأحد', WEEK_SHORT, [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: pe.weekdayShare, fmt: (v) => f2(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: pa.weekdayShare, fmt: (v) => f2(v) + '%' }
+    ]);
+    const heat = chartGrid([
+      heatmapBox('ويكيبيديا الإنجليزية — يوم الأسبوع × ساعة UTC', 'تعديلات 2026 الخام؛ تُقاس الألوان نسبيًا وفق الحد الأقصى الخاص بهذه الويكيبيديا',
+        ctx.en.year.weekday_hour || WEEK_SHORT.map(() => Array(24).fill(0)), WEEK_SHORT, HOURS, { cellW: 15, rowH: 15, labelW: 48 }),
+      heatmapBox('ويكيبيديا العربية — يوم الأسبوع × ساعة UTC', 'تعديلات 2026 الخام؛ تُقاس الألوان نسبيًا وفق الحد الأقصى الخاص بهذه الويكيبيديا',
+        ctx.ar.year.weekday_hour || WEEK_SHORT.map(() => Array(24).fill(0)), WEEK_SHORT, HOURS, { cellW: 15, rowH: 15, labelW: 48 })
+    ], 2);
+    return section('إيقاع النشاط — ساعة UTC ويوم الأسبوع',
+      'تُستخدم حدود UTC في تجميعات الساعة ويوم الأسبوع للمشروعين. تصف هذه الملفات متى تحدث التعديلات بتوقيت UTC، وليس المنطقة الزمنية المحلية للمحررين؛ فجمهور ويكيبيديا العربية يمتد عبر مناطق زمنية عديدة، لذا يجب الحذر عند التفسير بالتوقيت المحلي.',
+      `${statGrid([
+        statCard('ساعة الذروة UTC — الإنجليزية', `${String(pe.peakHour).padStart(2, '0')}:00`, `${pctNum(pe.peakHourShare, 2)} من التعديلات`, 'gold'),
+        statCard('ساعة الذروة UTC — العربية', `${String(pa.peakHour).padStart(2, '0')}:00`, `${pctNum(pa.peakHourShare, 2)} من التعديلات`, 'teal'),
+        statCard('أعلى 4 ساعات — الإنجليزية', pctNum(pe.top4Share, 1), `${String(pe.best4.start).padStart(2, '0')}:00–${String((pe.best4.start + 4) % 24).padStart(2, '0')}:00 UTC`, 'blue'),
+        statCard('أعلى 4 ساعات — العربية', pctNum(pa.top4Share, 1), `${String(pa.best4.start).padStart(2, '0')}:00–${String((pa.best4.start + 4) % 24).padStart(2, '0')}:00 UTC`, 'purple'),
+        statCard('حصة عطلة الأسبوع — الإنجليزية', pctNum(pe.weekendShare, 1), 'السبت + الأحد بتوقيت UTC', 'pink'),
+        statCard('حصة عطلة الأسبوع — العربية', pctNum(pa.weekendShare, 1), 'السبت + الأحد بتوقيت UTC', 'orange')
+      ])}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${hourly}</div>
+      <div class="mt14">${chartGrid([weekday], 1)}</div>
+      <div class="mt14">${heat}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة الإيقاع.</b> في المشروعين يتركز النشاط في عدد قليل نسبيًا من ساعات UTC: أعلى أربع ساعات UTC تشكل <b>${pctNum(pe.top4Share, 1)}</b> من تعديلات الإنجليزية و<b>${pctNum(pa.top4Share, 1)}</b> من تعديلات العربية. حصة عطلة نهاية الأسبوع (السبت+الأحد UTC) في الإنجليزية <b>${pctNum(pe.weekendShare, 1)}</b>، وفي العربية <b>${pctNum(pa.weekendShare, 1)}</b>. تُظهر خرائط الحرارة ليوم الأسبوع × الساعة التوزيع المشترك، وليس الهوامش فقط.</p></div>`,
+      'activity');
+  }
+
+  function renderConcentration(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const te = topStats(ctx.en), ta = topStats(ctx.ar);
+    const rows = te.map((x, i) => {
+      const y = ta[i];
+      return [
+        `<b>${esc(x.label)}</b>`,
+        x.top1User ? `${esc(x.top1User.username)} (${pct(x.top1Share, 2)})` : '—', h(pct(x.top10Share, 2)),
+        y.top1User ? `${esc(y.top1User.username)} (${pct(y.top1Share, 2)})` : '—', h(pct(y.top10Share, 2))
+      ];
+    });
+    const table = tableBox([
+      'المقياس', 'مستخدم الإنجليزية الأول (الحصة)', { label: 'حصة أفضل 10 إنجليزية', num: true }, 'مستخدم العربية الأول (الحصة)', { label: 'حصة أفضل 10 عربية', num: true }
+    ], rows);
+    const chart = groupedHorizontalBox('تركز أفضل 10 مستخدمين حسب المقياس', 'حصة الإجمالي السنوي التي ساهم بها أفضل 10 مستخدمين في تلك القائمة', ['التعديلات', 'المقالات الجديدة بدون تحويل', 'البايتات المُضافة'], [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: te.map((x) => x.top10Share * 100), fmt: (v) => f2(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: ta.map((x) => x.top10Share * 100), fmt: (v) => f2(v) + '%' }
+    ]);
+    const badge = (u) => `<span class="badge ${esc(u.group || 'anonymous')}">${esc(groupLabelAr(u.group || 'anonymous'))}</span>`;
+    const leaderTable = (D, listKey, field, total, title, sub) => {
+      const arr = ((D.top_users['2026'] || {})[listKey] || []).slice(0, 10);
+      const trs = arr.map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<a href="${esc(u.url || '#')}" target="_blank" rel="noopener">${esc(u.username)}</a>`,
+        c(badge(u)),
+        h(f0(u[field])),
+        h(pct(div(u[field], total), 2))
+      ]);
+      const tbl = tableBox(['#', 'المستخدم', 'المجموعة', { label: title, num: true }, { label: 'الحصة', num: true }], trs);
+      return chartCard(title, sub, tbl);
+    };
+    const leaderGrid = chartGrid([
+      leaderTable(ctx.en, 'by_edits', 'edits', ctx.sE.edits, 'أفضل 10 حسب التعديلات — الإنجليزية', 'ويكيبيديا الإنجليزية 2026'),
+      leaderTable(ctx.ar, 'by_edits', 'edits', ctx.sA.edits, 'أفضل 10 حسب التعديلات — العربية', 'ويكيبيديا العربية 2026'),
+      leaderTable(ctx.en, 'by_creations', 'creations', ctx.dE.n, 'أفضل 10 حسب المقالات الجديدة — الإنجليزية', 'ويكيبيديا الإنجليزية 2026'),
+      leaderTable(ctx.ar, 'by_creations', 'creations', ctx.dA.n, 'أفضل 10 حسب المقالات الجديدة — العربية', 'ويكيبيديا العربية 2026')
+    ], 2);
+    const edTopE = te[0], edTopA = ta[0], crTopE = te[1], crTopA = ta[1];
+    return section('تركز أفضل المستخدمين',
+      'قوائم أفضل المستخدمين هي المكان الوحيد الذي تظهر فيه أسماء المستخدمين الفردية؛ أما صفحات المجموعات فتبقى تجميعية فقط. القوائم نفسها لأفضل 10 متاحة في <a href="../top-2026.html">صفحة أفضل مستخدمي الإنجليزية السنوية</a> و<a href="top-2026.html">صفحة أفضل مستخدمي العربية السنوية</a>، مع صفحات أفضل 10 الشهرية المرتبطة في القسم الأخير.',
+      `${table}
+      <div class="mt14">${chart}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة التركز.</b> يشكل أفضل 10 مستخدمين حسب التعديلات <b>${pct(edTopE.top10Share, 2)}</b> من جميع تعديلات النطاق 0 في ويكيبيديا الإنجليزية و<b>${pct(edTopA.top10Share, 2)}</b> في ويكيبيديا العربية. وبالنسبة لإنشاء المقالات الجديدة بدون تحويل، يشكل أفضل 10 منشئين <b>${pct(crTopE.top10Share, 2)}</b> (الإنجليزية) و<b>${pct(crTopA.top10Share, 2)}</b> (العربية). المستخدم الأول وحده يشكل <b>${pct(edTopE.top1Share, 2)}</b> في ويكيبيديا الإنجليزية و<b>${pct(edTopA.top1Share, 2)}</b> في ويكيبيديا العربية. لذا فالتركز ليس مجرد نتيجة لحجم التعداد؛ فقسمة العمل تختلف بين المشروعين.</p></div>
+      <div class="mt14">${leaderGrid}</div>`,
+      'concentration');
+  }
+
+  function renderBots(ctx) {
+    const all = { en: ALL.en.all, ar: ALL.ar.all };
+    const no = { en: ALL.en.nobots, ar: ALL.ar.nobots };
+    const pairs = [
+      { key: 'active_users', label: 'المستخدمون النشطون', get: (d) => num(summary(d).active_users), fmt: f0 },
+      { key: 'edits', label: 'تعديلات النطاق 0', get: (d) => num(summary(d).edits), fmt: f0 },
+      { key: 'pages', label: 'المقالات المُحرَّرة', get: (d) => num(summary(d).pages), fmt: f0 },
+      { key: 'n', label: 'المقالات المُنشأة (بدون تحويل)', get: (d) => nr(summary(d)), fmt: f0 },
+      { key: 'creations', label: 'الصفحات الجديدة مع التحويلات', get: (d) => num(summary(d).creations), fmt: f0 },
+      { key: 'added', label: 'البايتات المُضافة', get: (d) => num(summary(d).added), fmt: bytes },
+      { key: 'net', label: 'صافي البايتات', get: (d) => num(summary(d).net), fmt: bytes },
+      { key: 'avgRev', label: 'متوسط طول المقالة بعد التعديل', get: (d) => num(summary(d).avg_revision_size), fmt: (v) => f1(v) + ' بايت' },
+      { key: 'avgEdit', label: 'متوسط البايتات المُضافة لكل تعديل', get: (d) => num(summary(d).avg_bytes_added_per_edit), fmt: (v) => f1(v) + ' بايت' },
+      { key: 'creators', label: 'منشئو المقالات الجديدة', get: (d) => num(summary(d).creators), fmt: f0 }
+    ];
+    const trs = pairs.map((p) => {
+      const enNo = p.get(no.en), enAll = p.get(all.en), arNo = p.get(no.ar), arAll = p.get(all.ar);
+      const ePct = div(enAll - enNo, enNo);
+      const aPct = div(arAll - arNo, arNo);
+      return [
+        `<b>${esc(p.label)}</b>`,
+        h(p.fmt(enNo)), h(p.fmt(enAll)), h(`<span class="${enAll >= enNo ? 'pos' : 'neg'}">${signed(enAll - enNo, p.key === 'avgRev' || p.key === 'avgEdit' ? 1 : 0)}</span> <span class="muted small">(${signed(ePct * 100, 1)}%)</span>`),
+        h(p.fmt(arNo)), h(p.fmt(arAll)), h(`<span class="${arAll >= arNo ? 'pos' : 'neg'}">${signed(arAll - arNo, p.key === 'avgRev' || p.key === 'avgEdit' ? 1 : 0)}</span> <span class="muted small">(${signed(aPct * 100, 1)}%)</span>`)
+      ];
+    });
+    const table = tableBox([
+      'المقياس', { label: 'الإنجليزية بدون بوتات', num: true }, { label: 'الإنجليزية مع البوتات', num: true }, { label: 'التغير في الإنجليزية', num: true },
+      { label: 'العربية بدون بوتات', num: true }, { label: 'العربية مع البوتات', num: true }, { label: 'التغير في العربية', num: true }
+    ], trs);
+    const botGroup = (d) => (d.year.groups || []).find((g) => g.key === 'bot') || null;
+    const bgE = botGroup(all.en), bgA = botGroup(all.ar);
+    const botCards = statGrid([
+      statCard('حصة البوتات من تعديلات الإنجليزية', pct(ctx.botShareAll.en.edits, 2), `${bgE ? f0(bgE.users) : '0'} حساب بوت (${bgE ? pct(div(bgE.users, num(summary(all.en).active_users)), 2) : '0%'} من الحسابات النشطة)`, 'gold'),
+      statCard('حصة البوتات من تعديلات العربية', pct(ctx.botShareAll.ar.edits, 2), `${bgA ? f0(bgA.users) : '0'} حساب بوت (${bgA ? pct(div(bgA.users, num(summary(all.ar).active_users)), 2) : '0%'} من الحسابات النشطة)`, 'teal'),
+      statCard('حصة البوتات من البايتات المُضافة — الإنجليزية', pct(ctx.botShareAll.en.added, 2), bgE ? `${bytes(num(bgE.added))} من ${bytes(num(summary(all.en).added))}` : '—', 'blue'),
+      statCard('حصة البوتات من البايتات المُضافة — العربية', pct(ctx.botShareAll.ar.added, 2), bgA ? `${bytes(num(bgA.added))} من ${bytes(num(summary(all.ar).added))}` : '—', 'purple'),
+      statCard('زيادة تعديلات الإنجليزية عند إضافة البوتات', signed(ctx.botEffect.en.editsPct * 100, 1) + '%', `${f0(ctx.botEffect.en.editsDiff)} تعديلًا إضافيًا`, 'green'),
+      statCard('زيادة تعديلات العربية عند إضافة البوتات', signed(ctx.botEffect.ar.editsPct * 100, 1) + '%', `${f0(ctx.botEffect.ar.editsDiff)} تعديلًا إضافيًا`, 'pink')
+    ]);
+    const botShareChart = groupedHorizontalBox('حصص مجموعة البوتات في مجموعة بيانات جميع الحسابات', 'الحصة من الحسابات والتعديلات والبايتات المُضافة المنسوبة إلى مستوى البوتات', ['الحصة من الحسابات النشطة', 'الحصة من التعديلات', 'الحصة من البايتات المُضافة'], [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: [div(num(ctx.botShareAll.en.users), 1) * 100, div(num(ctx.botShareAll.en.edits), 1) * 100, div(num(ctx.botShareAll.en.added), 1) * 100], fmt: (v) => f2(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: [div(num(ctx.botShareAll.ar.users), 1) * 100, div(num(ctx.botShareAll.ar.edits), 1) * 100, div(num(ctx.botShareAll.ar.added), 1) * 100], fmt: (v) => f2(v) + '%' }
+    ]);
+    const editIncreaseChart = groupedHorizontalBox('حساسية تضمين البوتات حسب المقياس', 'النسبة المئوية للتغير عند الانتقال من استبعاد البوتات إلى تضمينها', ['التعديلات', 'المقالات المُحرَّرة', 'إنشاءات بدون تحويل', 'البايتات المُضافة', 'متوسط طول المقالة'], [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: ctx.botEffect.en.changes, fmt: (v) => signed(v, 1) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: ctx.botEffect.ar.changes, fmt: (v) => signed(v, 1) + '%' }
+    ]);
+    return section('حساسية البوتات — مستبعدة مقابل مُضمَّنة',
+      `يقارن هذا القسم دائمًا مجموعتي البيانات بغض النظر عن حالة مفتاح الهيدر الحالية. العرض الحالي لدراسة الحالة: <b>${esc(ctx.modeLabel)}</b>. يشمل تصنيف البوتات أي اسم مستخدم يحتوي <code>bot</code> أو <code>بوت</code> (دون حساسية لحالة الأحرف) حتى بدون علم بوت، بالإضافة إلى عضوية مجموعة <code>bot</code>/<code>flow-bot</code>.`,
+      `${botCards}
+      <div class="mt14">${table}</div>
+      <div class="mt14">${chartGrid([botShareChart, editIncreaseChart], 1)}</div>
+      <div class="panel cs-note mt14"><p><b>لماذا البوتات حاسمة للمقارنات العابرة للويكيات.</b> حصة البوتات من جميع التعديلات في ويكيبيديا العربية هي <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> مقابل <b>${pct(ctx.botShareAll.en.edits, 2)}</b> في ويكيبيديا الإنجليزية. تضمين البوتات يزيد التعديلات بـ <b>${signed(ctx.botEffect.ar.editsPct * 100, 1)}%</b> في ويكيبيديا العربية و<b>${signed(ctx.botEffect.en.editsPct * 100, 1)}%</b> في الإنجليزية، ويخفض متوسط طول المقالة كثيرًا في ويكيبيديا العربية (من <b>${f1(ctx.dA.avgRev)} بايت</b> إلى <b>${f1(num(summary(all.ar).avg_revision_size))} بايت</b>) لأن تعديلات البوتات لها بصمة بايتات مختلفة جدًا. لذلك فإن مفتاح الهيدر ليس شكليًا: فهو يغيّر الاستنتاجات الخام والمُطبَّعة معًا. العرض الافتراضي للموقع يستبعد البوتات حتى لا تهيمن رايات البوتات على مقارنات المحررين البشريين؛ ويبقى عرض جميع الحسابات على بُعد نقرة واحدة في كل صفحة.</p></div>`,
+      'bots');
+  }
+
+  function renderLimitations(ctx) {
+    const items = [
+      ['اللقطة وتأخر النسخ المتماثل', 'جميع الأرقام من لقطة واحدة لقاعدة بيانات التحليلات على Toolforge تغطي 2026-01-01 حتى آخر يوم مراجعة متاح. يمكن أن تعمل دفعات الاستعلامات في أوقات مختلفة قليلًا وقد تستقبل النسخة المتماثلة مراجعات متأخرة؛ لذلك قد توجد فروق طفيفة جدًا في مطابقة الأشهر أو المجموعات. ديسمبر شهر جزئي داخل نافذة السنة حتى تاريخها.'],
+      ['النطاق 0 فقط', 'تحسب الإحصائيات الأساسية مراجعات النطاق 0 (المقالات) فقط. تُستبعد صفحات النقاش وصفحات المستخدمين والقوالب والملفات والتصنيفات والنطاقات الأخرى من المقارنة؛ وتعرض الصفحات المصدرية تفصيل النطاقات منفصلة للسياق.'],
+      ['مؤشر حجم الموقع ليس حجم الويكي الكلي', 'لا تتضمن البيانات إجمالي عدد المقالات أو إجمالي الصفحات أو أحجام التفريغ. يُستخدم هنا «حجم الموقع» تشغيليًا كمقالات فريدة في النطاق 0 حُرِّرت خلال 2026 ونشاط البايتات. تختلف معالجة مقالة حرّرها البوتات فقط أو لم تُحرَّر في 2026 عن تعريف يعتمد على إجمالي عدد المحتوى.'],
+      ['تعريف المستخدم النشط', 'المستخدم النشط هو فاعل فريد لديه تعديل واحد على الأقل في النطاق 0 خلال الفترة. يشمل ذلك الفاعلين المجهولين/المؤقتين والحسابات التي قامت بتعديل واحد فقط؛ وهو ليس مقياسًا لعضوية المجتمع أو الاستمرارية. المخططات ذات المقام السنوي والمقام الشهري تجيب عمدًا عن أسئلة مختلفة.'],
+      ['تصنيف البوتات', 'البوتات مستبعدة افتراضيًا. تشمل حالة البوت عضوية مجموعتي bot/flow-bot ومطابقة اسم المستخدم لـ «bot» و«بوت» (دون حساسية لحالة الأحرف). قاعدة الاسم الإرشادية الشفافة قد تصنف حسابًا يحمل «bot» في اسمه دون أن يكون علمه رسميًا، ولا تستطيع كشف الأتمتة غير المُعلنة بأسماء تشبه البشر. يقيس قسم الحساسية الأثر الإجمالي لتبديل مجموعتي البيانات.'],
+      ['تعريفات مستويات المجموعات تختلف بين الويكيين', 'يعيّن المشروعان مستويات أساسية حصرية، لكن إعدادات المجموعات المتاحة ليست متطابقة. لدى ويكيبيديا العربية مستوى editor ولدى ويكيبيديا الإنجليزية مستوى extended-confirmed. تجمع الدراسة بينهما بصريًا تحت «مؤكَّد ممتد / محرر» وتوضح أن الحقوق والأدوار المجتمعية تختلف. ويُقرَّب وضع التأكيد التلقائي بشكل متسق من عمر الحساب وعدد التعديلات عند غياب الأعلام الصريحة.'],
+      ['التوزيعات ذات الذيل الثقيل', 'أعداد التعديلات وفروق البايتات وأعداد الإنشاءات وإنتاجية المستخدمين ذات ذيول ثقيلة. يمكن أن تتأثر المتوسطات بشدة بعدد قليل من المستخدمين ذوي النشاط الكثيف أو البوتات؛ ويُعرض الوسيط والمئين 90 حيث توفرا. المتوسط ليس وصفًا للحساب النمطي.'],
+      ['البايتات المُضافة مقابل صافي البايتات', 'تجمع البايتات المُضافة فروق البايتات الموجبة؛ ويجمع صافي البايتات الفروق الموقعة. قد يضيف التعديل فرقًا موجبًا صغيرًا أو يزيل كمية كبيرة من المحتوى. يُعرض الاثنان لأن نمو المقالة والتقلب عمليتان مختلفتان. متوسط طول المقالة بعد التعديل ليس مقياسًا لأهمية المقالة أو جودتها.'],
+      ['تفسير فجوة الإنشاء', 'فجوات الإنشاء هي الزمن بين الأحداث للمنشئ نفسه. تتضمن الفجوة الكبيرة فترات غياب طويلة بين فترات النشاط؛ وفجوات اليوم نفسه تقيّد الإنشاءين في التاريخ نفسه بتوقيت UTC. تشير الفجوات الوسيطة القصيرة في ويكيبيديا العربية إلى تسلسلات إنشاء سريعة متتالية، وليس بالضرورة إلى جودة المقالة أو سرعة المراجعة.'],
+      ['حدود التقويم بتوقيت UTC', 'تستخدم جميع التواريخ والساعات ومجموعات أيام الأسبوع وحدود اليوم توقيت UTC. يعيش المحررون والقراء في مناطق زمنية محلية متعددة، لذا فإن أوصاف الإيقاع اليومي والأسبوعي هي أوصاف بتوقيت UTC وليست بالتوقيت المحلي.'],
+      ['سيناريو التحجيم الخطي', 'تضرب جداول تعداد المستخدمين المتساوي الإجماليات الخام أو تقسمها حسب نسبة المستخدمين النشطين. هذا توحيد ديموغرافي توضيحي وليس نموذجًا سببيًا: يفترض ثبات المعدلات لكل مستخدم ويتجاهل تناقص العوائد وقدرة المجتمع وحجم المدونة اللغوية واختلاف السياسات. من الأفضل قراءته كـ «عند المعدل المرصود لكل مستخدم نشط».'],
+      ['لا نتائج عن القراء أو الجودة أو الاستمرارية', 'تغطي البيانات المصدرية نشاط التحرير فقط. لا تتضمن مشاهدات الصفحات أو القراء أو تقييمات جودة المقالات أو التراجعات أو استمرارية المحررين أو ديموغرافيا اللغة-المنطقة أو تغطية المواضيع. لا يمكن استنتاج أحكام حول قيمة المجتمع أو صحته من حجم التعديلات وحده.']
+    ];
+    return section('القيود ومهددات الصلاحية',
+      'الدراسة المقارنة لا تكون أقوى من تحفظاتها. هذه القيود تحدد ما يمكن أن تدعمه الأرقام وما لا يمكنها دعمه.',
+      `<div class="cs-limit-grid">${items.map(([title, body], i) => `<div class="panel cs-note"><h3>${String(i + 1).padStart(2, '0')}. ${esc(title)}</h3><p>${esc(body)}</p></div>`).join('')}</div>`,
+      'limitations');
+  }
+
+  function renderConclusion(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const scale = ctx.activeRatio;
+    const summaryRows = [
+      ['المستخدمون النشطون', f0(e.active), f0(a.active), ratioFmt(scale) + ' للإنجليزية'],
+      ['تعديلات النطاق 0', f0(e.edits), f0(a.edits), `${ratioFmt(div(e.edits, a.edits))} للإنجليزية خام · ${ratioFmt(div(a.editsPerUser, e.editsPerUser))} للعربية لكل مستخدم`],
+      ['المقالات المُحرَّرة (فريدة)', f0(e.pages), f0(a.pages), `${ratioFmt(div(e.pages, a.pages))} للإنجليزية خام · ${ratioFmt(div(a.pagesPerUser, e.pagesPerUser))} للعربية لكل مستخدم`],
+      ['المقالات المُنشأة (بدون تحويل)', f0(e.n), f0(a.n), `${ratioFmt(div(e.n, a.n))} للإنجليزية خام · ${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))} للعربية لكل مستخدم`],
+      ['البايتات المُضافة', bytes(e.added), bytes(a.added), `${ratioFmt(div(e.added, a.added))} للإنجليزية خام · ${ratioFmt(div(a.addedPerUser, e.addedPerUser))} للعربية لكل مستخدم`],
+      ['متوسط طول المقالة بعد التعديل', f1(e.avgRev) + ' بايت', f1(a.avgRev) + ' بايت', `${ratioFmt(div(e.avgRev, a.avgRev))} للإنجليزية`],
+      ['متوسط فجوة الإنشاء', f1(e.gapAvg) + ' دقيقة', f1(a.gapAvg) + ' دقيقة', `${ratioFmt(div(e.gapAvg, a.gapAvg))} أقصر في العربية`]
+    ];
+    const table = tableBox(['البُعد', 'ويكيبيديا الإنجليزية', 'ويكيبيديا العربية', 'القراءة المُعدَّلة بالحجم'], summaryRows.map((r) => [`<b>${esc(r[0])}</b>`, esc(r[1]), esc(r[2]), esc(r[3])]));
+    return section('الخلاصة والتركيب',
+      'الإجابة المختصرة عن سؤال المقارنة تعتمد على المقام — وهذا الاعتماد نفسه هو النتيجة الرئيسية.',
+      `<div class="cs-abstract panel">
+        <p><b>الحجم الخام.</b> ويكيبيديا الإنجليزية هي المشروع الأكبر بكثير في النشاط المطلق: <b>${ratioFmt(scale)}</b> مستخدمين نشطين أكثر، و<b>${ratioFmt(div(e.edits, a.edits))}</b> تعديلات نطاق 0 أكثر، و<b>${ratioFmt(div(e.pages, a.pages))}</b> مقالات فريدة مُحرَّرة أكثر، و<b>${ratioFmt(div(e.added, a.added))}</b> بايتات مُضافة أكثر، و<b>${ratioFmt(div(e.n, a.n))}</b> مقالات جديدة بدون تحويل أكثر في 2026.</p>
+        <p><b>المقارنة عند تعداد المستخدمين المتساوي.</b> بعد التعبير عن كل مشروع لكل 100,000 مستخدم نشط — أي ما يعادل قسمة قاعدة المستخدمين العربية الأصغر على معامل <b>${f2(scale)}</b> لتطابق قاعدة المستخدمين الإنجليزية — تتقدم ويكيبيديا العربية في كثافة التحرير (<b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b>)، وإنشاء المقالات (<b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b>)، وإضافة البايتات لكل مستخدم نشط (<b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b>)، ونسبة المنشئين (<b>${ratioFmt(div(a.creatorsShare, e.creatorsShare))}</b>)، وسرعة إنشاء المقالات (متوسط الفجوة <b>${ratioFmt(div(a.gapAvg, e.gapAvg))}</b> من مدة الإنجليزية؛ ووسيط الفجوة <b>${ratioFmt(div(a.gapMedian, e.gapMedian))}</b> من مدة الإنجليزية). وتتقدم ويكيبيديا الإنجليزية في متوسط طول المقالة (<b>${ratioFmt(div(e.avgRev, a.avgRev))}</b>)، والتعديلات لكل مقالة مُحرَّرة (<b>${ratioFmt(div(e.editsPerPage, a.editsPerPage))}</b>)، والبايتات المُضافة لكل تعديل (<b>${ratioFmt(div(e.bytesPerEdit, a.bytesPerEdit))}</b>).</p>
+        <p><b>التكوين والتركز.</b> يختلف المشروعان في من يقوم بالعمل ومدى تركيزه: في ويكيبيديا الإنجليزية تشكل الحسابات المجهولة حصة أكبر بكثير من المستخدمين النشطين والتعديلات، بينما تهيمن حسابات الصلاحيات المتقدمة والمؤكدة الممتدة على حصة التعديلات؛ وفي ويكيبيديا العربية تحمل مجموعات التحرير الأولى وأفضل 10 مستخدمين حصة مختلفة من التعديلات (<b>${pct(ctx.topStats.en[0].top10Share, 2)}</b> من تعديلات الإنجليزية مقابل <b>${pct(ctx.topStats.ar[0].top10Share, 2)}</b> من تعديلات العربية لأفضل 10 محررين).</p>
+        <p><b>البوتات.</b> يغيّر عرض جميع الحسابات الصورة جوهريًا، خصوصًا في ويكيبيديا العربية حيث تساهم البوتات بـ <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> من جميع التعديلات (مقابل <b>${pct(ctx.botShareAll.en.edits, 2)}</b> في ويكيبيديا الإنجليزية). لذلك فإن العرض الافتراضي المستبعد للبوتات هو الأساس الأكثر أمانًا لمقارنة سلوك المحررين البشريين، ويوثق قسم الحساسية النسختين حتى يمكن التحقق من كل ادعاء تحت أي سياسة.</p>
+      </div>
+      <div class="mt14">${table}</div>`,
+      'conclusion');
+  }
+
+  function renderPages(ctx) {
+    const months = ctx.en.meta.months || [];
+    const monthRows = months.map((ym) => {
+      const [y, m] = ym.split('-').map(Number);
+      const name = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1] + ' ' + y;
+      return [
+        `<b>${esc(name)}</b>`,
+        `<a href="../month-${ym}.html">صفحة الشهر الإنجليزية →</a>`, `<a href="../top-${ym}.html">أفضل 10 إنجليزية →</a>`,
+        `<a href="month-${ym}.html">صفحة الشهر العربية →</a>`, `<a href="top-${ym}.html">أفضل 10 عربية →</a>`
+      ];
+    });
+    const monthTable = tableBox(['الشهر', 'صفحة الشهر الإنجليزية', 'أفضل المستخدمين بالإنجليزية', 'صفحة الشهر العربية', 'أفضل المستخدمين بالعربية'], monthRows);
+    const latestE = (ctx.en.year.summary.last_date || ctx.en.meta.latest_date || '2026-12-27');
+    const latestA = (ctx.ar.year.summary.last_date || ctx.ar.meta.latest_date || '2026-12-27');
+    const firstE = (ctx.en.year.summary.first_date || ctx.en.meta.first_date || '2026-01-01');
+    const firstA = (ctx.ar.year.summary.first_date || ctx.ar.meta.first_date || '2026-01-01');
+    return section('استكشاف جميع صفحات الموقع',
+      'كل رقم في دراسة الحالة هذه يأتي من صفحات التحليلات المُنشأة أدناه. الروابط مضمَّنة لكل شهر، ولقائمتي أفضل المستخدمين، ولصفحات الأيام؛ استخدمها للانتقال من المقارنة العابرة للويكيات إلى شهر واحد أو يوم واحد.',
+      `<div class="cs-link-grid">
+        <div class="panel cs-note"><h3>صفحات ويكيبيديا الإنجليزية</h3><div class="link-list"><a href="../index.html">الرئيسية — نظرة عامة →</a><a href="../all.html">السنة كاملة 2026 — التحليل الكامل →</a><a href="../groups.html">مجموعات المستخدمين — التحليل السنوي →</a><a href="../top-2026.html">أفضل المستخدمين 2026 →</a><a href="../day-${esc(firstE)}.html">صفحة أول يوم (${esc(firstE)}) →</a><a href="../day-${esc(latestE)}.html">صفحة آخر يوم (${esc(latestE)}) →</a><a href="../DOCUMENTATION.md">توثيق الإنجليزية →</a><a href="../README.md">دليل الإنجليزية →</a></div></div>
+        <div class="panel cs-note"><h3>صفحات ويكيبيديا العربية</h3><div class="link-list"><a href="index.html">الرئيسية — نظرة عامة →</a><a href="all.html">السنة كاملة 2026 — التحليل الكامل →</a><a href="groups.html">مجموعات المستخدمين — التحليل السنوي →</a><a href="top-2026.html">أفضل المستخدمين 2026 →</a><a href="day-${esc(firstA)}.html">صفحة أول يوم (${esc(firstA)}) →</a><a href="day-${esc(latestA)}.html">صفحة آخر يوم (${esc(latestA)}) →</a><a href="DOCUMENTATION.md">توثيق العربية →</a><a href="README.md">دليل العربية →</a></div></div>
+        <div class="panel cs-note"><h3>المقارنة العابرة للويكيات</h3><div class="link-list"><a href="case-study.html#top">دراسة الحالة العربية (أعلى الصفحة) →</a><a href="../case-study.html">النسخة الإنجليزية من دراسة الحالة →</a><a href="#normalization">التطبيع عند تعداد المستخدمين المتساوي →</a><a href="#intensity">مقاييس الكثافة المستقلة عن الحجم →</a><a href="#groups">تكوين المجموعات →</a><a href="#bots">حساسية البوتات →</a><a href="#limitations">القيود →</a></div></div>
+      </div>
+      <div class="mt14">${monthTable}</div>
+      <div class="panel cs-note mt14"><p><b>تغطية الأيام.</b> لكل يوم مُحمَّل صفحة مستقلة على الموقعين: <code>day-YYYY-MM-DD.html</code> لويكيبيديا الإنجليزية و<code>arwiki/day-YYYY-MM-DD.html</code> لويكيبيديا العربية. أول يوم مُحمَّل هو <b>${esc(firstE)}</b> وآخر يوم مُحمَّل هو <b>${esc(latestE)}</b>؛ جميع التواريخ بتوقيت UTC.</p></div>`,
+      'pages');
+  }
+
+  function renderAppendix(ctx) {
+    const defs = [
+      ['edits', 'عدد التعديلات: مراجعات النطاق 0 (المقالات) خلال الفترة.'],
+      ['pages', 'المقالات المُحرَّرة: العدد الفريد لصفحات النطاق 0 التي تلقت تعديلًا واحدًا على الأقل في الفترة.'],
+      ['creations', 'الصفحات الجديدة: إنشاءات النطاق 0 (rev_parent_id = 0)، وتشمل صفحات التحويل.'],
+      ['non_redirect_creations', 'المقالات المُنشأة: إنشاءات النطاق 0 بدون تحويل (page_is_redirect = 0).'],
+      ['redirect_creations', 'صفحات التحويل المُنشأة: إنشاءات النطاق 0 التي صفحتها الحالية تحويل.'],
+      ['added', 'البايتات المُضافة: مجموع فروق البايتات الموجبة (rev_len − parent_len) لتعديلات النطاق 0.'],
+      ['net', 'صافي البايتات: مجموع كل فروق البايتات الموقعة لتعديلات النطاق 0.'],
+      ['avg_revision_size', 'متوسط طول المقالة بعد التعديل: مجموع rev_len ÷ التعديلات.'],
+      ['active_users', 'المستخدمون النشطون: الفاعلون الفريدون لديهم تعديل واحد على الأقل في النطاق 0 خلال الفترة.'],
+      ['creation_gap', 'فجوة الإنشاء: الدقائق بين إنشاءات متتالية بدون تحويل للمستخدم نفسه؛ فجوات اليوم نفسه تقيّد الإنشاءين في التاريخ نفسه بتوقيت UTC.'],
+      ['group_tiers', 'مستويات المجموعات: مستوى أساسي حصري واحد لكل مستخدم (الأعلى دورًا): بوت > صلاحيات عليا > إداري > محرر متقدم > مؤكَّد ممتد/محرر > مؤكَّد تلقائيًا > مسجل جديد > مجهول/مؤقت. مستوى البوت يشمل مجموعة bot/flow-bot وأي اسم مستخدم يحتوي bot أو بوت (دون حساسية لحالة الأحرف) حتى بدون علم بوت.'],
+      ['timezone', 'توقيت UTC: تُحسب جميع التواريخ والساعات والفجوات وحدود اليوم بتوقيت UTC.']
+    ];
+    const table = tableBox(['المفتاح', 'التعريف'], defs.map(([k, v]) => [`<code>${esc(k)}</code>`, esc(v)]));
+    return section('الملحق — الصيغ والتعريفات',
+      'تعريفات مرجعية مستخدمة في هذه الدراسة، بالإضافة إلى صيغ التطبيع الخاصة بها.',
+      `<div class="panel cs-note"><h3>ملخص التطبيع</h3><ul class="cs-list"><li><b>لكل 100,000 مستخدم نشط:</b> المقياس ÷ المستخدمون النشطون × 100,000. يُستخدم لجميع مقارنات العدد.</li><li><b>التحجيم عند تعداد السكان نفسه:</b> قيم العربية × (مستخدمو الإنجليزية النشطون ÷ مستخدمو العربية النشطون) = قيم العربية × ${f2(ctx.activeRatio)}؛ وقيم الإنجليزية ÷ ${f2(ctx.activeRatio)} = قيم الإنجليزية عند قاعدة المستخدمين العربية.</li><li><b>النسبة المستقلة عن الحجم:</b> قيمة العربية ÷ قيمة الإنجليزية للمعدلات والمتوسطات والحصص والفجوات.</li><li><b>لكل 1,000 مقالة مُحرَّرة:</b> المقياس ÷ المقالات الفريدة المُحرَّرة في النطاق 0 × 1,000.</li></ul></div>
+      <div class="mt14">${table}</div>
+      <div class="panel cs-callout mt14"><b>الملفات الخام وراء هذه الصفحة:</b> <code>data.json</code>، <code>data-nobot.json</code>، <code>arwiki/data.json</code>، <code>arwiki/data-nobot.json</code>. تحسب الصفحة كل التطبيع في المتصفح من هذه الملفات؛ استخدم مفتاح <b>تضمين البوتات</b> في الهيدر لتبديل كل الجداول والمخططات في دراسة الحالة وجميع الصفحات الأخرى بين مجموعتي البيانات.</div>`,
+      'appendix');
+  }
+
+  /* ---------- context, render, load ---------- */
+  function buildContext() {
+    const mode = INCLUDE_BOTS ? 'all' : 'nobots';
+    const en = ALL.en[mode], ar = ALL.ar[mode];
+    const sE = summary(en), sA = summary(ar);
+    const dE = derived(en), dA = derived(ar);
+    const activeRatio = div(dE.active, dA.active);
+    const summaryAll = { en: summary(ALL.en.all), ar: summary(ALL.ar.all) };
+    const botGroupAll = (d) => (d.year.groups || []).find((g) => g.key === 'bot') || null;
+    const bgE = botGroupAll(ALL.en.all), bgA = botGroupAll(ALL.ar.all);
+    const botShareAll = {
+      en: {
+        users: bgE ? div(bgE.users, summaryAll.en.active_users) : 0,
+        edits: bgE ? div(bgE.edits, summaryAll.en.edits) : 0,
+        added: bgE ? div(bgE.added, summaryAll.en.added) : 0
+      },
+      ar: {
+        users: bgA ? div(bgA.users, summaryAll.ar.active_users) : 0,
+        edits: bgA ? div(bgA.edits, summaryAll.ar.edits) : 0,
+        added: bgA ? div(bgA.added, summaryAll.ar.added) : 0
+      }
+    };
+    /* compute changes for edits, pages, n, added, bytes, avgRev */
+    const effect = (allD, noD) => {
+      const a = summary(allD), n = summary(noD);
+      const changes = [
+        div(num(a.edits) - num(n.edits), num(n.edits)) * 100,
+        div(num(a.pages) - num(n.pages), num(n.pages)) * 100,
+        div(nr(a) - nr(n), nr(n)) * 100,
+        div(num(a.added) - num(n.added), num(n.added)) * 100,
+        div(num(a.avg_revision_size) - num(n.avg_revision_size), num(n.avg_revision_size)) * 100
+      ];
+      return {
+        changes,
+        editsDiff: num(a.edits) - num(n.edits),
+        editsPct: div(num(a.edits) - num(n.edits), num(n.edits)),
+        pagesPct: div(num(a.pages) - num(n.pages), num(n.pages)),
+        nPct: div(nr(a) - nr(n), nr(n)),
+        addedPct: div(num(a.added) - num(n.added), num(n.added)),
+        avgRevPct: div(num(a.avg_revision_size) - num(n.avg_revision_size), num(n.avg_revision_size))
+      };
+    };
+    const botEffect = {
+      en: effect(ALL.en.all, ALL.en.nobots),
+      ar: effect(ALL.ar.all, ALL.ar.nobots)
+    };
+    return {
+      mode, modeLabel: mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)',
+      en, ar, sE, sA, dE, dA, activeRatio,
+      botShareAll, botEffect,
+      topStats: { en: topStats(en), ar: topStats(ar) }
+    };
+  }
+
+  function renderCaseStudy() {
+    const ctx = buildContext();
+    const brand = document.querySelector('.brand');
+    if (brand) brand.innerHTML = '<span class="dot">📊</span> دراسة حالة · ويكيبيديا الإنجليزية والعربية 2026';
+    document.title = 'دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026';
+    const navLink = document.querySelector('.topnav a[data-nav="case-study"]');
+    if (navLink) navLink.classList.add('active');
+    const html = [
+      renderHero(ctx),
+      renderToc(),
+      renderAbstract(ctx),
+      renderMethodology(ctx),
+      renderHeadline(ctx),
+      renderNormalization(ctx),
+      renderIntensity(ctx),
+      renderContentSize(ctx),
+      renderCreations(ctx),
+      renderGroups(ctx),
+      renderMonthly(ctx),
+      renderActivity(ctx),
+      renderConcentration(ctx),
+      renderBots(ctx),
+      renderLimitations(ctx),
+      renderConclusion(ctx),
+      renderPages(ctx),
+      renderAppendix(ctx)
+    ].join('');
+    $('#main').innerHTML = html;
+    $('#main').style.display = '';
+    $('#loading').style.display = 'none';
+    renderFooter(ctx);
+    renderNav();
+    if (location.hash) {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el) el.scrollIntoView();
+    }
+  }
+
+  function renderFooter(ctx) {
+    const el = $('#footer');
+    if (!el) return;
+    const mode = ctx.mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)';
+    el.innerHTML = `<div><b>دراسة حالة عابرة للويكيات — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026</b> · تم التوليد ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · النطاق 0 (المقالات) · <b>${mode}</b></div>
+      <div>البيانات: ${esc(ctx.en.meta.source.database || '')} و${esc(ctx.ar.meta.source.database || '')} نسخ تحليلات عبر Toolforge · HTML/JSON ساكن · يُفتح عبر HTTP وليس file://</div>`;
+  }
+
+  function renderNav() {
+    const el = $('#navdays');
+    if (!el) return;
+    const months = (ALL && ALL.en.nobots.meta.months) || [];
+    let html = `<a href="index.html">الرئيسية</a><a href="all.html">السنة كاملة</a>`;
+    months.forEach((ym) => {
+      const m = Number(ym.split('-')[1]);
+      const short = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1];
+      html += `<a href="month-${ym}.html">${short}</a>`;
+    });
+    html += `<a href="groups.html">المجموعات</a><a href="top-2026.html">أفضل السنة</a>`;
+    el.innerHTML = html;
+  }
+
+  function syncToggle() {
+    const cb = $('#includeBotsToggle');
+    if (!cb) return;
+    cb.checked = INCLUDE_BOTS;
+    const label = cb.closest('.bot-toggle');
+    if (label) label.title = INCLUDE_BOTS
+      ? 'البوتات مُضمَّنة في جميع الإحصائيات — انقر للاستبعاد'
+      : 'البوتات مستبعدة من جميع الإحصائيات — انقر للتضمين';
+  }
+
+  function loadAll() {
+    if (ALL) return Promise.resolve(ALL);
+    const urls = {
+      enAll: '../data.json', enNo: '../data-nobot.json',
+      arAll: 'data.json', arNo: 'data-nobot.json'
+    };
+    return Promise.all(Object.entries(urls).map(([key, url]) => fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return r.json();
+    }).then((d) => [key, d]))).then((entries) => {
+      const o = Object.fromEntries(entries);
+      ALL = {
+        en: { all: o.enAll, nobots: o.enNo },
+        ar: { all: o.arAll, nobots: o.arNo }
+      };
+      return ALL;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try { INCLUDE_BOTS = localStorage.getItem(PREF_KEY) === '1'; } catch (e) { INCLUDE_BOTS = false; }
+    syncToggle();
+    const cb = $('#includeBotsToggle');
+    if (cb) {
+      cb.addEventListener('change', () => {
+        INCLUDE_BOTS = cb.checked;
+        try { localStorage.setItem(PREF_KEY, INCLUDE_BOTS ? '1' : '0'); } catch (e) {}
+        syncToggle();
+        if (!ALL) return;
+        const loading = $('#loading');
+        if (loading) { loading.style.display = ''; loading.textContent = 'جارٍ تحديث مجموعتي بيانات دراسة الحالة ...'; }
+        setTimeout(() => { try { renderCaseStudy(); } catch (err) { showError(err); } }, 0);
+      });
+    }
+    const loading = $('#loading');
+    if (loading) loading.textContent = 'جارٍ تحميل بيانات ويكيبيديا الإنجليزية والعربية ...';
+    loadAll().then(() => {
+      try { renderCaseStudy(); } catch (err) { showError(err); }
+    }).catch((err) => showError(err));
+  });
+
+  function showError(err) {
+    const main = $('#main'), loading = $('#loading');
+    if (loading) loading.style.display = 'none';
+    if (main) {
+      main.style.display = '';
+      main.innerHTML = `<div class="callout">تعذّر بناء دراسة الحالة: ${esc(err.message || err)}. افتح الموقع عبر خادم HTTP (مثل <code>python3 -m http.server 8080</code>) وليس file://.</div>`;
+    }
+  }
+})();

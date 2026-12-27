@@ -64,6 +64,54 @@ def write_page(filename, title, description, page, month="", date=""):
     (ROOT / filename).write_text(html, encoding="utf-8")
 
 
+
+CASE_AR_TEMPLATE = """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دراسة حالة — ويكيبيديا الإنجليزية مقابل ويكيبيديا العربية 2026</title>
+  <meta name="description" content="دراسة حالة بحثية تقارن ويكيبيديا الإنجليزية والعربية في 2026 بعد تطبيع الأرقام حسب المستخدمين النشطين وحجم المحتوى." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="case-study" data-lang="ar">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><span class="dot">📊</span> دراسة حالة · ويكيبيديا الإنجليزية والعربية 2026</div>
+      <nav class="topnav" aria-label="التنقل الرئيسي">
+        <a href="index.html">الرئيسية</a>
+        <a href="all.html">العام كامل</a>
+        <a href="groups.html">المجموعات</a>
+        <a href="top-2026.html">أفضل المستخدمين</a>
+        <a href="case-study.html" class="active" data-nav="case-study">دراسة الحالة</a>
+        <a href="../index.html">ويكيبيديا الإنجليزية</a>
+        <span class="lang-switch" aria-label="اللغة"><a href="../case-study.html" hreflang="en">English</a><span class="active">العربية</span></span>
+        <label class="bot-toggle" title="تبديل تضمين حسابات البوتات في جميع الإحصائيات (افتراضيًا: مستبعدة)">
+          <input type="checkbox" id="includeBotsToggle" />
+          <span class="bots-track"><span class="bots-thumb"></span></span>
+          <span class="bots-label">تضمين البوتات</span>
+        </label>
+      </nav>
+    </div>
+    <nav class="navdays" id="navdays" aria-label="الأشهر"></nav>
+    <div id="app"></div>
+    <div id="loading" class="loading">جارٍ تحميل بيانات ويكيبيديا الإنجليزية والعربية ...</div>
+    <main id="main" style="display:none"></main>
+    <footer id="footer" class="footer"></footer>
+  </div>
+  <script src="case-study-ar.js"></script>
+</body>
+</html>
+"""
+
+
+def write_case_study_ar():
+    (ROOT / "case-study.html").write_text(CASE_AR_TEMPLATE, encoding="utf-8")
+
+
 def main():
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     months = data["meta"]["months"]
@@ -101,6 +149,8 @@ def main():
             )
             count += 1
 
+    write_case_study_ar()
+    count += 1
     print(f"generated {count} HTML files")
 
 

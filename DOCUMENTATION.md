@@ -10,7 +10,7 @@ Static analytics site for **English Wikipedia (enwiki)** covering the **2026 ful
 - **UI language:** English.
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
 - **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
-- **Cross-wiki case study:** `case-study.html` (linked from every page header) compares English and Arabic Wikipedia using both wikis' selected datasets. It normalizes counts per 100,000 active users, shows same-population counterfactuals, uses distinct articles edited as a 2026 content footprint proxy, and includes equal-user-base, intensity, creation, group, monthly, activity, concentration, bot-sensitivity, limitations and links sections. The page has a table of contents and many charts; its header toggle switches both wikis together and recomputes every chart/table client-side.
+- **Cross-wiki case study:** `case-study.html` (English default, linked from every page header) compares English and Arabic Wikipedia using both wikis' selected datasets. It normalizes counts per 100,000 active users, shows same-population counterfactuals, uses distinct articles edited as a 2026 content footprint proxy, and includes equal-user-base, intensity, creation, group, monthly, activity, concentration, bot-sensitivity, limitations and links sections. The page has a table of contents and many charts; its header toggle switches both wikis together and recomputes every chart/table client-side. A topbar **English / العربية** switch opens the Arabic RTL version at `arwiki/case-study.html`, rendered by `arwiki/case-study-ar.js`; the English page remains the default.
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page), as requested. Group pages show averages/distributions, not user profiles.
 
 ## 2. Data source
@@ -128,4 +128,4 @@ python3 generate_pages.py
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 390 HTML pages (389 standard analytics pages + `case-study.html`) + `data.json`, `data-nobot.json`, `app.js`, `case-study.js`, `style.css`.
+Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 390 English HTML pages (389 standard analytics pages + `case-study.html`) and 390 Arabic HTML pages under `arwiki/` (including `arwiki/case-study.html`) + datasets, `app.js`, `case-study.js`, `arwiki/case-study-ar.js`, `style.css`.

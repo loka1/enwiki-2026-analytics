@@ -31,7 +31,7 @@ TEMPLATE = """<!DOCTYPE html>
         <a href="groups.html" data-nav="groups">Groups</a>
         <a href="top-2026.html" data-nav="top-year">Top Users</a>
         <a href="case-study.html" data-nav="case-study">Case Study</a>
-        <a href="arwiki/index.html">Arabic Wikipedia</a>
+        <a href="arwiki/index.html">Arabic Wikipedia</a>{langswitch}
         <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
@@ -53,7 +53,7 @@ TEMPLATE = """<!DOCTYPE html>
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
-def write_page(filename, title, description, page, month="", date="", script="app.js"):
+def write_page(filename, title, description, page, month="", date="", script="app.js", langswitch=""):
     html = TEMPLATE.format(
         title=title,
         description=description,
@@ -61,6 +61,7 @@ def write_page(filename, title, description, page, month="", date="", script="ap
         month=month,
         date=date,
         script=script,
+        langswitch=langswitch,
     )
     (ROOT / filename).write_text(html, encoding="utf-8")
 
@@ -74,7 +75,7 @@ def main():
     write_page("all.html", "All Year 2026", "Full-year 2026 analysis of English Wikipedia article namespace edits, creations, groups and distributions.", "all")
     write_page("groups.html", "User Groups", "English Wikipedia 2026 contributor analysis by user group tier.", "groups")
     write_page("top-2026.html", "Top Users 2026", "Top 10 English Wikipedia users of 2026 by edits, articles created and bytes added.", "top-year")
-    write_page("case-study.html", "English vs Arabic Wikipedia 2026", "Cross-wiki 2026 case study comparing English and Arabic Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js")
+    write_page("case-study.html", "English vs Arabic Wikipedia 2026", "Cross-wiki 2026 case study comparing English and Arabic Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
     count += 5
 
     for ym in months:
