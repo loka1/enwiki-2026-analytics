@@ -8,6 +8,7 @@ Static HTML + JSON analytics site for **Arabic Wikipedia (arwiki)** covering the
 - **Timezone:** UTC
 - **Data source:** Wikimedia Toolforge analytics replica for `arwiki` via `lokasbot`
 - **UI:** English, responsive, dark theme with custom SVG/HTML charts
+- **Bot toggle:** header switch **Include bots** (off by default) switches every page between the bot-excluded dataset (`data-nobot.json`) and the all-inclusive dataset (`data.json`)
 
 ## Pages generated
 
@@ -32,7 +33,7 @@ Users are classified into one primary tier (highest role) so group averages do n
 5. Advanced-rights editors (autoreview, rollbacker, reviewer, event organiser, file mover, template editor, abusefilter, etc.)
 6. Administrators (sysop)
 7. Bureaucrats / high privilege (bureaucrat, checkuser, suppress, interface-admin, founder)
-8. Bots (`bot`, `flow-bot`)
+8. Bots — any account in `bot` / `flow-bot` **or any username containing `bot` or `بوت`** (case-insensitive), even without a bot flag
 
 Autoconfirmed is approximated per date/month: registered account at least 4 days old with at least 10 edits (or explicit confirmed/autoconfirmed group).
 
@@ -49,6 +50,21 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 
 ## 2026 headline totals
 
+Default view (bot-excluded):
+
+- Namespace 0 edits: **884,106**
+- Distinct articles edited: **254,923**
+- New articles (non-redirect): **57,063**
+- New pages incl. redirects: **78,815** (21,744 redirects)
+- Bytes added: **1,088,016,155**
+- Net bytes: **917,821,527**
+- Active users: **44,186**
+- Average article size: **27,741 B**
+- Average creation gap: **3,062 min** (median **33.05 min**)
+- Creators of new articles: **2,344**
+
+With bots included (header toggle ON):
+
 - Namespace 0 edits: **4,212,103**
 - Distinct articles edited: **1,250,098**
 - New articles (non-redirect): **57,066**
@@ -57,7 +73,6 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 - Net bytes: **969,590,528**
 - Active users: **44,214**
 - Average article size: **14,952 B**
-- Average creation gap: **3,062 min** (median **33.05 min**)
 - Creators of new articles: **2,347**
 
 ## Data pipeline
@@ -65,9 +80,11 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 ```bash
 # 1. Fetch raw aggregate TSVs from the arwiki replica (stored under raw/)
 python3 fetch_data.py --workers 3 --year-stats
+python3 fetch_data.py --nobot --year-stats --workers 3
 
-# 2. Build data.json from raw/
+# 2. Build all-inclusive and bot-excluded datasets
 python3 build_data.py
+python3 build_data.py --exclude-bots --out data-nobot.json
 
 # 3. Generate all HTML shells
 python3 generate_pages.py
@@ -89,12 +106,15 @@ python3 -m http.server 8080
 | `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all page types |
 | `style.css` | Shared dark theme and responsive layout (identical to the enwiki site) |
 | `raw/` | Raw TSV query outputs |
-| `data.json` | Complete site dataset |
+| `data.json` | Complete site dataset (bots included) |
+| `data-nobot.json` | Bot-excluded dataset used by default |
 
 ## Notes
 
 - The replica timestamp range used is `2026-01-01 00:00:00 UTC` through the latest available revision (2026-12-27 in this build).
 - Temporary accounts (`user_is_temp` / names matching `~YYYY-NNNNN-NN`) are classified as anonymous/temporary, not as new registered users.
+- Bot classification includes any username containing `bot` or `بوت` (case-insensitive) even without a bot flag, plus `bot`/`flow-bot` group members.
+- The header toggle is stored in `localStorage` (`wiki2026_include_bots`) and defaults to off, so every page loads the bot-excluded dataset first.
 - New article counts use `page_is_redirect = 0` for primary “articles created” metrics; redirect creations are reported separately.
 - “Articles edited” for group/month user averages is the sum of per-user distinct pages in namespace 0; site-wide monthly “articles edited” uses `COUNT(DISTINCT rev_page)`.
 - Top-user pages intentionally list usernames (as requested); all group pages show aggregate averages/distributions only.

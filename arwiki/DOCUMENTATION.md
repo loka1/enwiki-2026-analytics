@@ -8,6 +8,7 @@ Static analytics site for **Arabic Wikipedia (arwiki)** covering the **2026 full
 - **Timezone:** UTC for dates, hours, gaps and day boundaries.
 - **Other namespaces:** reported separately in the namespace breakdown section only; they do not enter core statistics.
 - **UI language:** English LTR, same theme/layout as enwiki site.
+- **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page). Group pages show averages/distributions, not user profiles.
 
@@ -44,7 +45,7 @@ Each month is fetched separately for performance.
 
 Groups are assigned in this priority order (one tier per actor):
 
-1. `bot` — `bot` or `flow-bot`
+1. `bot` — `bot`/`flow-bot` group, or any username containing `bot` or `بوت` (case-insensitive), even without a bot flag
 2. `high_privilege` — bureaucrat, checkuser, suppress, interface-admin, founder
 3. `sysop` — administrator
 4. `advanced_editor` — autoreview, rollbacker, reviewer, event-organizer, extendedmover, abusefilter, abusefilter-helper, templateeditor, filemover, accountcreator, eventcoordinator, patroller, autoreviewer, massmessage-sender, electionclerk, import, transwiki
@@ -70,6 +71,22 @@ Groups are assigned in this priority order (one tier per actor):
 
 ## 5. 2026 headline totals (this build)
 
+Default view (bot-excluded):
+
+- Namespace 0 edits: **884,106**
+- Distinct articles edited: **254,923**
+- New articles (non-redirect): **57,063**
+- New pages incl. redirects: **78,815** (21,744 redirects)
+- Bytes added: **1,088,016,155**
+- Net bytes: **917,821,527**
+- Active users: **44,186**
+- Average article size: **27,741.15 bytes**
+- Created-article average size: **10,697.74 bytes**
+- Average creation gap: **3,061.97 min** (median **33.05 min**)
+- Creators of new articles: **2,344**
+
+All accounts including bots (header toggle ON):
+
 - Namespace 0 edits: **4,212,103**
 - Distinct articles edited: **1,250,098**
 - New articles (non-redirect): **57,066**
@@ -79,21 +96,32 @@ Groups are assigned in this priority order (one tier per actor):
 - Active users: **44,214**
 - Average article size: **14,952.05 bytes**
 - Created-article average size: **10,697.22 bytes**
-- Average creation gap (non-redirect articles): **3,061.97 min** (median **33.05 min**)
 - Creators of new articles: **2,347**
 
-### Group totals (2026)
+### Group totals — default (bot-excluded)
+
+| Group | Users | Edits | Avg edits/user | Avg articles created/user | Share of edits |
+|---|---:|---:|---:|---:|---:|
+| anonymous | 29,692 | 47,306 | 1.6 | 0.01 | 5.35% |
+| new_registered | 10,083 | 19,180 | 1.9 | 0.08 | 2.17% |
+| autoconfirmed | 3,719 | 145,695 | 39.2 | 2.95 | 16.48% |
+| editor | 248 | 143,011 | 576.7 | 56.96 | 16.18% |
+| advanced_editor | 414 | 404,811 | 977.8 | 50.23 | 45.79% |
+| sysop | 15 | 56,273 | 3,751.5 | 461.73 | 6.37% |
+| high_privilege | 12 | 67,786 | 5,648.8 | 256.83 | 7.67% |
+
+### Group totals — bots included
 
 | Group | Users | Edits | Avg edits/user | Avg articles created/user | Share of edits |
 |---|---:|---:|---:|---:|---:|
 | anonymous | 29,692 | 47,306 | 1.6 | 0.01 | 1.12% |
-| new_registered | 10,091 | 19,203 | 1.9 | 0.08 | 0.46% |
-| autoconfirmed | 3,729 | 262,034 | 70.3 | 2.94 | 6.22% |
+| new_registered | 10,083 | 19,180 | 1.9 | 0.08 | 0.46% |
+| autoconfirmed | 3,719 | 145,695 | 39.2 | 2.95 | 3.46% |
 | editor | 248 | 143,011 | 576.7 | 56.96 | 3.40% |
-| advanced_editor | 415 | 404,820 | 975.5 | 50.11 | 9.61% |
+| advanced_editor | 414 | 404,811 | 977.8 | 50.23 | 9.61% |
 | sysop | 15 | 56,273 | 3,751.5 | 461.73 | 1.34% |
 | high_privilege | 12 | 67,786 | 5,648.8 | 256.83 | 1.61% |
-| bot | 12 | 3,211,710 | 267,642.5 | 0.17 | 76.25% |
+| bot | 31 | 3,328,081 | 107,357.5 | 0.16 | 79.01% |
 
 > Creation gaps include gaps across days/months between a user's creations; median is much lower than mean because of long inactive intervals. Month pages also show same-day gaps.
 
@@ -101,7 +129,9 @@ Groups are assigned in this priority order (one tier per actor):
 
 ```bash
 python3 fetch_data.py --workers 3 --year-stats
+python3 fetch_data.py --nobot --year-stats --workers 3
 python3 build_data.py
+python3 build_data.py --exclude-bots --out data-nobot.json
 python3 generate_pages.py
 python3 -m http.server 8080
 ```

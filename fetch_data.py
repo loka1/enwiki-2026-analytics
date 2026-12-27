@@ -32,7 +32,7 @@ def month_bounds(ym):
 GROUP_CASE = """
 CASE
   WHEN u.user_is_temp = 1 OR a.actor_user IS NULL THEN 'anonymous'
-  WHEN ug.is_bot = 1 THEN 'bot'
+  WHEN ug.is_bot = 1 OR LOWER(CONVERT(a.actor_name USING utf8mb4)) LIKE '%bot%' OR CONVERT(a.actor_name USING utf8mb4) LIKE '%بوت%' THEN 'bot'
   WHEN ug.is_high = 1 THEN 'high_privilege'
   WHEN ug.is_sysop = 1 THEN 'sysop'
   WHEN ug.is_advanced = 1 THEN 'advanced_editor'
@@ -63,6 +63,20 @@ LEFT JOIN (
   GROUP BY ug_user
 ) ug ON ug.ug_user = u.user_id
 """
+
+
+BOT_FILTER_JOIN = """
+LEFT JOIN actor ba ON ba.actor_id = r.rev_actor
+LEFT JOIN user bu ON bu.user_id = ba.actor_user
+LEFT JOIN (
+  SELECT DISTINCT ug_user
+  FROM user_groups
+  WHERE ug_group IN ('bot','flow-bot')
+    AND (ug_expiry IS NULL OR ug_expiry > '20261227000000')
+) botug ON botug.ug_user = bu.user_id
+"""
+
+BOT_FILTER_WHERE = " AND botug.ug_user IS NULL AND (ba.actor_name IS NULL OR (LOWER(CONVERT(ba.actor_name USING utf8mb4)) NOT LIKE '%bot%' AND CONVERT(ba.actor_name USING utf8mb4) NOT LIKE '%بوت%'))"
 
 
 def sql_user_groups():
@@ -103,9 +117,11 @@ LEFT JOIN user u ON u.user_id = a.actor_user
 """
 
 
-def sql_daily_stats(start, end):
+def sql_daily_stats(start, end, exclude_bots=False):
     delta = "COALESCE(r.rev_len,0) - COALESCE(pp.rev_len,0)"
     length = "COALESCE(r.rev_len,0)"
+    bot_join = BOT_FILTER_JOIN if exclude_bots else ""
+    bot_where = BOT_FILTER_WHERE if exclude_bots else ""
     return f"""
 SELECT
   DATE(r.rev_timestamp) AS d,
@@ -133,8 +149,9 @@ SELECT
 FROM revision_userindex r
 JOIN page p ON p.page_id = r.rev_page
 LEFT JOIN revision_userindex pp ON pp.rev_id = r.rev_parent_id
+{bot_join}
 WHERE r.rev_timestamp >= '{start}' AND r.rev_timestamp < '{end}'
-  AND p.page_namespace = 0
+  AND p.page_namespace = 0{bot_where}
 GROUP BY DATE(r.rev_timestamp) WITH ROLLUP
 """
 
@@ -185,8 +202,10 @@ ORDER BY r.rev_timestamp, r.rev_id
 """
 
 
-def sql_top_articles(start, end):
+def sql_top_articles(start, end, exclude_bots=False):
     delta = "COALESCE(r.rev_len,0) - COALESCE(pp.rev_len,0)"
+    bot_join = BOT_FILTER_JOIN if exclude_bots else ""
+    bot_where = BOT_FILTER_WHERE if exclude_bots else ""
     return f"""
 SELECT
   p.page_id, p.page_title, COUNT(*) AS edits,
@@ -196,28 +215,34 @@ SELECT
 FROM revision_userindex r
 JOIN page p ON p.page_id = r.rev_page
 LEFT JOIN revision_userindex pp ON pp.rev_id = r.rev_parent_id
+{bot_join}
 WHERE r.rev_timestamp >= '{start}' AND r.rev_timestamp < '{end}'
-  AND p.page_namespace = 0
+  AND p.page_namespace = 0{bot_where}
 GROUP BY p.page_id, p.page_title
 ORDER BY edits DESC, added DESC
 LIMIT 20
 """
 
 
-def sql_namespaces(start, end):
+def sql_namespaces(start, end, exclude_bots=False):
+    bot_join = BOT_FILTER_JOIN if exclude_bots else ""
+    bot_where = BOT_FILTER_WHERE if exclude_bots else ""
     return f"""
 SELECT p.page_namespace, COUNT(*) AS c
 FROM revision_userindex r
 JOIN page p ON p.page_id = r.rev_page
-WHERE r.rev_timestamp >= '{start}' AND r.rev_timestamp < '{end}'
+{bot_join}
+WHERE r.rev_timestamp >= '{start}' AND r.rev_timestamp < '{end}'{bot_where}
 GROUP BY p.page_namespace
 ORDER BY c DESC
 """
 
 
 
-def sql_year_stats():
+def sql_year_stats(exclude_bots=False):
     delta = "COALESCE(r.rev_len,0) - COALESCE(pp.rev_len,0)"
+    bot_join = BOT_FILTER_JOIN if exclude_bots else ""
+    bot_where = BOT_FILTER_WHERE if exclude_bots else ""
     length = "COALESCE(r.rev_len,0)"
     return f"""
 SELECT
@@ -245,8 +270,9 @@ SELECT
 FROM revision_userindex r
 JOIN page p ON p.page_id = r.rev_page
 LEFT JOIN revision_userindex pp ON pp.rev_id = r.rev_parent_id
+{bot_join}
 WHERE r.rev_timestamp >= '20260101000000' AND r.rev_timestamp < '20270101000000'
-  AND p.page_namespace = 0
+  AND p.page_namespace = 0{bot_where}
 """
 
 
@@ -281,6 +307,15 @@ def build_tasks(months):
     return tasks
 
 
+def build_nobot_tasks(months):
+    tasks = []
+    for ym in months:
+        start, end = month_bounds(ym)
+        tasks.append((f"daily_stats_nobot_{ym}.tsv", sql_daily_stats(start, end, True)))
+        tasks.append((f"top_articles_nobot_{ym}.tsv", sql_top_articles(start, end, True)))
+        tasks.append((f"namespaces_nobot_{ym}.tsv", sql_namespaces(start, end, True)))
+    return tasks
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--months", nargs="*", default=MONTHS)
@@ -289,14 +324,20 @@ def main():
     ap.add_argument("--only", default=None, help="substring filter on output filename")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--year-stats", action="store_true")
+    ap.add_argument("--nobot", action="store_true", help="fetch bot-excluded data variants")
     args = ap.parse_args()
 
     tasks = []
     if not args.skip_groups:
         tasks.append(("user_groups.tsv", sql_user_groups()))
-    if getattr(args, "year_stats", False):
-        tasks.append(("year_stats.tsv", sql_year_stats()))
-    tasks += build_tasks(args.months)
+    if args.nobot:
+        if getattr(args, "year_stats", False):
+            tasks.append(("year_stats_nobot.tsv", sql_year_stats(True)))
+        tasks += build_nobot_tasks(args.months)
+    else:
+        if getattr(args, "year_stats", False):
+            tasks.append(("year_stats.tsv", sql_year_stats()))
+        tasks += build_tasks(args.months)
     if args.only:
         tasks = [t for t in tasks if args.only in t[0]]
     if not args.force:

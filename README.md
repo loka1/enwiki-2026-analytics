@@ -7,7 +7,7 @@ Single repository and single GitHub Pages site hosting both projects with the sa
 | **English Wikipedia (enwiki)** | https://loka1.github.io/enwiki-2026-analytics/ | Root files: `fetch_data.py`, `build_data.py`, `generate_pages.py`, `app.js`, `style.css`, `DOCUMENTATION.md` |
 | **Arabic Wikipedia (arwiki)** | https://loka1.github.io/enwiki-2026-analytics/arwiki/ | `arwiki/`: `arwiki/fetch_data.py`, `arwiki/build_data.py`, `arwiki/generate_pages.py`, `arwiki/app.js`, `arwiki/style.css`, `arwiki/DOCUMENTATION.md` |
 
-Top navigation links allow switching between the English and Arabic sites.
+Top navigation links allow switching between the English and Arabic sites. Every page also has a header **Include bots** switch (off by default) that flips between the bot-excluded dataset (`data-nobot.json`) and the all-accounts dataset (`data.json`).
 
 ## English Wikipedia 2026 Analytics
 
@@ -17,6 +17,7 @@ Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering th
 - **Timezone:** UTC
 - **Data source:** Wikimedia Toolforge analytics replica for `enwiki` via `lokasbot`
 - **UI:** English, responsive, dark theme with custom SVG/HTML charts
+- **Bot toggle:** header switch **Include bots** (default OFF) switches every page between the bot-excluded dataset and the all-inclusive dataset
 
 ## Pages generated
 
@@ -41,11 +42,13 @@ Users are classified into one primary tier (highest role) so group averages do n
 5. Advanced-rights editors (rollbacker, patroller, reviewer, autopatrolled, template editor, file mover, account creator, etc.)
 6. Administrators (sysop)
 7. Bureaucrats / high privilege (bureaucrat, checkuser, suppress, interface-admin, founder)
-8. Bots
+8. Bots — `bot` / `flow-bot` group members, or any username containing `bot` or `بوت` (case-insensitive), even without a bot flag
 
 Autoconfirmed is approximated per date/month: registered account at least 4 days old with at least 10 edits (or explicit confirmed/autoconfirmed group).
 
 Temporary accounts (`user_is_temp = 1` / names matching `~YYYY-NNNNN-NN`) are classified as anonymous/temporary, not as new registered editors.
+
+The bot tier is hidden in the default bot-excluded view and appears when **Include bots** is switched on. Bot detection applies the username rule in both SQL queries and Python classification.
 
 ## Metrics
 
@@ -63,9 +66,11 @@ Temporary accounts (`user_is_temp = 1` / names matching `~YYYY-NNNNN-NN`) are cl
 ```bash
 # 1. Fetch raw aggregate TSVs from the enwiki replica (stored under raw/)
 python3 fetch_data.py --workers 3 --year-stats
+python3 fetch_data.py --nobot --year-stats --workers 3
 
-# 2. Build data.json from raw/
+# 2. Build all-inclusive and bot-excluded datasets
 python3 build_data.py
+python3 build_data.py --exclude-bots --out data-nobot.json
 
 # 3. Generate all HTML shells
 python3 generate_pages.py
@@ -87,7 +92,8 @@ python3 -m http.server 8080
 | `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all page types |
 | `style.css` | Shared dark theme and responsive layout |
 | `raw/` | Raw TSV query outputs |
-| `data.json` | Complete site dataset |
+| `data.json` | Complete site dataset (bots included) |
+| `data-nobot.json` | Bot-excluded dataset loaded by default |
 
 ## Notes
 
@@ -101,5 +107,7 @@ python3 -m http.server 8080
 
 The Arabic Wikipedia project lives under `arwiki/` and is served at **https://loka1.github.io/enwiki-2026-analytics/arwiki/** with the same theme.
 
-- 2026 headline totals: **4,212,103** namespace 0 edits, **57,066** non-redirect articles created (**84,732** pages incl. redirects), **44,214** active users.
+- Default bot-excluded view: **884,106** namespace 0 edits, **57,063** non-redirect articles created (**78,815** pages incl. redirects), **44,186** active users.
+- With bots included: **4,212,103** namespace 0 edits, **57,066** non-redirect articles created (**84,732** pages incl. redirects), **44,214** active users.
+- Header **Include bots** toggle (default off) switches all pages between both datasets.
 - Full details and rebuild instructions: [`arwiki/README.md`](arwiki/README.md) and [`arwiki/DOCUMENTATION.md`](arwiki/DOCUMENTATION.md).

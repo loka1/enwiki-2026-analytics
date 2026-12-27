@@ -69,7 +69,7 @@ GROUP_META = {
     "bot": {
         "label": "Bot",
         "color": "#ec4899",
-        "description": "Accounts in a bot group (bot or flow-bot).",
+        "description": "Accounts with a bot group flag (bot/flow-bot) or with 'bot' or 'بوت' in the username (case-insensitive); bot name match applies even without a bot flag.",
     },
 }
 GROUP_LABEL = {k: v["label"] for k, v in GROUP_META.items()}
@@ -151,7 +151,7 @@ def is_temp_name(name):
 def classify(actor_user, groups, editcount, registration, ref_date, name=""):
     if actor_user in (None, 0, "0", "") or is_temp_name(name):
         return "anonymous"
-    if "bot" in groups or "flow-bot" in groups:
+    if "bot" in groups or "flow-bot" in groups or "bot" in (name or "").lower() or "بوت" in (name or ""):
         return "bot"
     if groups & HIGH_GROUPS:
         return "high_privilege"
@@ -666,7 +666,7 @@ def parse_namespaces(path):
     return [{"key": k, "label": lbl, "edits": counts.get((k, lbl), 0)} for k, lbl in order]
 
 
-def parse_daily_groups_hour(path):
+def parse_daily_groups_hour(path, exclude_bots=False):
     """Return (daily_groups, group_hourly, daily_hourly) for a month."""
     daily_groups = defaultdict(lambda: {g: {"edits": 0, "creations": 0, "added": 0, "net": 0}
                                          for g in GROUP_ORDER})
@@ -682,6 +682,8 @@ def parse_daily_groups_hour(path):
             d = p[0]
             grp = p[1]
             h = to_int(p[2])
+            if exclude_bots and grp == "bot":
+                continue
             if grp not in GROUP_META:
                 grp = "anonymous"
             edits = to_int(p[3])
@@ -951,7 +953,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--months", nargs="*", default=None)
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--exclude-bots", action="store_true", help="build bot-excluded dataset")
     args = ap.parse_args()
+    global GROUP_ORDER
+    if args.exclude_bots:
+        GROUP_ORDER = [g for g in GROUP_ORDER if g != "bot"]
     months_to_load = args.months or MONTHS
 
     groups_by_user = load_user_groups()
@@ -977,12 +983,13 @@ def main():
 
     for ym in months_to_load:
         p_users = RAW / f"monthly_users_{ym}.tsv"
-        p_daily = RAW / f"daily_stats_{ym}.tsv"
+        p_daily = RAW / (f"daily_stats_nobot_{ym}.tsv" if args.exclude_bots else f"daily_stats_{ym}.tsv")
         if not p_users.exists() or not p_daily.exists():
             print(f"skip {ym}: missing files")
             continue
         print(f"build {ym} ...", flush=True)
-        rows, month_users = parse_monthly_users(p_users, groups_by_user, ym)
+        all_rows, month_users = parse_monthly_users(p_users, groups_by_user, ym)
+        rows = [r for r in all_rows if not (args.exclude_bots and r["group"] == "bot")]
         days, month_total = parse_daily_stats(p_daily)
         if month_total is None:
             month_total = empty_year_summary()
@@ -995,6 +1002,8 @@ def main():
         p_cre = RAW / f"creations_{ym}.tsv"
         if p_cre.exists():
             creations = parse_creations(p_cre, month_users)
+            if args.exclude_bots:
+                creations = [c for c in creations if c["group"] != "bot"]
         creation_summary, per_user_gaps, month_times = summarize_creations(creations)
         # enrich daily stats with per-day real-article creation counts
         day_nr = defaultdict(int)
@@ -1039,7 +1048,7 @@ def main():
         } for c in top_new]
         # daily groups & hourly
         dg_path = RAW / f"daily_group_hour_{ym}.tsv"
-        daily_groups, group_hourly, daily_hourly = parse_daily_groups_hour(dg_path)
+        daily_groups, group_hourly, daily_hourly = parse_daily_groups_hour(dg_path, args.exclude_bots)
         # fill all days
         for d in days:
             date = d["date"]
@@ -1058,9 +1067,9 @@ def main():
                 month_hourly[h] += c
         weekday_hour = build_weekday_hour(daily_hourly)
         # top articles
-        top_articles = parse_top_articles(RAW / f"top_articles_{ym}.tsv")
+        top_articles = parse_top_articles(RAW / (f"top_articles_nobot_{ym}.tsv" if args.exclude_bots else f"top_articles_{ym}.tsv"))
         # namespace
-        namespace = parse_namespaces(RAW / f"namespaces_{ym}.tsv")
+        namespace = parse_namespaces(RAW / (f"namespaces_nobot_{ym}.tsv" if args.exclude_bots else f"namespaces_{ym}.tsv"))
 
         # month summary enrich
         creation_summary_slim = {k: v for k, v in creation_summary.items() if k != "group_gap_stats"}
@@ -1157,7 +1166,7 @@ def main():
         g["gap_stats"] = year_group_gaps.get(g["key"], {})
 
     # Year summary
-    ystats = parse_year_stats(RAW / "year_stats.tsv")
+    ystats = parse_year_stats(RAW / ("year_stats_nobot.tsv" if args.exclude_bots else "year_stats.tsv"))
     if ystats is not None:
         year_summary = ystats
         year_summary["active_users"] = ystats.get("active_users") or len(year_users)
@@ -1241,6 +1250,7 @@ def main():
         "year": YEAR,
         "timezone": "UTC",
         "namespace_scope": "0 (articles)",
+        "bots_included": not args.exclude_bots,
         "generated_at": dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
         "months": loaded_months,
         "days_covered": total_days,
@@ -1279,7 +1289,7 @@ def main():
             "active_hours": "Distinct UTC date+hour buckets with at least one namespace 0 edit.",
             "edits_per_active_hour": "Edits divided by the sum of distinct user active-hours.",
             "creation_gap": "Minutes between one new article creation and the next creation by the same user (UTC). Same-day gaps restrict both creations to the same UTC date.",
-            "group_tiers": "Users are assigned to one primary tier (highest role) so group averages do not double-count multi-rights accounts: bot > high privilege > sysop > advanced editor > editor (editor group) > autoconfirmed > new registered > anonymous/temp.",
+            "group_tiers": "Users are assigned to one primary tier (highest role) so group averages do not double-count multi-rights accounts: bot > high privilege > sysop > advanced editor > editor (editor group) > autoconfirmed > new registered > anonymous/temp. The bot tier includes bot/flow-bot group flags and any username containing \"bot\" or \"بوت\" (case-insensitive), even without a bot flag.",
             "autoconfirmed": "Approximation: registered account is at least 4 days old at the reference date and has at least 10 edits, or is in the explicit confirmed/autoconfirmed group.",
             "distributions": "User-level distributions show mean, median, mode (most frequent value), standard deviation (population), min, max, p25, p75 and p90 across users in the group.",
             "timezone": "All dates, hours and gaps are computed in UTC.",

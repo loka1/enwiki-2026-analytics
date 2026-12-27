@@ -9,6 +9,7 @@ Static analytics site for **English Wikipedia (enwiki)** covering the **2026 ful
 - **Other namespaces:** reported separately in the namespace breakdown section only; they do not enter core statistics.
 - **UI language:** English.
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
+- **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page), as requested. Group pages show averages/distributions, not user profiles.
 
 ## 2. Data source
@@ -44,7 +45,7 @@ Each month is fetched separately for performance.
 
 Groups are assigned in this priority order (one tier per actor):
 
-1. `bot` — `ug_group = 'bot'`
+1. `bot` — `ug_group IN ('bot','flow-bot')` or any username containing `bot` or `بوت` (case-insensitive), even without a bot flag
 2. `high_privilege` — bureaucrat, checkuser, suppress, interface-admin, founder
 3. `sysop` — administrator
 4. `advanced_editor` — rollbacker, patroller, reviewer, autopatrolled (`autoreviewer`), template editor, file mover, extended mover, account creator, event coordinator, abuse filter, mass message sender, election clerk, import, transwiki, abusefilter-helper
@@ -67,8 +68,25 @@ Groups are assigned in this priority order (one tier per actor):
 - **Creation gap:** minutes between consecutive non-redirect article creations by the same user (all gaps); same-day gaps restrict both to the same UTC date.
 - **User distributions:** mean, median, mode (most frequent value), population standard deviation, min, max, p25, p75, p90 across users in the group.
 - **Top-10 users:** separate pages `top-2026-MM.html` and `top-2026.html`; groups tabs by edits (all + non-bot/non-anonymous), articles created (non-redirect), bytes added, new pages incl. redirects, and (year) active days.
+- **Bot-excluded dataset:** `data-nobot.json` uses the same pipeline with bot accounts removed from daily/top/article/category aggregates and raw user rows (`--nobot` SQL queries plus `--exclude-bots` build). The header toggle selects it by default (`localStorage` key `wiki2026_include_bots` = off).
 
 ## 5. 2026 headline totals (this build)
+
+Default view (bot-excluded — header toggle OFF):
+
+- Namespace 0 edits: **35,346,262**
+- Distinct articles edited: **5,921,419**
+- New articles (non-redirect): **197,320**
+- New pages incl. redirects: **642,427** (445,049 redirects)
+- Bytes added: **7,720,556,549**
+- Net bytes: **4,333,873,583**
+- Active users: **2,086,206**
+- Average article size: **35,142.08 bytes**
+- Created-article average size: **5,658.53 bytes**
+- Average creation gap (non-redirect articles): **11,994.99 min** (median **965.60 min**)
+- Creators of new articles: **24,550**
+
+With bots included (header toggle ON):
 
 - Namespace 0 edits: **41,899,397**
 - Distinct articles edited: **6,952,016**
@@ -77,18 +95,36 @@ Groups are assigned in this priority order (one tier per actor):
 - Bytes added: **8,225,807,722**
 - Net bytes: **4,715,850,232**
 - Active users: **2,087,155**
-- Created-article average size: **5,658 bytes**
+- Average article size: **32,701.13 bytes**
+- Created-article average size: **5,658.00 bytes**
 - Average creation gap (non-redirect articles): **11,993.4 min** (median **968.55 min**)
+- Creators of new articles: **24,583**
 
 > Creation gaps include gaps across days/months between a user's creations; median is much lower than mean because of long inactive intervals. Month pages also show same-day gaps.
+
+Default (bot-excluded) group totals (2026):
+
+| Group | Users | Edits | Avg edits/user | Share of edits |
+|---|---:|---:|---:|---:|
+| anonymous | 1,543,159 | 4,445,395 | 2.9 | 12.58% |
+| new_registered | 305,414 | 639,920 | 2.1 | 1.81% |
+| autoconfirmed | 196,754 | 3,440,938 | 17.5 | 9.74% |
+| extended_confirmed | 33,724 | 13,909,241 | 412.4 | 39.36% |
+| advanced_editor | 6,372 | 10,959,155 | 1,719.9 | 31.01% |
+| sysop | 702 | 1,782,939 | 2,539.8 | 5.04% |
+| high_privilege | 81 | 164,940 | 2,036.3 | 0.47% |
+
+With bots included, the `bot` group has **949** users / **6,556,853** edits (**15.65%** of edits). Bot classification includes `bot`/`flow-bot` group flags plus any username containing `bot` or `بوت` (case-insensitive), even without a bot flag.
 
 ## 6. Rebuild
 
 ```bash
 python3 fetch_data.py --workers 3 --year-stats
+python3 fetch_data.py --nobot --year-stats --workers 3
 python3 build_data.py
+python3 build_data.py --exclude-bots --out data-nobot.json
 python3 generate_pages.py
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 389 HTML pages + `data.json`, `app.js`, `style.css`.
+Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 389 HTML pages + `data.json`, `data-nobot.json`, `app.js`, `style.css`.

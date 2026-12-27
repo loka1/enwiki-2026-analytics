@@ -3,6 +3,10 @@
   'use strict';
 
   let DATA = null;
+  let INCLUDE_BOTS = false;
+  const BOT_PREF_KEY = 'wiki2026_include_bots';
+  const DATA_URLS = { all: 'data.json', nobots: 'data-nobot.json' };
+  const DATA_CACHE = {};
 
   const $ = (s, root = document) => root.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -255,7 +259,8 @@
   }
   function footer() {
     const m = DATA.meta;
-    return `<div><b>Arabic Wikipedia 2026 Analytics</b> · generated ${esc(m.generated_at)} · UTC · namespace 0 (articles)</div>
+    const botState = m.bots_included ? 'bots included' : 'bots excluded (default)';
+    return `<div><b>${esc(m.wiki_name || m.wiki)} 2026 Analytics</b> · generated ${esc(m.generated_at)} · UTC · namespace 0 (articles) · <b>${botState}</b></div>
       <div>Source: ${esc(m.source.database)} analytics replica via Toolforge (${esc(m.source.tool)}) · static HTML/JSON</div>`;
   }
 
@@ -289,6 +294,7 @@
     return [
       (ym && ym !== 'all') ? `${monthLabel(ym)}` : `Jan–Dec ${m.year} (${m.days_covered} days loaded)`,
       'UTC timezone', 'Namespace 0 (articles) only',
+      m.bots_included ? 'Bots included' : 'Bots excluded (default)',
       `Scope: ${esc(m.wiki)}`, `Latest data: ${esc(m.latest_date || '')}`
     ];
   }
@@ -567,7 +573,7 @@
 
     const ty = DATA.top_users['2026'] || {};
     const topSection = chartGrid([
-      chartCard('Top 10 by edits — all accounts', '', topUsersTable(ty.by_edits || [])),
+      chartCard(DATA.meta.bots_included ? 'Top 10 by edits — all accounts' : 'Top 10 by edits — non-bot accounts', '', topUsersTable(ty.by_edits || [])),
       chartCard('Top 10 by edits — non-bot, non-anonymous', '', topUsersTable(ty.by_edits_nonbot || [])),
       chartCard('Top 10 by articles created', 'non-redirect', topUsersTable(ty.by_creations || [])),
       chartCard('Top 10 by bytes added', '', topUsersTable(ty.by_bytes || [])),
@@ -941,7 +947,7 @@
       statCard('Top editor', (top.by_edits[0] ? esc(top.by_edits[0].username) : '—'), top.by_edits[0] ? `${fmt(top.by_edits[0].edits)} edits` : '', 'pink')
     ]);
     const sections = [
-      ['Top 10 by edits — all accounts', 'Ranked by namespace 0 edits in the period.', top.by_edits || [], 'edits', compact],
+      [`Top 10 by edits — ${DATA.meta.bots_included ? 'all accounts' : 'non-bot accounts'}`, 'Ranked by namespace 0 edits in the period.', top.by_edits || [], 'edits', compact],
       ['Top 10 by edits — non-bot, non-anonymous', 'Excludes bot and anonymous/temporary accounts.', top.by_edits_nonbot || [], 'edits', compact],
       ['Top 10 by articles created', 'Non-redirect namespace 0 articles created.', top.by_creations || [], 'creations', compact],
       ['Top 10 by bytes added', 'Positive bytes added in namespace 0.', top.by_bytes || [], 'added', compact],
@@ -993,15 +999,56 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    fetch('data.json').then((r) => {
+  function syncBotToggle() {
+    const cb = $('#includeBotsToggle');
+    if (!cb) return;
+    cb.checked = INCLUDE_BOTS;
+    const label = cb.closest('.bot-toggle');
+    if (label) label.title = INCLUDE_BOTS
+      ? 'Bots are included in all statistics — click to exclude'
+      : 'Bots are excluded from all statistics — click to include';
+  }
+
+  function showLoadError(err, asset = 'data.json') {
+    $('#main').style.display = 'none';
+    $('#loading').style.display = '';
+    $('#loading').innerHTML = `<div class="callout">Could not load ${esc(asset)}: ${esc(err.message)}. Open the site through an HTTP server (for example <code>python3 -m http.server 8080</code>), not file://.</div>`;
+  }
+
+  function loadDataset(key) {
+    if (DATA_CACHE[key]) return Promise.resolve(DATA_CACHE[key]);
+    const url = DATA_URLS[key];
+    return fetch(url).then((r) => {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then((d) => {
+      DATA_CACHE[key] = d;
+      return d;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try { INCLUDE_BOTS = localStorage.getItem(BOT_PREF_KEY) === '1'; } catch (e) { INCLUDE_BOTS = false; }
+    const cb = $('#includeBotsToggle');
+    syncBotToggle();
+    if (cb) {
+      cb.addEventListener('change', () => {
+        INCLUDE_BOTS = cb.checked;
+        try { localStorage.setItem(BOT_PREF_KEY, INCLUDE_BOTS ? '1' : '0'); } catch (e) {}
+        syncBotToggle();
+        const key = INCLUDE_BOTS ? 'all' : 'nobots';
+        $('#loading').style.display = '';
+        $('#loading').innerHTML = 'Loading ' + esc(DATA_URLS[key]) + ' ...';
+        loadDataset(key).then((d) => {
+          DATA = d;
+          renderRoute();
+        }).catch((err) => showLoadError(err, DATA_URLS[key]));
+      });
+    }
+    const initialKey = INCLUDE_BOTS ? 'all' : 'nobots';
+    loadDataset(initialKey).then((d) => {
       DATA = d;
       renderRoute();
-    }).catch((err) => {
-      $('#loading').innerHTML = `<div class="callout">Could not load data.json: ${esc(err.message)}. Open the site through an HTTP server (for example <code>python3 -m http.server 8080</code>), not file://.</div>`;
-    });
+    }).catch((err) => showLoadError(err, DATA_URLS[initialKey]));
   });
 })();
