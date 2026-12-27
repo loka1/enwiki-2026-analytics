@@ -48,7 +48,7 @@ Autoconfirmed is approximated per date/month: registered account at least 4 days
 - Namespace breakdown, top edited articles, largest new articles
 - Monthly and yearly top-10 user leaderboards (separate HTML pages)
 
-Cross-wiki comparison: the **Case Study** page (English default at `../case-study.html`; Arabic RTL version at `case-study.html`) compares Arabic and English Wikipedia on active-user-normalized and site-footprint-normalized metrics, with expanded top-editor, monthly-leaderboard, top-article, within-group distribution, correlation, robustness and namespace analyses, links to the Arabic and English analytics pages, and an **English / العربية** topbar switch.
+Cross-wiki comparison: the **Case Study** page (English default at `../case-study.html`; Arabic RTL version at `case-study.html`) compares Arabic and English Wikipedia on active-user-normalized and site-footprint-normalized metrics, with expanded plain-language guide, FAQ, scorecard, top-editor and top-creator, monthly-leaderboard, top-article, within-group distribution, participation-pyramid, correlation, robustness, namespace and reconciliation analyses, links to the Arabic and English analytics pages, and an **English / العربية** topbar switch.
 
 ## 2026 headline totals
 

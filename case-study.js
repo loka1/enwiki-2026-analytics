@@ -454,15 +454,17 @@
 
   function renderToc() {
     const items = [
-      ['abstract', 'Abstract & executive summary'], ['methodology', 'Data, scope & methodology'],
-      ['headline', 'Headline comparison — raw volumes'], ['normalization', 'Normalization at equal user base'],
+      ['abstract', 'Abstract & executive summary'], ['guide', 'How to read this case study — plain-language guide'],
+      ['methodology', 'Data, scope & methodology'], ['headline', 'Headline comparison — raw volumes'], ['normalization', 'Normalization at equal user base'],
       ['intensity', 'Intensity, efficiency & scale-free metrics'], ['content-size', 'Content footprint & site-size normalization'],
       ['creations', 'Article creation dynamics'], ['groups', 'Editor groups & composition'],
       ['monthly', 'Monthly dynamics & seasonality'], ['activity', 'Activity rhythm — UTC hour & weekday'],
-      ['concentration', 'Top-user concentration'], ['top-editors', 'Top editors — deep profile'],
+      ['concentration', 'Top-user concentration'], ['top-editors', 'Top editors — deep profile'], ['top-creators', 'Top article creators — deep profile'],
       ['monthly-top', 'Monthly leaders & recurring top users'], ['top-articles', 'Top edited articles — where page edits concentrate'],
-      ['group-dist', 'Within-group inequality & user-level distributions'], ['correlations', 'Monthly correlations & robustness checks'],
-      ['namespaces', 'Namespace footprint — informational context'], ['bots', 'Bot sensitivity — excluded vs included'],
+      ['group-dist', 'Within-group inequality & user-level distributions'], ['productivity', 'Editing-frequency pyramid — participation tiers'],
+      ['correlations', 'Monthly correlations & robustness checks'], ['namespaces', 'Namespace footprint — informational context'],
+      ['scorecard', 'Comparative scorecard — all key measures'], ['bots', 'Bot sensitivity — excluded vs included'],
+      ['faq', 'Interpretive FAQ — common questions'], ['reconciliation', 'Data quality & reconciliation notes'],
       ['limitations', 'Limitations & threats to validity'], ['conclusion', 'Conclusion & synthesis'],
       ['pages', 'Explore all site pages'], ['appendix', 'Appendix — formulas & definitions']
     ];
@@ -1799,6 +1801,340 @@
       'namespaces');
   }
 
+  function creatorProfileData(D) {
+    const list = ((D.top_users['2026'] || {}).by_creations || []).slice(0, 10);
+    const s = D.year.summary;
+    const total = nr(s);
+    const totalAll = num(s.creations);
+    const sumCre = list.reduce((a, u) => a + num(u.creations), 0);
+    const sumAll = list.reduce((a, u) => a + num(u.creations_all), 0);
+    const sumDays = list.reduce((a, u) => a + num(u.active_days), 0);
+    const sumEdits = list.reduce((a, u) => a + num(u.edits), 0);
+    let gapWeighted = 0, gapCount = 0, sameWeighted = 0, sameCount = 0;
+    list.forEach((u) => {
+      const gc = num(u.gap_count);
+      if (gc) {
+        gapCount += gc;
+        gapWeighted += num(u.avg_gap_minutes) * gc;
+        sameCount += gc;
+        sameWeighted += num(u.same_day_gap_minutes) * gc;
+      }
+    });
+    const allList = ((D.top_users['2026'] || {}).by_creations_all || []).slice(0, 10);
+    return {
+      list, allList, total, totalAll, sumCre, sumAll, sumDays, sumEdits,
+      share: div(sumCre, total), shareAll: div(sumAll, totalAll),
+      top1: list[0] || null, top1Share: div(list[0] ? list[0].creations : 0, total),
+      avgCre: div(sumCre, list.length || 1),
+      multipleOfOverallCreatorAvg: div(div(sumCre, list.length || 1), div(total, num(s.creators))),
+      sumCrePerDay: div(sumCre, sumDays),
+      gapAvg: gapCount ? gapWeighted / gapCount : 0,
+      sameGapAvg: sameCount ? sameWeighted / sameCount : 0,
+      gapCount
+    };
+  }
+
+  function participationData(D) {
+    const groups = D.year.groups || [];
+    const sumHist = (field, len) => {
+      const arr = Array(len).fill(0);
+      groups.forEach((g) => { (g[field] || []).forEach((v, i) => { if (i < len) arr[i] += num(v); }); });
+      return arr;
+    };
+    const edits = sumHist('hist_edits', 7);
+    const creations = sumHist('hist_creations', 6);
+    const added = sumHist('hist_added', 6);
+    const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+    const editsTotal = sum(edits), creTotal = sum(creations), addTotal = sum(added);
+    return {
+      edits, creations, added,
+      editsTotal, creTotal, addTotal,
+      editShares: edits.map((v) => div(v, editsTotal) * 100),
+      creationShares: creations.map((v) => div(v, creTotal) * 100),
+      addedShares: added.map((v) => div(v, addTotal) * 100)
+    };
+  }
+
+  function renderGuide(ctx) {
+    const e = ctx.dE, a = ctx.dA, scale = ctx.activeRatio;
+    const cards = [
+      ['What is being compared?', `This case study compares <b>English Wikipedia (enwiki)</b> and <b>Arabic Wikipedia (arwiki)</b> for the 2026 year to date (${esc(ctx.en.meta.latest_date || '')} in this snapshot, ${f0(ctx.en.meta.days_covered || 361)} loaded days). Core metrics count only <b>namespace 0 — articles</b>: revisions to article pages, distinct articles edited, new articles created, and bytes added or removed in those article edits. Other namespaces appear only in the separate namespace-context section. Everything uses <b>UTC</b>. Hover the <span class="help">?</span> icon on any statistic card for its definition.`],
+      ['What is an “active user”?', `An active user is a distinct account or actor with at least one namespace 0 edit during the period. In this snapshot there are <b>${f0(e.active)}</b> active users on English Wikipedia and <b>${f0(a.active)}</b> on Arabic Wikipedia. It is <b>not</b> the number of registered accounts, not the number of readers, and not a measure of community membership or retention. Anonymous and temporary accounts count as active users when they edit; bots are excluded by default and can be included with the header switch.`],
+      ['Why raw totals mislead', `English Wikipedia has <b>${ratioFmt(scale)}</b> times as many active users as Arabic Wikipedia. A large project naturally produces larger raw totals: English Wikipedia has <b>${f0(e.edits)}</b> edits versus <b>${f0(a.edits)}</b> on Arabic Wikipedia. If you stop there, you have measured project size more than editor behaviour. That is why this study reports both raw totals and normalized numbers side by side.`],
+      ['How to read “per 100,000 active users”', `Dividing by active users puts both projects on the same demographic scale. English Wikipedia has <b>${f0(div(e.edits, e.active) * 100000)}</b> edits per 100,000 active users; Arabic Wikipedia has <b>${f0(div(a.edits, a.active) * 100000)}</b> edits per 100,000 active users. Equivalently, an average English active user made <b>${f2(e.editsPerUser)}</b> edits and an average Arabic active user made <b>${f2(a.editsPerUser)}</b> edits. The ratio is <b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b> in Arabic Wikipedia’s favour on this measure.`],
+      ['The equal-user-base thought experiment', `Think of it this way: Arabic Wikipedia has <b>${f0(a.active)}</b> active users; English Wikipedia has <b>${f0(e.active)}</b>. If Arabic Wikipedia had English Wikipedia’s active-user base (${f2(scale)} times larger) and its current per-user rates continued, its 2026 output would imply about <b>${compact(a.edits * scale)} edits</b>, <b>${compact(a.n * scale)} non-redirect new articles</b> and <b>${bytes(a.added * scale)} added</b>. In the other direction, English Wikipedia’s raw totals divided by ${f2(scale)} describe what its observed rates imply at Arabic Wikipedia’s active-user base: about <b>${compact(e.edits / scale)} edits</b> and <b>${compact(e.n / scale)} new articles</b>. This is linear arithmetic for comparability, not a forecast or a causal model.`],
+      ['What “site size” means here', `The dataset does not contain the total number of articles or the size of an XML dump. Instead, it contains <b>distinct namespace 0 articles edited in 2026</b>: <b>${f0(e.pages)}</b> on English Wikipedia and <b>${f0(a.pages)}</b> on Arabic Wikipedia in this snapshot. We treat this as the <i>observed 2026 content footprint</i>, and also divide metrics by it (for example, edits per 1,000 articles edited). Mean article length after edits is shown in bytes. A longer or more heavily edited article is not automatically better; content quality is not measured here.`],
+      ['How groups and top users are treated', `For group analysis, every account is placed in exactly one primary tier (the highest role it holds) so group averages do not double-count multi-rights accounts. Individual usernames appear only in leaderboard and top-user sections — top 10 by yearly edits, bytes, active days and creations, monthly top-10 lists, and top-20 edited articles. The group pages and the rest of the study report aggregates and distributions. Pro-rata leaderboards help answer “how concentrated is the work?”, not “who is the most valuable editor?”.`],
+      ['How bots are handled', `By default, bot accounts are excluded from every page. A bot is any account in a <code>bot</code> or <code>flow-bot</code> group, or any account whose username contains <code>bot</code> or <code>بوت</code> (case-insensitive), even without a bot flag. The header switch flips all pages and this study between bot-excluded and all-accounts datasets. Bot inclusion is a sensitivity analysis, not a footnote: in the all-accounts data bots account for <b>${pct(ctx.botShareAll.en.edits, 2)}</b> of English edits and <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> of Arabic edits.`],
+      ['What the numbers cannot tell you', `This is editing activity in namespace 0 for one year-to-date snapshot. It contains no pageviews, readership, article-quality scores, editor retention, reversion rates or demographic information. Correlations across 12 months are descriptive and small-sample. Ratios are ratios of aggregates, not claims about every individual account. Higher is not automatically better: projects differ in size, language, community norms, automation and content stage. Read the limitations and robustness sections before drawing broad conclusions.`]
+    ];
+    const map = [
+      ['Is one project bigger in total activity?', '#headline', 'Headline comparison — raw volumes'],
+      ['Who contributes more per active editor?', '#intensity', 'Intensity, efficiency & scale-free metrics'],
+      ['How many new articles are created?', '#creations', 'Article creation dynamics'],
+      ['Who are the top editors and creators?', '#top-editors', 'Top editors — deep profile and Top creators'],
+      ['Which articles receive the most edits?', '#top-articles', 'Top edited articles'],
+      ['Are bots driving the difference?', '#bots', 'Bot sensitivity — excluded vs included'],
+      ['Are results stable and correlated?', '#correlations', 'Monthly correlations & robustness checks'],
+      ['What are the caveats?', '#limitations', 'Limitations & threats to validity']
+    ];
+    return section('How to read this case study — plain-language guide',
+      'A short orientation for readers who want the logic before the tables. Each section is self-contained, but this guide explains the denominators and conventions used anywhere in the study.',
+      `<div class="cs-method-grid">${cards.map(([h, p]) => `<div class="panel cs-note"><h3>${esc(h)}</h3><p>${p}</p></div>`).join('')}</div>
+      <div class="panel cs-callout mt14"><b>Quick reading map.</b> ${map.map(([q, href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ')}</div>`,
+      'guide');
+  }
+
+  function renderTopCreators(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const ce = creatorProfileData(ctx.en), ca = creatorProfileData(ctx.ar);
+    const cards = statGrid([
+      statCard('Top-10 creators’ share of new articles', `${pct(ce.share, 2)} EN · ${pct(ca.share, 2)} AR`, `EN ${f0(ce.sumCre)} · AR ${f0(ca.sumCre)} non-redirect creations`, 'gold'),
+      statCard('Top creator’s share of new articles', `${pct(ce.top1Share, 2)} EN · ${pct(ca.top1Share, 2)} AR`, `EN: ${ce.top1 ? ce.top1.username : '—'} · AR: ${ca.top1 ? ca.top1.username : '—'}`, 'teal'),
+      statCard('Top-10 creators vs overall creator average', `${ratioFmt(ce.multipleOfOverallCreatorAvg)} EN · ${ratioFmt(ca.multipleOfOverallCreatorAvg)} AR`, 'Top-10 average creations per creator ÷ all creators’ average', 'blue'),
+      statCard('Top-10 share of all new pages incl. redirects', `${pct(ce.shareAll, 2)} EN · ${pct(ca.shareAll, 2)} AR`, 'Top-10 creators’ total creations incl. redirects ÷ all new pages', 'purple'),
+      statCard('Top-10 creations per recorded active day', `${f2(ce.sumCrePerDay)} EN · ${f2(ca.sumCrePerDay)} AR`, 'Sum of top-10 non-redirect creations ÷ sum of their active days', 'green'),
+      statCard('Top-10 weighted average creation gap', `${f1(ce.gapAvg)} EN · ${f1(ca.gapAvg)} AR minutes`, `Same-day weighted average: ${f1(ce.sameGapAvg)} EN · ${f1(ca.sameGapAvg)} AR min`, 'pink')
+    ]);
+    const shareChart = groupedHorizontalBox('Top-10 creators versus all other creators', 'Share of annual non-redirect new articles', ['Top 10 creators', 'All other creators'], [
+      { name: 'English Wikipedia', color: COL_EN, values: [ce.share * 100, (1 - ce.share) * 100], fmt: (v) => f2(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: [ca.share * 100, (1 - ca.share) * 100], fmt: (v) => f2(v) + '%' }
+    ]);
+    const creatorTable = (D, cp, title, sub) => {
+      const rows = cp.list.map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        userAnchor(u),
+        c(groupBadgeFor(D, u.group)),
+        h(f0(u.creations)),
+        h(pct(div(u.creations, cp.total), 2)),
+        h(f0(u.creations_all)),
+        h(pct(div(num(u.creations_all) - num(u.creations), u.creations_all), 2)),
+        h(f0(u.active_days)),
+        h(f2(div(u.creations, u.active_days))),
+        h(f0(u.active_hours)),
+        h(f1(u.avg_gap_minutes) + ' min'),
+        h(f1(u.same_day_gap_minutes) + ' min'),
+        h(f0(u.edits)),
+        h(f0(u.pages)),
+        h(bytes(u.added)),
+        h(f0(u.months_active || 0))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'Creator', 'Group', { label: 'Articles created (non-redirect)', num: true }, { label: 'Share of all new articles', num: true },
+        { label: 'All creations incl. redirects', num: true }, { label: 'Own redirect share', num: true },
+        { label: 'Active days', num: true }, { label: 'Creations / active day', num: true },
+        { label: 'Active hours', num: true }, { label: 'Avg creation gap', num: true }, { label: 'Same-day gap', num: true },
+        { label: 'Edits', num: true }, { label: 'Articles edited', num: true }, { label: 'Bytes added', num: true }, { label: 'Months active', num: true }
+      ], rows));
+    };
+    const main = chartGrid([
+      creatorTable(ctx.en, ce, 'Top 10 article creators — English Wikipedia', `${ctx.modeLabel} · ranked by non-redirect new articles in 2026`),
+      creatorTable(ctx.ar, ca, 'Top 10 article creators — Arabic Wikipedia', `${ctx.modeLabel} · ranked by non-redirect new articles in 2026`)
+    ], 1);
+    const allTable = (D, cp, title, sub) => {
+      const rows = cp.allList.map((u, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        userAnchor(u),
+        c(groupBadgeFor(D, u.group)),
+        h(f0(u.creations_all)),
+        h(f0(u.creations)),
+        h(f0(num(u.creations_all) - num(u.creations))),
+        h(pct(div(num(u.creations_all) - num(u.creations), u.creations_all), 2)),
+        h(f0(u.edits)),
+        h(bytes(u.added)),
+        h(f0(u.active_days))
+      ]);
+      return chartCard(title, sub, tableBox([
+        '#', 'Creator', 'Group', { label: 'New pages incl. redirects', num: true }, { label: 'Non-redirect articles', num: true },
+        { label: 'Redirects created', num: true }, { label: 'Redirect share', num: true }, { label: 'Edits', num: true }, { label: 'Bytes added', num: true }, { label: 'Active days', num: true }
+      ], rows));
+    };
+    const allTables = chartGrid([
+      allTable(ctx.en, ce, 'Top 10 by new pages incl. redirects — English Wikipedia', 'Ranked on the separate by-creations-all leaderboard'),
+      allTable(ctx.ar, ca, 'Top 10 by new pages incl. redirects — Arabic Wikipedia', 'Ranked on the separate by-creations-all leaderboard')
+    ], 1);
+    const redirectShareText = (cp) => pct(div(cp.sumAll - cp.sumCre, cp.sumAll), 2);
+    return section('Top article creators — deep profile',
+      'Article creation is one of the sharpest differences between the two projects. This section profiles the ten users with the most non-redirect new articles per wiki, including their redirect activity, creation pace and share of the annual total. Links to the full leaderboards: <a href="top-2026.html">English top users</a> and <a href="arwiki/top-2026.html">Arabic top users</a>.',
+      `${cards}
+      <div class="mt14">${chartGrid([shareChart], 1)}</div>
+      <div class="mt14">${main}</div>
+      <div class="panel cs-note mt14"><p><b>Creator concentration.</b> The top 10 creators account for <b>${pct(ce.share, 2)}</b> of all English non-redirect new articles and <b>${pct(ca.share, 2)}</b> of Arabic non-redirect new articles. Their top creator alone accounts for <b>${pct(ce.top1Share, 2)}</b> (English: ${ce.top1 ? esc(ce.top1.username) : '—'}) and <b>${pct(ca.top1Share, 2)}</b> (Arabic: ${ca.top1 ? esc(ca.top1.username) : '—'}). Top-10 creators’ redirect share of their own new pages is <b>${redirectShareText(ce)}</b> in English and <b>${redirectShareText(ca)}</b> in Arabic, compared with overall redirect shares of <b>${pct(e.redirectShare, 2)}</b> and <b>${pct(a.redirectShare, 2)}</b> across all creators. The top-10 panel averages <b>${ratioFmt(ce.multipleOfOverallCreatorAvg)}</b> (English) and <b>${ratioFmt(ca.multipleOfOverallCreatorAvg)}</b> (Arabic) times the average creations per creator across all creators.</p></div>
+      <div class="mt14">${allTables}</div>`,
+      'top-creators');
+  }
+
+  function renderProductivity(ctx) {
+    const pE = participationData(ctx.en), pA = participationData(ctx.ar);
+    const editLabels = ['1 edit', '2–4', '5–9', '10–49', '50–199', '200–999', '1,000+'];
+    const creLabels = ['0 creations', '1', '2–4', '5–9', '10–49', '50+'];
+    const addLabels = ['0 bytes', '1–999 B', '1K–10K B', '10K–100K B', '100K–1M B', '>1M B'];
+    const pctSum = (arr, from) => arr.slice(from).reduce((a, b) => a + b, 0);
+    const cards = statGrid([
+      statCard('Active users with exactly 1 edit', `${pct(pE.editShares[0] / 100, 1)} EN · ${pct(pA.editShares[0] / 100, 1)} AR`, 'Bottom of the participation pyramid', 'gold'),
+      statCard('Active users with 10+ edits', `${pct(pctSum(pE.editShares, 3) / 100, 1)} EN · ${pct(pctSum(pA.editShares, 3) / 100, 1)} AR`, 'Buckets: 10–49, 50–199, 200–999, 1,000+', 'teal'),
+      statCard('Active users with 50+ edits', `${pct(pctSum(pE.editShares, 4) / 100, 1)} EN · ${pct(pctSum(pA.editShares, 4) / 100, 1)} AR`, 'Upper tail of editing frequency', 'blue'),
+      statCard('Active users who created ≥1 article', `${pct((1 - pE.creationShares[0] / 100), 2)} EN · ${pct((1 - pA.creationShares[0] / 100), 2)} AR`, 'Share with at least one non-redirect creation', 'purple'),
+      statCard('Active users adding ≥100K bytes', `${pct((pE.addedShares[4] + pE.addedShares[5]) / 100, 2)} EN · ${pct((pA.addedShares[4] + pA.addedShares[5]) / 100, 2)} AR`, 'Users in 100K–1M or >1M byte buckets', 'green'),
+      statCard('Active users creating 10+ articles', `${pct((pE.creationShares[4] + pE.creationShares[5]) / 100, 2)} EN · ${pct((pA.creationShares[4] + pA.creationShares[5]) / 100, 2)} AR`, 'Users in 10–49 or 50+ creation buckets', 'pink')
+    ]);
+    const editChart = groupedHorizontalBox('Participation pyramid — edits per active user', 'Share of active users in each edit-count bucket', editLabels, [
+      { name: 'English Wikipedia', color: COL_EN, values: pE.editShares, fmt: (v) => f1(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: pA.editShares, fmt: (v) => f1(v) + '%' }
+    ]);
+    const creChart = groupedHorizontalBox('Article-creation participation pyramid', 'Share of active users in each non-redirect creation-count bucket', creLabels, [
+      { name: 'English Wikipedia', color: COL_EN, values: pE.creationShares, fmt: (v) => f1(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: pA.creationShares, fmt: (v) => f1(v) + '%' }
+    ]);
+    const addChart = groupedHorizontalBox('Bytes-added participation pyramid', 'Share of active users in each positive bytes-added bucket', addLabels, [
+      { name: 'English Wikipedia', color: COL_EN, values: pE.addedShares, fmt: (v) => f1(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: pA.addedShares, fmt: (v) => f1(v) + '%' }
+    ]);
+    const editRows = editLabels.map((lbl, i) => [
+      `<b>${esc(lbl)}</b>`, h(f0(pE.edits[i])), h(pct(pE.editShares[i] / 100, 2)), h(f0(pA.edits[i])), h(pct(pA.editShares[i] / 100, 2))
+    ]);
+    const creRows = creLabels.map((lbl, i) => [
+      `<b>${esc(lbl)}</b>`, h(f0(pE.creations[i])), h(pct(pE.creationShares[i] / 100, 2)), h(f0(pA.creations[i])), h(pct(pA.creationShares[i] / 100, 2))
+    ]);
+    const addRows = addLabels.map((lbl, i) => [
+      `<b>${esc(lbl)}</b>`, h(f0(pE.added[i])), h(pct(pE.addedShares[i] / 100, 2)), h(f0(pA.added[i])), h(pct(pA.addedShares[i] / 100, 2))
+    ]);
+    return section('Editing-frequency pyramid — how many users do how much?',
+      'Average edits per active user are drawn upward by heavy-tailed power users. This section turns the user-level histograms into a participation pyramid: what share of active accounts make only one edit, and what share enter the 10+, 50+ or 1,000+ edit tiers? The same logic is applied to article creation and bytes added.',
+      `${cards}
+      <div class="mt14">${editChart}</div>
+      <div class="mt14">${chartGrid([chartCard('Edit-frequency buckets', 'User counts and shares within each bucket', tableBox(['Edits per active user', { label: 'English users', num: true }, { label: 'English share', num: true }, { label: 'Arabic users', num: true }, { label: 'Arabic share', num: true }], editRows)), chartCard('Article-creation buckets', 'User counts and shares within each bucket', tableBox(['Non-redirect creations', { label: 'English users', num: true }, { label: 'English share', num: true }, { label: 'Arabic users', num: true }, { label: 'Arabic share', num: true }], creRows))], 2)}</div>
+      <div class="mt14">${creChart}</div>
+      <div class="mt14">${chartGrid([chartCard('Bytes-added buckets', 'User counts and shares within each bucket', tableBox(['Bytes added', { label: 'English users', num: true }, { label: 'English share', num: true }, { label: 'Arabic users', num: true }, { label: 'Arabic share', num: true }], addRows))], 1)}</div>
+      <div class="mt14">${addChart}</div>
+      <div class="panel cs-note mt14"><p><b>Participation reading.</b> At the bottom of the pyramid, <b>${pct(pE.editShares[0] / 100, 1)}</b> of English active users and <b>${pct(pA.editShares[0] / 100, 1)}</b> of Arabic active users edited exactly once in 2026; <b>${pct(pctSum(pE.editShares, 3) / 100, 1)}</b> (English) and <b>${pct(pctSum(pA.editShares, 3) / 100, 1)}</b> (Arabic) reached at least 10 edits, and <b>${pct(pctSum(pE.editShares, 4) / 100, 1)}</b> vs <b>${pct(pctSum(pA.editShares, 4) / 100, 1)}</b> reached 50 edits. This skew explains why the median active user can have 1 edit while the mean is much higher — and why averages should always be read with the distributions in the next/previous sections.</p></div>`,
+      'productivity');
+  }
+
+  function renderScorecard(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const taE = topArticlesData(ctx.en), taA = topArticlesData(ctx.ar);
+    const nsE = namespacesData(ctx.en), nsA = namespacesData(ctx.ar);
+    const sides = [];
+    const rows = [];
+    function add(label, ev, av, fmt, opts = {}) {
+      const ratio = opts.raw ? div(ev, av) : div(av, ev);
+      const side = opts.raw ? (ev >= av ? 'English higher' : 'Arabic higher') : (ratio > 1.02 ? 'Arabic higher' : ratio < 0.98 ? 'English higher' : 'Nearly equal');
+      if (!opts.raw) sides.push(side);
+      rows.push([`<b>${esc(label)}</b>`, h(fmt(num(ev))), h(fmt(num(av))), h(opts.raw ? ratioFmt(ratio) + ' EN÷AR' : ratioCell(ratio)), `<span class="${side === 'Arabic higher' ? 'pos' : side === 'English higher' ? 'neg' : 'muted'}">${esc(side)}</span>`]);
+    }
+    add('Active users (raw count)', e.active, a.active, f0, { raw: true });
+    add('Edits per active user', e.editsPerUser, a.editsPerUser, f2);
+    add('Articles edited per active user', e.pagesPerUser, a.pagesPerUser, f2);
+    add('New articles per active user', e.creationsPerUser, a.creationsPerUser, f3);
+    add('New pages incl. redirects per active user', e.allCreationsPerUser, a.allCreationsPerUser, f3);
+    add('Bytes added per active user', e.addedPerUser, a.addedPerUser, (v) => bytes(v));
+    add('Net bytes per active user', e.netPerUser, a.netPerUser, (v) => bytes(v));
+    add('Creators as share of active users', e.creatorsShare, a.creatorsShare, (v) => pct(v, 2));
+    add('New non-redirect articles per creator', e.creationsPerCreator, a.creationsPerCreator, f2);
+    add('Average new-article size', e.avgCre, a.avgCre, (v) => f1(v) + ' B');
+    add('Average bytes added per edit', e.bytesPerEdit, a.bytesPerEdit, (v) => f1(v) + ' B');
+    add('Mean article length after edits', e.avgRev, a.avgRev, (v) => f1(v) + ' B');
+    add('Edits per edited article', e.editsPerPage, a.editsPerPage, f2);
+    add('Redirect share of new pages', e.redirectShare, a.redirectShare, (v) => pct(v, 2));
+    add('Average creation gap (minutes)', e.gapAvg, a.gapAvg, (v) => f1(v) + ' min');
+    add('Median creation gap (minutes)', e.gapMedian, a.gapMedian, (v) => f1(v) + ' min');
+    add('Top-10 editors’ share of annual edits', ctx.topStats.en[0].top10Share, ctx.topStats.ar[0].top10Share, (v) => pct(v, 2));
+    add('Average monthly top-20 article share of edits', taE.avgTop20Share, taA.avgTop20Share, (v) => pct(v, 2));
+    add('Bot share of all edits (all-accounts dataset)', ctx.botShareAll.en.edits, ctx.botShareAll.ar.edits, (v) => pct(v, 2));
+    add('Articles (namespace 0) share of all namespace revisions', (nsE.map.articles || {}).share || 0, (nsA.map.articles || {}).share || 0, (v) => pct(v, 2));
+    const arabHigher = sides.filter((s) => s === 'Arabic higher').length;
+    const engHigher = sides.filter((s) => s === 'English higher').length;
+    const table = tableBox(['Metric', { label: 'English Wikipedia', num: true }, { label: 'Arabic Wikipedia', num: true }, { label: 'Scale-adjusted ratio (AR ÷ EN)', num: true }, 'Higher value'], rows);
+    return section('Comparative scorecard — all key measures in one table',
+      'A compact reference card for the main scale-free comparisons. Higher is not better: a lower creation gap can mean faster creation, and different rates reflect community size, language, norms and bot policy rather than simple success or failure. Ratios compare Arabic ÷ English except the raw active-user row, which is English ÷ Arabic and explicitly labelled.',
+      `${statGrid([
+        statCard('Measures where Arabic Wikipedia is higher', `${arabHigher} / ${sides.length}`, 'Among scale-free measures in the scorecard', 'teal'),
+        statCard('Measures where English Wikipedia is higher', `${engHigher} / ${sides.length}`, 'Among scale-free measures in the scorecard', 'gold'),
+        statCard('Raw active-user ratio', ratioFmt(ctx.activeRatio) + ' EN', `${f0(e.active)} vs ${f0(a.active)} active users`, 'blue'),
+        statCard('Mean article length ratio', ratioFmt(div(e.avgRev, a.avgRev)) + ' EN', `${f1(e.avgRev)} vs ${f1(a.avgRev)} bytes`, 'pink')
+      ])}
+      <div class="mt14">${table}</div>
+      <div class="panel cs-note mt14"><p><b>How to use the scorecard.</b> Pick the question you care about, check whether the measure is a volume, a per-user rate, a per-article rate or a share, and then read the ratio column. A measure such as “new articles per active user” answers what a fixed-size active-editor population produces; “mean article length” answers what an average edited article looks like; “top-10 share” answers how concentrated editing is. No single row is a verdict on community health.</p></div>`,
+      'scorecard');
+  }
+
+  function renderFaq(ctx) {
+    const e = ctx.dE, a = ctx.dA, scale = ctx.activeRatio;
+    const taE = topArticlesData(ctx.en), taA = topArticlesData(ctx.ar);
+    const teE = topEditorsData(ctx.en, e), teA = topEditorsData(ctx.ar, a);
+    const caE = creatorProfileData(ctx.en), caA = creatorProfileData(ctx.ar);
+    const qa = [
+      ['Does English Wikipedia simply have more edits because it has more editors?',
+        `Yes for raw totals, no for per-editor intensity. English Wikipedia has <b>${ratioFmt(scale)}</b> more active users and <b>${ratioFmt(div(e.edits, a.edits))}</b> more raw edits, so its raw edit count is dominated by scale. Once active users are in the denominator, Arabic Wikipedia averages <b>${f2(a.editsPerUser)}</b> edits per active user versus <b>${f2(e.editsPerUser)}</b> on English Wikipedia — <b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b> higher. Both facts belong in the answer; see <a href="#normalization">normalization</a> and <a href="#intensity">intensity</a>.`],
+      ['Which project creates more new articles?',
+        `In raw numbers English Wikipedia creates more non-redirect articles (<b>${f0(e.n)}</b> vs <b>${f0(a.n)}</b>, ratio <b>${ratioFmt(div(e.n, a.n))}</b>). Per active user the ordering reverses strongly: Arabic Wikipedia creates <b>${f2(a.creationsPerUser)}</b> new articles per active user versus <b>${f3(e.creationsPerUser)}</b> on English Wikipedia (<b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b>). Per creator, Arabic creators average <b>${f2(a.creationsPerCreator)}</b> new articles versus <b>${f2(e.creationsPerCreator)}</b> (<b>${ratioFmt(div(a.creationsPerCreator, e.creationsPerCreator))}</b>). Redirects are a separate story: <b>${pct(e.redirectShare, 2)}</b> of English new pages are redirects versus <b>${pct(a.redirectShare, 2)}</b> on Arabic.`],
+      ['Why are English articles reported as longer?',
+        `Mean article length after edits is <b>${f1(e.avgRev)} bytes</b> on English Wikipedia versus <b>${f1(a.avgRev)} bytes</b> on Arabic Wikipedia — English is <b>${ratioFmt(div(e.avgRev, a.avgRev))}</b> longer in this metric. This is a length-of-revision statistic, not a quality score; it can reflect article maturity, topic mix, translation and community practice. Arabic new articles are larger on average (<b>${f1(a.avgCre)} B</b> vs <b>${f1(e.avgCre)} B</b>, <b>${ratioFmt(div(a.avgCre, e.avgCre))}</b> Arabic), which is a different measure from length after edits.`],
+      ['Why do Arabic Wikipedia creators create faster?',
+        `Descriptively, the average gap between consecutive non-redirect creations is <b>${f1(a.gapAvg)} minutes</b> on Arabic Wikipedia versus <b>${f1(e.gapAvg)} minutes</b> on English Wikipedia; the median gap is <b>${f1(a.gapMedian)} minutes</b> versus <b>${f1(e.gapMedian)} minutes</b>. This is a difference in observed creation timing, not evidence about why: editorial norms, translation workflows, topic focus, bot/tool use, backlog size and community size all differ. The distribution charts and per-group gap tables show how heterogeneous these gaps are.`],
+      ['How concentrated is editing among top users and top articles?',
+        `The top 10 English editors account for <b>${pct(ctx.topStats.en[0].top10Share, 2)}</b> of annual edits; the top 10 Arabic editors account for <b>${pct(ctx.topStats.ar[0].top10Share, 2)}</b>. Their panel averages are <b>${ratioFmt(teE.multipleOfOverallAvg)}</b> (English) and <b>${ratioFmt(teA.multipleOfOverallAvg)}</b> (Arabic) times the all-active-user average. On the article side, the top 20 articles capture an average of <b>${pct(taE.avgTop20Share, 2)}</b> of monthly English edits but <b>${pct(taA.avgTop20Share, 2)}</b> of monthly Arabic edits. The <a href="#top-editors">top editors</a>, <a href="#monthly-top">monthly leaders</a> and <a href="#top-articles">top articles</a> sections show the full tables.`],
+      ['How much do bots change the comparison?',
+        `A lot on edit volume and byte profile, less on active-user counts. In the all-accounts dataset bots account for <b>${pct(ctx.botShareAll.en.edits, 2)}</b> of English edits and <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> of Arabic edits; adding bots increases edits by <b>${signed(ctx.botEffect.en.editsPct * 100, 1)}%</b> on English Wikipedia and <b>${signed(ctx.botEffect.ar.editsPct * 100, 1)}%</b> on Arabic Wikipedia. This is why the default view excludes bots and why the <a href="#bots">bot sensitivity section</a> reports both datasets and lets the header switch toggle all pages.`],
+      ['Did excluding the partial December month change the conclusions?',
+        `No substantive change. The robustness check removes December and recomputes scale-free ratios for edits per user-month, creations per user-month, bytes added per user-month, mean article length and creations per 1,000 edits. The largest shift in the Arabic ÷ English ratio is modest and the signs and direction of every metric remain the same; see <a href="#correlations">monthly correlations & robustness</a>. December is still included in headline 2026 totals because the site is a year-to-date snapshot through ${esc(ctx.en.meta.latest_date || '')}.`],
+      ['Are the monthly correlations causal?',
+        `No. The correlation table uses 12 monthly observations, which is a small sample, and time series can share trends or seasonality. Pearson r values describe co-movement in this one year, not the effect of changing one variable. For example, English monthly edits and mean article length correlate negatively, but that does not mean adding edits shrinks articles; it may reflect which kinds of articles were edited in different months. Use the correlations as descriptive guides, not causal findings.`],
+      ['Is a higher number always better?',
+        `No. Higher edit volume can reflect a larger community, more maintenance or more bot activity; larger articles are not automatically higher quality; shorter creation gaps can mean faster workflows or lower review friction. A higher median editor retention or quality score would need data not present here. This case study compares descriptive activity rates under a shared definition; it does not rank the communities. See <a href="#limitations">limitations</a> for what the dataset does not measure.`],
+      ['What information is missing from this dataset?',
+        `The dataset covers namespace 0 editing only. It has no pageviews/readership, no article-quality ratings, no editor retention or newcomer-survival cohorts, no revert or deletion counts, no topic/demographic metadata and no total wiki article count or dump size. “Site footprint” here is distinct articles edited in 2026, not full corpus size. Top-user lists are limited to the top 10 per metric and top-20 monthly articles, so page-level and user-level totals here are lower bounds where stated.`]
+    ];
+    return section('Interpretive FAQ — answers to common questions',
+      'Ten direct questions readers often ask when comparing the two projects, answered with the numbers computed in this case study and links to the detailed sections.',
+      `<div class="cs-limit-grid">${qa.map(([q, ans], i) => `<div class="panel cs-note"><h3>Q${i + 1}. ${esc(q)}</h3><p>${ans}</p></div>`).join('')}</div>`,
+      'faq');
+  }
+
+  function renderReconciliation(ctx) {
+    const e = ctx.dE, a = ctx.dA;
+    const sumMonth = (D, field) => (D.meta.months || []).reduce((acc, ym) => acc + num((D.months[ym] && D.months[ym].summary || {})[field]), 0);
+    const defs = [
+      ['edits', 'Namespace 0 edits', e.edits, a.edits, f0],
+      ['creations', 'New pages incl. redirects', e.creations, a.creations, f0],
+      ['nonredirect_creations', 'New articles (non-redirect)', e.n, a.n, f0],
+      ['redirect_creations', 'Redirect pages created', e.redirects, a.redirects, f0],
+      ['added', 'Bytes added', e.added, a.added, bytes],
+      ['net', 'Net bytes', e.net, a.net, bytes],
+      ['minor', 'Minor edits', num(ctx.sE.minor), num(ctx.sA.minor), f0]
+    ];
+    const rows = defs.map(([field, label, enVal, arVal, fmt]) => {
+      const enM = sumMonth(ctx.en, field), arM = sumMonth(ctx.ar, field);
+      return [
+        `<b>${esc(label)}</b>`,
+        h(fmt(enVal)), h(fmt(enM)), h(`${signed(enM - enVal)} (${signed(div(enM - enVal, enVal) * 100, 2)}%)`),
+        h(fmt(arVal)), h(fmt(arM)), h(`${signed(arM - arVal)} (${signed(div(arM - arVal, arVal) * 100, 2)}%)`)
+      ];
+    });
+    const table = tableBox([
+      'Additive metric', { label: 'EN annual rollup', num: true }, { label: 'EN sum of months', num: true }, { label: 'EN difference', num: true },
+      { label: 'AR annual rollup', num: true }, { label: 'AR sum of months', num: true }, { label: 'AR difference', num: true }
+    ], rows);
+    const groupSum = (D, field) => (D.year.groups || []).reduce((acc, g) => acc + num(g[field]), 0);
+    const nonAdd = [
+      ['Active users (annual distinct vs sum of monthly active users)', f0(e.active), f0(sumMonth(ctx.en, 'active_users')), f0(a.active), f0(sumMonth(ctx.ar, 'active_users')), 'Sum across months counts returning editors once per month; annual distinct counts each editor once.'],
+      ['Articles edited (annual distinct vs sum of monthly pages)', f0(e.pages), f0(sumMonth(ctx.en, 'pages')), f0(a.pages), f0(sumMonth(ctx.ar, 'pages')), 'Monthly distinct pages overlap across months; summing them double-counts recurring pages.'],
+      ['Edits: sum of group rows vs annual rollup', f0(e.edits), f0(groupSum(ctx.en, 'edits')), f0(a.edits), f0(groupSum(ctx.ar, 'edits')), 'Group aggregates are built from monthly user rows; tiny drift can arise from independent query timings and rounding.'],
+      ['Active users: sum of group rows vs annual rollup', f0(e.active), f0(groupSum(ctx.en, 'users')), f0(a.active), f0(groupSum(ctx.ar, 'users')), 'Group classification is intended to partition all active users exactly once; differences are rounding/snapshot drift.']
+    ];
+    const nonTable = tableBox([
+      'Non-additive or cross-check', { label: 'EN annual', num: true }, { label: 'EN comparison value', num: true },
+      { label: 'AR annual', num: true }, { label: 'AR comparison value', num: true }, 'Why values differ'
+    ], nonAdd.map((r) => [`<b>${esc(r[0])}</b>`, h(r[1]), h(r[2]), h(r[3]), h(r[4]), esc(r[5])]));
+    return section('Data quality & reconciliation notes',
+      'Research transparency: exactly how the headline totals relate to the monthly and group-level tables, and where small differences come from. These checks help you trust the tables and understand why two valid views may differ in the last digits.',
+      `<div class="panel cs-note"><h3>1. Additive metrics: annual rollup vs sum of monthly summaries</h3>${table}<p class="small muted">Annual values come from the exact year_stats rollup query; monthly values are summed from the 12 monthly daily-stat rollups (January–November full months plus 27 loaded days of December in this snapshot). Small positive differences of a few units or a fraction of a percent reflect independent query execution times on a live analytics replica and rounding. Conclusions are unaffected.</p></div>
+      <div class="mt14">${chartCard('Non-additive and cross-check comparisons', 'Distinct users and distinct pages are not summable across months; group-row sums are shown to verify partitioning and surface tiny drift.', nonTable)}</div>
+      <div class="panel cs-callout mt14"><b>Snapshot & rounding notes.</b> The dataset covers 2026-01-01 through ${esc(ctx.en.meta.latest_date || '')} (${f0(ctx.en.meta.days_covered || 361)} days), with UTC date boundaries. December is partial. Top-user and top-article tables use the top-10/top-20 limits described in their sections, so sums there are lower bounds where noted. Percentages are rounded for display; ratios are computed from unrounded values first and then formatted. All raw files behind these tables are listed in the <a href="#appendix">appendix</a> and in <a href="DOCUMENTATION.md">English documentation</a> / <a href="arwiki/DOCUMENTATION.md">Arabic documentation</a>.</div>`,
+      'reconciliation');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -1864,6 +2200,7 @@
       renderHero(ctx),
       renderToc(),
       renderAbstract(ctx),
+      renderGuide(ctx),
       renderMethodology(ctx),
       renderHeadline(ctx),
       renderNormalization(ctx),
@@ -1875,12 +2212,17 @@
       renderActivity(ctx),
       renderConcentration(ctx),
       renderTopEditors(ctx),
+      renderTopCreators(ctx),
       renderMonthlyTop(ctx),
       renderTopArticles(ctx),
       renderGroupDistributions(ctx),
+      renderProductivity(ctx),
       renderCorrelations(ctx),
       renderNamespaces(ctx),
+      renderScorecard(ctx),
       renderBots(ctx),
+      renderFaq(ctx),
+      renderReconciliation(ctx),
       renderLimitations(ctx),
       renderConclusion(ctx),
       renderPages(ctx),
