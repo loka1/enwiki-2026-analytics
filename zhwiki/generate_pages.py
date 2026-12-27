@@ -28,25 +28,25 @@ TEMPLATE = """<!DOCTYPE html>
     <div class="topbar">
       <div class="brand"><span class="dot">📊</span> Chinese Wikipedia · 2026 Analytics</div>
       <nav class="topnav" aria-label="Main navigation">
-        <a href="index.html" data-nav="index">Home</a>
-        <a href="all.html" data-nav="all">All Year</a>
-        <a href="groups.html" data-nav="groups">Groups</a>
-        <a href="blocks.html" data-nav="blocks">Blocks</a>
-        <a href="top-2026.html" data-nav="top-year">Top Users</a>
-        <a href="../case-study.html" data-nav="case-study">Case Study</a>
-        <a href="../wikis.html">All Wikis</a>
+        <a href="index.html" data-nav="index">Overview</a>
+        <a href="all.html" data-nav="all">Year 2026</a>
+        <a href="groups.html" data-nav="groups">User groups</a>
+        <a href="blocks.html" data-nav="blocks">Block log</a>
+        <a href="top-2026.html" data-nav="top-year">Top editors</a>
+        <a href="../case-study.html" data-nav="case-study">Compare wikis</a>
+        <a href="../wikis.html">5-wiki hub</a>
         <details class="wiki-menu">
-          <summary>🌐 Wikis</summary>
+          <summary>🌐 Switch wiki</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">English Wikipedia</a>
             <a href="../arwiki/index.html">Arabic Wikipedia</a>
             <a href="../itwiki/index.html">Italian Wikipedia</a>
             <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
             <a href="../zhwiki/index.html">Chinese Wikipedia</a>
-            <a href="../wikis.html">5-Wiki Overview</a>
+            <a href="../wikis.html">5-wiki hub</a>
           </div>
         </details>
-        <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
+        <label class="bot-toggle" title="Show numbers with bot accounts included (default: bots are excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">Include bots</span>

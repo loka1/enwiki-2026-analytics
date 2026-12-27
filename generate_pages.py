@@ -26,15 +26,15 @@ TEMPLATE = """<!DOCTYPE html>
     <div class="topbar">
       <div class="brand"><span class="dot">📊</span> {brand}</div>
       <nav class="topnav" aria-label="Main navigation">
-        <a href="index.html" data-nav="index">Home</a>
-        <a href="all.html" data-nav="all">All Year</a>
-        <a href="groups.html" data-nav="groups">Groups</a>
-        <a href="blocks.html" data-nav="blocks">Blocks</a>
-        <a href="top-2026.html" data-nav="top-year">Top Users</a>
-        <a href="case-study.html" data-nav="case-study">Case Study</a>
-        <a href="wikis.html">All Wikis</a>
+        <a href="index.html" data-nav="index">Overview</a>
+        <a href="all.html" data-nav="all">Year 2026</a>
+        <a href="groups.html" data-nav="groups">User groups</a>
+        <a href="blocks.html" data-nav="blocks">Block log</a>
+        <a href="top-2026.html" data-nav="top-year">Top editors</a>
+        <a href="case-study.html" data-nav="case-study">Compare wikis</a>
+        <a href="wikis.html">5-wiki hub</a>
         <details class="wiki-menu">
-          <summary>🌐 Wikis</summary>
+          <summary>🌐 Switch wiki</summary>
           <div class="wiki-menu-list">
             <a href="index.html">English Wikipedia</a>
             <a href="arwiki/index.html">Arabic Wikipedia</a>
@@ -42,10 +42,10 @@ TEMPLATE = """<!DOCTYPE html>
             <a href="ukwiki/index.html">Ukrainian Wikipedia</a>
             <a href="zhwiki/index.html">Chinese Wikipedia</a>
             <div class="wiki-menu-sep"></div>
-            <a href="wikis.html">5-Wiki Overview</a>
+            <a href="wikis.html">5-wiki hub</a>
           </div>
         </details>{langswitch}
-        <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
+        <label class="bot-toggle" title="Show numbers with bot accounts included (default: bots are excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">Include bots</span>
@@ -91,7 +91,7 @@ def main():
     write_page("all.html", "All Year 2026", "Full-year 2026 analysis of English Wikipedia article namespace edits, creations, groups and distributions.", "all")
     write_page("groups.html", "User Groups", "English Wikipedia 2026 contributor analysis by user group tier.", "groups")
     write_page("top-2026.html", "Top Users 2026", "Top 10 English Wikipedia users of 2026 by edits, articles created and bytes added.", "top-year")
-    write_page("case-study.html", "Five Wikipedias in 2026", "Cross-wiki 2026 case study comparing English, Arabic, Italian, Ukrainian and Chinese Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", extra_scripts='<script src="five-wiki-case.js"></script>\n  ', langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
+    write_page("case-study.html", "Five Wikipedias in 2026", "Cross-wiki 2026 case study comparing English, Arabic, Italian, Ukrainian and Chinese Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", extra_scripts='<script src="five-wiki-case.js"></script>\n  <script src="five-wiki-case-part2.js"></script>\n  ', langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
     write_page("blocks.html", "Blocked Users & Moderation", "English Wikipedia 2026 block log analytics: block reasons, timing by month/week, targets, durations and AI-related blocks.", "blocks", script="blocks.js")
     write_page("wikis.html", "All Wikis — 5-Wiki Overview", "Cross-wiki 2026 overview of English, Arabic, Italian, Ukrainian and Chinese Wikipedia analytics.", "wikis", script="wikis.js", brand="Wikipedia 2026 Analytics · Five-Wiki Overview", sitename="Wikipedia 2026 Analytics")
     count += 7

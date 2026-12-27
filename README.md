@@ -31,8 +31,8 @@ Top navigation has a **🌐 Wikis** dropdown linking all five sites, an **All Wi
 
 The cross-wiki **Case Study** (`case-study.html`, plus Arabic RTL at `arwiki/case-study.html`) is **redesigned around all five wikis with Arabic Wikipedia as the explicit 1.00× baseline**. It has **36 sections in two parts**:
 - **Part 1 — Five-wiki comparison against the Arabic baseline (9 sections):** five-wiki abstract/executive summary, plain-language guide, five-project methodology, Arabic-baseline master comparison, content footprint & creation dynamics, community composition & participation, time/seasonality/rhythm, Arabic-baseline scorecard & rankings (16 scale-free indicators), and moderation/block logs/AI-related blocks. Every table/chart shows the wiki’s value and its ratio to Arabic.
-- **Part 2 — English vs Arabic deep dive (27 sections):** the original detailed two-project analyses retained for depth.
-Both language versions share the new `five-wiki-case.js` module and honor the global bot toggle and all five `blocks.json`/`data*.json` datasets.
+- **Part 2 — Detailed five-wiki tables & lists (27 sections):** every data table now has **one column per wiki** (English, Arabic, Italian, Ukrainian, Chinese), with Arabic Wikipedia marked as the 1.00× baseline. Covers raw totals, scaling to Arabic’s user base, intensity, content size, creation dynamics, groups, monthly and weekday rhythms, concentration, side-by-side top-10 editors/creators/monthly leaders/top articles, group distributions, participation levels, monthly correlations, namespaces, a full 22-measure scorecard, bot sensitivity, detailed block logs and AI-related blocks, FAQ, data checks, limitations, conclusion, page links and definitions.
+Both language versions share `five-wiki-case.js` + `five-wiki-case-part2.js` and honor the global bot toggle and all five `blocks.json`/`data*.json` datasets.
 
 ## English Wikipedia 2026 Analytics
 
@@ -57,7 +57,7 @@ Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering th
 | `groups.html` | Yearly user-group analysis: tier table, comparison charts, creation gaps, per-group user distributions/histograms, monthly trends, hourly heatmap |
 | `wikis.html` | Five-wiki overview hub: raw and scale-free comparison of English, Arabic, Italian, Ukrainian and Chinese Wikipedia, with block-log/AI summaries, seasonality chart and links to all project sites |
 | `case-study.html` | Long cross-wiki research-style case study (English default) comparing English and Arabic Wikipedia, normalized per 100,000 active users, same-population scaling, content-footprint normalization, creation dynamics, groups, monthly/activity rhythms, bot sensitivity, limitations, links to all analytics pages, and expanded research analyses: a plain-language reading guide, interpretive FAQ, comparative scorecard, deep top-editor and top-creator profiles, monthly leaderboard turnover and recurring top users, top-20 article concentration, within-group user distributions, editing-frequency participation pyramid, monthly Pearson correlations, December-exclusion robustness checks, namespace footprint context and data-quality reconciliation notes. Topbar language switch goes to the Arabic version |
-| `arwiki/case-study.html` | Arabic RTL version of the same cross-wiki case study, with matching charts, formulas and English/Arabic topbar switch; both case studies are redesigned as five-wiki comparisons against the Arabic baseline (Part 1, 6 thematic five-wiki sections) plus the English-vs-Arabic deep dive (Part 2) |
+| `arwiki/case-study.html` | Arabic RTL version of the same cross-wiki case study, with matching charts, formulas and English/Arabic topbar switch; every Part 1 and Part 2 table compares all five wikis against the Arabic baseline |
 | `blocks.html` | English Wikipedia 2026 block-log analytics: block volumes, monthly/weekly/weekday/hourly timing, reason categories, target types, durations/scope, and AI-related blocks |
 | `arwiki/blocks.html` | Arabic Wikipedia 2026 block-log analytics with the same categories, timing charts and AI-related block section |
 | `itwiki/blocks.html`, `ukwiki/blocks.html`, `zhwiki/blocks.html` | Italian, Ukrainian and Chinese Wikipedia block-log analytics with multilingual reason/AI keyword patterns |
@@ -136,7 +136,8 @@ python3 -m http.server 8080
 | `build_blocks.py` | Builds categorized block analytics (`blocks.json`, `arwiki/blocks.json`, `itwiki/blocks.json`, `ukwiki/blocks.json`, `zhwiki/blocks.json`) with English/Arabic/Italian/Ukrainian/Chinese keyword patterns |
 | `blocks.js` | Shared renderer for all five block analytics pages (`blocks.html`, `arwiki/blocks.html`, `itwiki/blocks.html`, `ukwiki/blocks.html`, `zhwiki/blocks.html`) |
 | `wikis.js` | Renderer for the five-wiki overview hub (`wikis.html`) |
-| `five-wiki-case.js` | Shared English/Arabic module for the redesigned case-study Part 1: hero, two-part TOC, five-wiki abstract/guide/methodology, Arabic-baseline master comparison, content, groups, time, scorecard and blocks sections |
+| `five-wiki-case.js` | Shared English/Arabic module for the case-study hero, two-part TOC, abstract, guide, methodology and Part 1 five-wiki sections (Arabic baseline) |
+| `five-wiki-case-part2.js` | Shared English/Arabic module for Part 2: all 27 detailed five-wiki tables and side-by-side lists, each with a column for every wiki and Arabic as the reference |
 | `style.css` | Shared dark theme and responsive layout |
 | `raw/` | Raw TSV query outputs |
 | `data.json` | Complete site dataset (bots included) |

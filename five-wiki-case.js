@@ -289,8 +289,8 @@
       <div class="eyebrow">${L('Cross-wiki research case study · 2026 · Five Wikipedias · Arabic baseline', 'دراسة حالة بحثية عابرة للويكيات · 2026 · خمس ويكيبيديات · المرجعية العربية')}</div>
       <h1>${L('Five Wikipedias in 2026 — Compared with Arabic Wikipedia as the Baseline', 'خمس ويكيبيديات في 2026 — مقارنةً بويكيبيديا العربية كمرجع')}</h1>
       <p class="subtitle">${L(
-        `A redesigned five-project comparison of article-namespace editing, new-article creation, content growth, contributor composition, temporal rhythms, moderation and AI-related blocks on <b>English</b>, <b>Arabic</b>, <b>Italian</b>, <b>Ukrainian</b> and <b>Chinese</b> Wikipedia. <b>Arabic Wikipedia is the common baseline</b>: its scale-free values are the reference <b>1.00×</b>, and every other project is shown both on its own scale and as a ratio to Arabic. <b>Part 1</b> compares all five projects across six thematic sections; <b>Part 2</b> keeps the detailed English-vs-Arabic deep dive. Totals across the five wikis: <b>${f0(totalActive)}</b> active users, <b>${compact(totalEdits)}</b> namespace 0 edits and <b>${f0(totalNew)}</b> new articles.`,
-        `مقارنة مُعاد تصميمها لخمسة مشاريع في تعديل نطاق المقالات، وإنشاء المقالات الجديدة، ونمو المحتوى، وتركيب المساهمين، والإيقاع الزمني، والإشراف، والمنع المرتبط بالذكاء الاصطناعي في ويكيبيديا <b>الإنجليزية</b> و<b>العربية</b> و<b>الإيطالية</b> و<b>الأوكرانية</b> و<b>الصينية</b>. <b>ويكيبيديا العربية هي المرجع المشترك</b>: قيمها المستقلة عن الحجم تمثل <b>1.00×</b>، ويُعرض كل مشروع آخر بمقياسه الخاص وكنسبة إلى العربية. <b>الجزء 1</b> يقارن المشاريع الخمسة عبر ستة أقسام موضوعية؛ و<b>الجزء 2</b> يحتفظ بالتحليل المعمّق التفصيلي بين الإنجليزية والعربية. الإجمالي عبر الويكيبيديات الخمس: <b>${f0(totalActive)}</b> مستخدمًا نشطًا، و<b>${compact(totalEdits)}</b> تعديلًا في نطاق المقالات، و<b>${f0(totalNew)}</b> مقالًا جديدًا.`
+        `A redesigned five-project comparison of article-namespace editing, new-article creation, content growth, contributor composition, temporal rhythms, moderation and AI-related blocks on <b>English</b>, <b>Arabic</b>, <b>Italian</b>, <b>Ukrainian</b> and <b>Chinese</b> Wikipedia. <b>Arabic Wikipedia is the common baseline</b>: its scale-free values are the reference <b>1.00×</b>, and every other project is shown both on its own scale and as a ratio to Arabic. <b>Part 1</b> compares all five projects across six thematic sections; <b>Part 2</b> adds detailed five-wiki tables and side-by-side lists for every theme, with a column for each wiki. Totals across the five wikis: <b>${f0(totalActive)}</b> active users, <b>${compact(totalEdits)}</b> namespace 0 edits and <b>${f0(totalNew)}</b> new articles.`,
+        `مقارنة مُعاد تصميمها لخمسة مشاريع في تعديل نطاق المقالات، وإنشاء المقالات الجديدة، ونمو المحتوى، وتركيب المساهمين، والإيقاع الزمني، والإشراف، والمنع المرتبط بالذكاء الاصطناعي في ويكيبيديا <b>الإنجليزية</b> و<b>العربية</b> و<b>الإيطالية</b> و<b>الأوكرانية</b> و<b>الصينية</b>. <b>ويكيبيديا العربية هي المرجع المشترك</b>: قيمها المستقلة عن الحجم تمثل <b>1.00×</b>، ويُعرض كل مشروع آخر بمقياسه الخاص وكنسبة إلى العربية. <b>الجزء 1</b> يقارن المشاريع الخمسة عبر ستة أقسام موضوعية؛ و<b>الجزء 2</b> يضيف جداول تفصيلية وقوائم جنبًا إلى جنب للويكيبيديات الخمس في كل موضوع، بعمود لكل ويكي. الإجمالي عبر الويكيبيديات الخمس: <b>${f0(totalActive)}</b> مستخدمًا نشطًا، و<b>${compact(totalEdits)}</b> تعديلًا في نطاق المقالات، و<b>${f0(totalNew)}</b> مقالًا جديدًا.`
       )}</p>
       <div class="cs-hero-grid">${cards}</div>
       <div class="pills">${pills.map((p) => `<span class="pill">${p}</span>`).join('')}</div>
@@ -320,62 +320,62 @@
     ['five-wiki-blocks', 'الإشراف وسجل المنع والمنع المرتبط بالذكاء الاصطناعي — خمس ويكيبيديات']
   ];
   const TOC_PART2_EN = [
-    ['headline', 'Headline comparison — raw volumes (English vs Arabic)'],
-    ['normalization', 'Normalization at equal user base'],
-    ['intensity', 'Intensity, efficiency & scale-free metrics'],
-    ['content-size', 'Content footprint & site-size normalization'],
-    ['creations', 'Article creation dynamics'],
-    ['groups', 'Editor groups & composition'],
-    ['monthly', 'Monthly dynamics & seasonality'],
-    ['activity', 'Activity rhythm — UTC hour & weekday'],
-    ['concentration', 'Top-user concentration'],
-    ['top-editors', 'Top editors — deep profile'],
-    ['top-creators', 'Top article creators — deep profile'],
-    ['monthly-top', 'Monthly leaders & recurring top users'],
-    ['top-articles', 'Top edited articles — where page edits concentrate'],
-    ['group-dist', 'Within-group inequality & user-level distributions'],
-    ['productivity', 'Editing-frequency pyramid — participation tiers'],
-    ['correlations', 'Monthly correlations & robustness checks'],
-    ['namespaces', 'Namespace footprint — informational context'],
-    ['scorecard', 'Comparative scorecard — all key measures (English vs Arabic)'],
-    ['bots', 'Bot sensitivity — excluded vs included'],
-    ['blocks', 'Blocked users & moderation — block logs, reasons and timing (English vs Arabic)'],
-    ['ai-blocks', 'AI-related blocks — LLM misuse, AI agents and generated content (English vs Arabic)'],
-    ['faq', 'Interpretive FAQ — common questions'],
-    ['reconciliation', 'Data quality & reconciliation notes'],
-    ['limitations', 'Limitations & threats to validity'],
-    ['conclusion', 'Conclusion & synthesis'],
-    ['pages', 'Explore all site pages'],
-    ['appendix', 'Appendix — formulas & definitions']
+    ['headline', 'Raw totals — all five wikis'],
+    ['normalization', 'What each wiki’s numbers would be at Arabic Wikipedia’s user base'],
+    ['intensity', 'Edits, creations and growth per active user — all five wikis'],
+    ['content-size', 'Article length, bytes added and content footprint — all five wikis'],
+    ['creations', 'How new articles are created — all five wikis'],
+    ['groups', 'Who does the editing — contributor groups in all five wikis'],
+    ['monthly', 'Month-by-month activity — all five wikis'],
+    ['activity', 'Time of day and day of week — all five wikis'],
+    ['concentration', 'How concentrated editing is — never users and top articles in all five wikis'],
+    ['top-editors', 'Top 10 editors in each wiki — side by side'],
+    ['top-creators', 'Top 10 article creators in each wiki — side by side'],
+    ['monthly-top', 'Top editor each month in each wiki'],
+    ['top-articles', 'Most-edited articles in each wiki — side by side'],
+    ['group-dist', 'Edits per user by contributor group — all five wikis'],
+    ['productivity', 'How many edits users make — participation levels in all five wikis'],
+    ['correlations', 'Monthly relationships and consistency checks — all five wikis'],
+    ['namespaces', 'Where edits happen outside articles — all five wikis'],
+    ['scorecard', 'Full 22-measure scorecard — all five wikis with Arabic Wikipedia rank'],
+    ['bots', 'How much bots change the numbers — all five wikis'],
+    ['blocks', 'Block logs, reasons, timing and targets — all five wikis'],
+    ['ai-blocks', 'AI-related blocks — all five wikis'],
+    ['faq', 'Common questions answered'],
+    ['reconciliation', 'Data checks and reconciliation — all five wikis'],
+    ['limitations', 'What these numbers can and cannot tell you'],
+    ['conclusion', 'Conclusion — what the five-wiki comparison shows'],
+    ['pages', 'Open every wiki’s pages and monthly lists'],
+    ['appendix', 'Formulas and definitions']
   ];
   const TOC_PART2_AR = [
-    ['headline', 'المقارنة الرئيسية — الأحجام الخام (الإنجليزية مقابل العربية)'],
-    ['normalization', 'التطبيع عند تعداد المستخدمين المتساوي'],
-    ['intensity', 'الكثافة والكفاءة والمقاييس المستقلة عن الحجم'],
-    ['content-size', 'البصمة المحتوائية والتطبيع بحجم الموقع'],
-    ['creations', 'ديناميكية إنشاء المقالات'],
-    ['groups', 'مجموعات المحررين وتكوينها'],
-    ['monthly', 'الديناميكية الشهرية والموسمية'],
-    ['activity', 'إيقاع النشاط — الساعة بتوقيت UTC واليوم'],
-    ['concentration', 'تركّز أفضل المستخدمين'],
-    ['top-editors', 'أفضل المحررين — ملف معمّق'],
-    ['top-creators', 'أكثر منشئي المقالات — ملف معمّق'],
-    ['monthly-top', 'المتصدرون شهريًا والمستخدمون المتكررون'],
-    ['top-articles', 'أكثر المقالات تعديلًا — أين تتركّز التعديلات'],
-    ['group-dist', 'عدم المساواة داخل المجموعات وتوزيعات المستخدمين'],
-    ['productivity', 'هرم تكرار التحرير — فئات المشاركة'],
-    ['correlations', 'الارتباطات الشهرية وفحوص المتانة'],
-    ['namespaces', 'البصمة في النطاقات — سياق معلوماتي'],
-    ['scorecard', 'بطاقة المقارنة — كل المقاييس الرئيسية (الإنجليزية مقابل العربية)'],
-    ['bots', 'حساسية البوتات — مستبعدة مقابل مضمنة'],
-    ['blocks', 'المستخدمون الممنوعون والإشراف — سجلات المنع والأسباب والتوقيت (الإنجليزية مقابل العربية)'],
-    ['ai-blocks', 'المنع المتعلق بالذكاء الاصطناعي — إساءة استخدام النماذج والوكلاء والمحتوى المولّد (الإنجليزية مقابل العربية)'],
-    ['faq', 'الأسئلة التفسيرية الشائعة'],
-    ['reconciliation', 'جودة البيانات وملاحظات المطابقة'],
-    ['limitations', 'القيود وتهديدات الصلاحية'],
-    ['conclusion', 'الاستنتاج والتوليف'],
-    ['pages', 'استكشاف جميع صفحات الموقع'],
-    ['appendix', 'الملحق — الصيغ والتعريفات']
+    ['headline', 'الأعداد الخام — الويكيبيديات الخمس'],
+    ['normalization', 'ماذا ستكون أرقام كل ويكي عند تعداد مستخدمي ويكيبيديا العربية؟'],
+    ['intensity', 'التعديلات والإنتاجات والنمو لكل مستخدم نشط — الويكيبيديات الخمس'],
+    ['content-size', 'طول المقالة والبايتات والبصمة المحتوائية — الويكيبيديات الخمس'],
+    ['creations', 'كيف تُنشأ المقالات الجديدة — الويكيبيديات الخمس'],
+    ['groups', 'من يقوم بالتحرير؟ مجموعات المساهمين في الويكيبيديات الخمس'],
+    ['monthly', 'النشاط شهرًا بشهر — الويكيبيديات الخمس'],
+    ['activity', 'ساعة اليوم ويوم الأسبوع — الويكيبيديات الخمس'],
+    ['concentration', 'ما مدى تركّز التحرير؟ كبار المستخدمين والمقالات في الويكيبيديات الخمس'],
+    ['top-editors', 'أفضل 10 محررين في كل ويكي — جنبًا إلى جنب'],
+    ['top-creators', 'أفضل 10 منشئي مقالات في كل ويكي — جنبًا إلى جنب'],
+    ['monthly-top', 'أفضل محرر في كل شهر لكل ويكي'],
+    ['top-articles', 'أكثر المقالات تعديلًا في كل ويكي — جنبًا إلى جنب'],
+    ['group-dist', 'التعديلات لكل مستخدم حسب مجموعة المساهمين — الويكيبيديات الخمس'],
+    ['productivity', 'كم تعديلًا يقوم به المستخدمون؟ مستويات المشاركة في الويكيبيديات الخمس'],
+    ['correlations', 'العلاقات الشهرية وفحوص الاتساق — الويكيبيديات الخمس'],
+    ['namespaces', 'أين تحدث التعديلات خارج المقالات — الويكيبيديات الخمس'],
+    ['scorecard', 'بطاقة كاملة بـ22 مقياسًا — الويكيبيديات الخمس مع ترتيب ويكيبيديا العربية'],
+    ['bots', 'كم تغيّر البوتات الأرقام؟ — الويكيبيديات الخمس'],
+    ['blocks', 'سجلات المنع والأسباب والتوقيت والأهداف — الويكيبيديات الخمس'],
+    ['ai-blocks', 'المنع المرتبط بالذكاء الاصطناعي — الويكيبيديات الخمس'],
+    ['faq', 'أسئلة شائعة بإجابات مباشرة'],
+    ['reconciliation', 'فحوص البيانات والمطابقة — الويكيبيديات الخمس'],
+    ['limitations', 'ما الذي تستطيع هذه الأرقام قوله وما لا تستطيع'],
+    ['conclusion', 'الخلاصة — ما تُظهره المقارنة بين الويكيبيديات الخمس'],
+    ['pages', 'افتح صفحات كل ويكي وقوائم الأشهر'],
+    ['appendix', 'الصيغ والتعريفات']
   ];
   function toc(lang) {
     const L = (en, ar) => T(lang, en, ar);
@@ -389,7 +389,7 @@
           <ol class="cs-toc-list">${p1.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ol>
         </div>
         <div class="cs-toc-part">
-          <div class="cs-toc-part-title">${L('Part 2 · English vs Arabic deep dive', 'الجزء 2 · التحليل المعمّق بين الإنجليزية والعربية')}</div>
+          <div class="cs-toc-part-title">${L('Part 2 · Detailed five-wiki tables & lists', 'الجزء 2 · جداول وقوائم تفصيلية للويكيبيديات الخمس')}</div>
           <ol class="cs-toc-list">${p2.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ol>
         </div>
       </div>
@@ -400,7 +400,7 @@
     if (part === 1) {
       return `<div class="cs-part" id="part-1"><span class="cs-part-num">${L('PART 1 · FIVE-WIKI COMPARISON', 'الجزء 1 · مقارنة الويكيبيديات الخمس')}</span><h2>${L('All five wikis, measured against Arabic Wikipedia', 'الويكيبيديات الخمس كافةً، مقيسةً مقابل ويكيبيديا العربية')}</h2><p>${L('This part puts English, Arabic, Italian, Ukrainian and Chinese Wikipedia on the same footing. Arabic Wikipedia is the reference baseline (1.00×); every section marks the Arabic values and shows how each other project compares with them.', 'يعرض هذا الجزء ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية على قدم المساواة. ويكيبيديا العربية هي المرجع (1.00×)؛ وتُبرز كل الأقسام القيم العربية وتُظهر كيف تقارن بها بقية المشاريع.')}</p></div>`;
     }
-    return `<div class="cs-part" id="part-2"><span class="cs-part-num">${L('PART 2 · ENGLISH VS ARABIC DEEP DIVE', 'الجزء 2 · تحليل معمّق: الإنجليزية مقابل العربية')}</span><h2>${L('Detailed two-project analyses', 'تحليلات تفصيلية بين مشروعين')}</h2><p>${L('The original English-vs-Arabic research sections are retained here for depth: raw normalization, group distributions, monthly leaders, top articles, correlations, block-log timing and AI-related blocks. All five-wiki comparisons are in Part 1 above.', 'تُحتفظ هنا بأقسام البحث الأصلية بين الإنجليزية والعربية للتعمق: التطبيع الخام، وتوزيعات المجموعات، والمتصدرون شهريًا، وأكثر المقالات تعديلًا، والارتباطات، وتوقيت سجل المنع، والمنع المرتبط بالذكاء الاصطناعي. أما مقارنات الويكيبيديات الخمس فهي في الجزء 1 أعلاه.')}</p></div>`;
+    return `<div class="cs-part" id="part-2"><span class="cs-part-num">${L('PART 2 · DETAILED FIVE-WIKI TABLES & LISTS', 'الجزء 2 · جداول وقوائم تفصيلية للويكيبيديات الخمس')}</span><h2>${L('Every theme in detail — one column per wiki', 'كل موضوع بالتفصيل — عمود لكل ويكي')}</h2><p>${L('Every table below has one column for each of the five wikis, with Arabic Wikipedia marked as the 1.00× baseline. This part also includes side-by-side top-10 editors, top-10 creators, monthly leaders, most-edited articles, block reasons and timing, bot effects, data checks and a full 22-measure scorecard.', 'كل جدول أدناه فيه عمود لكل ويكي من الويكيبيديات الخمس، مع تمييز ويكيبيديا العربية كمرجع 1.00×. ويتضمن هذا الجزء أيضًا أفضل 10 محررين وأفضل 10 منشئين والمتصدرين شهريًا وأكثر المقالات تعديلًا وأسباب المنع وتوقيته وآثار البوتات وفحوص البيانات وبطاقة كاملة بـ22 مقياسًا.')}</p></div>`;
   }
 
   /* ---------- abstract ---------- */
@@ -489,10 +489,10 @@
       [L('Time & rhythm', 'الزمن والإيقاع'), '#five-wiki-time'],
       [L('Scorecard & rankings', 'بطاقة التقييم والترتيب'), '#five-wiki-scorecard'],
       [L('Moderation & AI blocks', 'الإشراف ومنع الذكاء الاصطناعي'), '#five-wiki-blocks'],
-      [L('English vs Arabic deep dive', 'التحليل المعمّق إنجليزية/عربية'), '#part-2']
+      [L('Detailed five-wiki tables & lists', 'جداول وقوائم تفصيلية للويكيبيديات الخمس'), '#part-2']
     ];
     return section(L('How to read this case study — plain-language guide', 'كيف تقرأ دراسة الحالة — دليل مبسّط'),
-      L('A short orientation for readers who want the logic before the tables. Part 1 compares all five wikis with Arabic as the baseline; Part 2 keeps the detailed English-vs-Arabic deep dive.', 'توجيه مختصر لمن يريد المنطق قبل الجداول. يقارن الجزء 1 الويكيبيديات الخمس مع العربية كمرجع؛ ويحتفظ الجزء 2 بالتحليل المعمّق بين الإنجليزية والعربية.'),
+      L('A short orientation for readers who want the logic before the tables. Part 1 compares all five wikis with Arabic as the baseline; Part 2 adds detailed five-wiki tables and side-by-side lists, always with one column per wiki.', 'توجيه مختصر لمن يريد المنطق قبل الجداول. يقارن الجزء 1 الويكيبيديات الخمس مع العربية كمرجع؛ ويضيف الجزء 2 جداول تفصيلية وقوائم جنبًا إلى جنب للويكيبيديات الخمس، بعمود لكل ويكي دائمًا.'),
       `<div class="cs-method-grid">${cards.map(([h, p]) => `<div class="panel cs-note"><h3>${esc(h)}</h3><p>${p}</p></div>`).join('')}</div>
       <div class="panel cs-callout mt14"><b>${L('Quick reading map.', 'خريطة قراءة سريعة.')}</b> ${map.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join(' · ')}</div>`,
       'guide');
@@ -997,5 +997,14 @@
     ].join('');
   }
 
-  window.FiveWikiCase = { hero, toc, partDivider, part1, abstract, guide, methodology, part2Divider: (lang) => partDivider(lang, 2) };
+  window.FiveWikiCase = {
+    hero, toc, partDivider, part1, abstract, guide, methodology, part2Divider: (lang) => partDivider(lang, 2),
+    _u: {
+      C, MONTHS_EN, MONTHS_AR, WEEK_EN, WEEK_AR, esc, num, div, f0, f1, f2, f3, pct, compact, bytes,
+      ratioFmt, h, c, T, pagePath, statCard, statGrid, section, chartCard, chartGrid, tableBox,
+      chartLegend, horizontalBox, lineBox, summary, nr, derived, groupProfile, topMetrics,
+      activityProfile, buildList, baseline, maxBy, minBy, rankOf, nameLink, ratioTag,
+      monthName, weekName, aiCatLabel, reasonLabel
+    }
+  };
 })();

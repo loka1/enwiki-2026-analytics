@@ -2522,7 +2522,9 @@
       botShareAll, botEffect,
       topStats: { en: topStats(en), ar: topStats(ar) },
       blocks: ALL.blocks,
-      datasets: { en: ALL.en[mode], ar: ALL.ar[mode], it: ALL.it[mode], uk: ALL.uk[mode], zh: ALL.zh[mode] }
+      datasets: { en: ALL.en[mode], ar: ALL.ar[mode], it: ALL.it[mode], uk: ALL.uk[mode], zh: ALL.zh[mode] },
+      datasetsAll: { en: ALL.en.all, ar: ALL.ar.all, it: ALL.it.all, uk: ALL.uk.all, zh: ALL.zh.all },
+      datasetsNobot: { en: ALL.en.nobots, ar: ALL.ar.nobots, it: ALL.it.nobots, uk: ALL.uk.nobots, zh: ALL.zh.nobots }
     };
   }
 
@@ -2541,33 +2543,7 @@
       renderMethodology(ctx),
       window.FiveWikiCase.part1(ctx, 'ar'),
       window.FiveWikiCase.part2Divider('ar'),
-      renderHeadline(ctx),
-      renderNormalization(ctx),
-      renderIntensity(ctx),
-      renderContentSize(ctx),
-      renderCreations(ctx),
-      renderGroups(ctx),
-      renderMonthly(ctx),
-      renderActivity(ctx),
-      renderConcentration(ctx),
-      renderTopEditors(ctx),
-      renderTopCreators(ctx),
-      renderMonthlyTop(ctx),
-      renderTopArticles(ctx),
-      renderGroupDistributions(ctx),
-      renderProductivity(ctx),
-      renderCorrelations(ctx),
-      renderNamespaces(ctx),
-      renderScorecard(ctx),
-      renderBots(ctx),
-      renderBlocks(ctx),
-      renderAiBlocks(ctx),
-      renderFaq(ctx),
-      renderReconciliation(ctx),
-      renderLimitations(ctx),
-      renderConclusion(ctx),
-      renderPages(ctx),
-      renderAppendix(ctx)
+      window.FiveWikiCase.part2(ctx, 'ar')
     ].join('');
     $('#main').innerHTML = html;
     $('#main').style.display = '';

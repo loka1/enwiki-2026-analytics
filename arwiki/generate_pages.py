@@ -26,15 +26,15 @@ TEMPLATE = """<!DOCTYPE html>
     <div class="topbar">
       <div class="brand"><span class="dot">📊</span> Arabic Wikipedia · 2026 Analytics</div>
       <nav class="topnav" aria-label="Main navigation">
-        <a href="index.html" data-nav="index">Home</a>
-        <a href="all.html" data-nav="all">All Year</a>
-        <a href="groups.html" data-nav="groups">Groups</a>
-        <a href="blocks.html" data-nav="blocks">Blocks</a>
-        <a href="top-2026.html" data-nav="top-year">Top Users</a>
-        <a href="../case-study.html">Case Study</a>
-        <a href="../wikis.html">All Wikis</a>
+        <a href="index.html" data-nav="index">Overview</a>
+        <a href="all.html" data-nav="all">Year 2026</a>
+        <a href="groups.html" data-nav="groups">User groups</a>
+        <a href="blocks.html" data-nav="blocks">Block log</a>
+        <a href="top-2026.html" data-nav="top-year">Top editors</a>
+        <a href="../case-study.html">Compare wikis</a>
+        <a href="../wikis.html">5-wiki hub</a>
         <details class="wiki-menu">
-          <summary>🌐 Wikis</summary>
+          <summary>🌐 Switch wiki</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">English Wikipedia</a>
             <a href="index.html">Arabic Wikipedia</a>
@@ -42,10 +42,10 @@ TEMPLATE = """<!DOCTYPE html>
             <a href="../ukwiki/index.html">Ukrainian Wikipedia</a>
             <a href="../zhwiki/index.html">Chinese Wikipedia</a>
             <div class="wiki-menu-sep"></div>
-            <a href="../wikis.html">5-Wiki Overview</a>
+            <a href="../wikis.html">5-wiki hub</a>
           </div>
         </details>
-        <label class="bot-toggle" title="Toggle whether bot accounts are included in all statistics (default: excluded)">
+        <label class="bot-toggle" title="Show numbers with bot accounts included (default: bots are excluded)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">Include bots</span>
@@ -96,15 +96,15 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
     <div class="topbar">
       <div class="brand"><span class="dot">📊</span> دراسة حالة · خمس ويكيبيديات 2026</div>
       <nav class="topnav" aria-label="التنقل الرئيسي">
-        <a href="index.html">الرئيسية</a>
-        <a href="all.html">العام كامل</a>
-        <a href="groups.html">المجموعات</a>
-        <a href="top-2026.html">أفضل المستخدمين</a>
-        <a href="case-study.html" class="active" data-nav="case-study">دراسة الحالة</a>
+        <a href="index.html">نظرة عامة</a>
+        <a href="all.html">2026 بالأرقام</a>
+        <a href="groups.html">مجموعات المستخدمين</a>
+        <a href="top-2026.html">أفضل المحررين</a>
+        <a href="case-study.html" class="active" data-nav="case-study">مقارنة الويكيبيديا الخمس</a>
         <a href="blocks.html">سجل المنع</a>
-        <a href="../wikis.html">جميع الويكيبيديا</a>
+        <a href="../wikis.html">الويكيبيديا الخمس</a>
         <details class="wiki-menu">
-          <summary>🌐 الويكيبيديا</summary>
+          <summary>🌐 تبديل الويكي</summary>
           <div class="wiki-menu-list">
             <a href="../index.html">الإنجليزية</a>
             <a href="index.html">العربية</a>
@@ -112,11 +112,11 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
             <a href="../ukwiki/index.html">الأوكرانية</a>
             <a href="../zhwiki/index.html">الصينية</a>
             <div class="wiki-menu-sep"></div>
-            <a href="../wikis.html">نظرة عامة على الويكيبيديا الخمس</a>
+            <a href="../wikis.html">مركز الويكيبيديا الخمس</a>
           </div>
         </details>
         <span class="lang-switch" aria-label="اللغة"><a href="../case-study.html" hreflang="en">English</a><span class="active">العربية</span></span>
-        <label class="bot-toggle" title="تبديل تضمين حسابات البوتات في جميع الإحصائيات (افتراضيًا: مستبعدة)">
+        <label class="bot-toggle" title="عرض الأرقام مع أو بدون حسابات البوت (افتراضيًا: بدون بوتات)">
           <input type="checkbox" id="includeBotsToggle" />
           <span class="bots-track"><span class="bots-thumb"></span></span>
           <span class="bots-label">تضمين البوتات</span>
@@ -130,6 +130,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
     <footer id="footer" class="footer"></footer>
   </div>
   <script src="../five-wiki-case.js"></script>
+  <script src="../five-wiki-case-part2.js"></script>
   <script src="case-study-ar.js"></script>
 </body>
 </html>
