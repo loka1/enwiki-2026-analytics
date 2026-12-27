@@ -1,6 +1,15 @@
-# English Wikipedia — 2026 Edit & Article Analytics
+# Wikipedia 2026 Analytics — English & Arabic
 
-🌐 **Live site (GitHub Pages):** https://loka1.github.io/enwiki-2026-analytics/
+Single repository and single GitHub Pages site hosting both projects with the same dark theme, layout and English LTR interface.
+
+| Project | Live URL | Source & docs |
+|---|---|---|
+| **English Wikipedia (enwiki)** | https://loka1.github.io/enwiki-2026-analytics/ | Root files: `fetch_data.py`, `build_data.py`, `generate_pages.py`, `app.js`, `style.css`, `DOCUMENTATION.md` |
+| **Arabic Wikipedia (arwiki)** | https://loka1.github.io/enwiki-2026-analytics/arwiki/ | `arwiki/`: `arwiki/fetch_data.py`, `arwiki/build_data.py`, `arwiki/generate_pages.py`, `arwiki/app.js`, `arwiki/style.css`, `arwiki/DOCUMENTATION.md` |
+
+Top navigation links allow switching between the English and Arabic sites.
+
+## English Wikipedia 2026 Analytics
 
 Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering the **2026 full year** (year-to-date through the latest available replica timestamp).
 
@@ -35,6 +44,8 @@ Users are classified into one primary tier (highest role) so group averages do n
 8. Bots
 
 Autoconfirmed is approximated per date/month: registered account at least 4 days old with at least 10 edits (or explicit confirmed/autoconfirmed group).
+
+Temporary accounts (`user_is_temp = 1` / names matching `~YYYY-NNNNN-NN`) are classified as anonymous/temporary, not as new registered editors.
 
 ## Metrics
 
@@ -84,3 +95,11 @@ python3 -m http.server 8080
 - New article counts use `page_is_redirect = 0` for primary “articles created” metrics; redirect creations are reported separately.
 - “Articles edited” for group/month user averages is the sum of per-user distinct pages in namespace 0; site-wide monthly “articles edited” uses `COUNT(DISTINCT rev_page)`.
 - Top-user pages intentionally list usernames (as requested); all group pages show aggregate averages/distributions only.
+
+
+## Arabic Wikipedia 2026 Analytics
+
+The Arabic Wikipedia project lives under `arwiki/` and is served at **https://loka1.github.io/enwiki-2026-analytics/arwiki/** with the same theme.
+
+- 2026 headline totals: **4,212,103** namespace 0 edits, **57,066** non-redirect articles created (**84,732** pages incl. redirects), **44,214** active users.
+- Full details and rebuild instructions: [`arwiki/README.md`](arwiki/README.md) and [`arwiki/DOCUMENTATION.md`](arwiki/DOCUMENTATION.md).

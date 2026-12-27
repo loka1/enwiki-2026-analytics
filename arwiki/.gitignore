@@ -1,0 +1,6 @@
+raw/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+data_test*.json

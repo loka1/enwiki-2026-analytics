@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import statistics
 from collections import defaultdict, Counter
 from pathlib import Path
@@ -141,8 +142,15 @@ def month_last_day(ym):
     return dt.datetime(y, m, calendar.monthrange(y, m)[1])
 
 
-def classify(actor_user, groups, editcount, registration, ref_date):
-    if actor_user in (None, 0, "0", ""):
+TEMP_NAME_RE = re.compile(r"^~\d{4}-\d+-\d+$")
+
+
+def is_temp_name(name):
+    return bool(name and TEMP_NAME_RE.match(str(name).strip()))
+
+
+def classify(actor_user, groups, editcount, registration, ref_date, name=""):
+    if actor_user in (None, 0, "0", "") or is_temp_name(name):
         return "anonymous"
     if "bot" in groups:
         return "bot"
@@ -369,7 +377,7 @@ def parse_monthly_users(path, groups_by_user, ym):
             len_sum = to_int(p[12])
             minor = to_int(p[13])
             gset = groups_by_user.get(actor_user, set()) if actor_user else set()
-            grp = classify(actor_user, gset, editcount, registration, ref_date)
+            grp = classify(actor_user, gset, editcount, registration, ref_date, name)
             if actor_user in (None, 0):
                 grp = "anonymous"
             row = {
@@ -787,7 +795,7 @@ def year_group_stats(year_users, groups_by_user, year_creations):
     for aid, v in year_users.items():
         actor_user, name, editcount, registration = v[0], v[1], v[2], v[3]
         gset = groups_by_user.get(actor_user, set()) if actor_user else set()
-        grp = classify(actor_user, gset, editcount, registration, YEAR_REF)
+        grp = classify(actor_user, gset, editcount, registration, YEAR_REF, name)
         if actor_user in (None, 0):
             grp = "anonymous"
         actor_group[aid] = grp
@@ -1077,9 +1085,12 @@ def main():
         })
         month_summaries.append({
             "month": ym, "label": month_summary["label"], "days": month_days,
+            "first_date": month_summary["first_date"], "last_date": month_summary["last_date"],
             "edits": month_total.get("edits", 0), "pages": month_total.get("pages", 0),
             "creations": month_total.get("creations", 0),
             "nonredirect_creations": creation_summary.get("nonredirect_creations", 0),
+            "redirect_creations": creation_summary.get("redirect_creations", 0),
+            "redirect_share": creation_summary.get("redirect_share", 0),
             "added": month_total.get("added", 0), "net": month_total.get("net", 0),
             "active_users": month_total.get("active_users", 0),
             "avg_revision_size": month_total.get("avg_revision_size", 0),

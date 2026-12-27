@@ -31,7 +31,7 @@ def month_bounds(ym):
 # SQL classification shared with Python build (must stay in sync)
 GROUP_CASE = """
 CASE
-  WHEN a.actor_user IS NULL THEN 'anonymous'
+  WHEN u.user_is_temp = 1 OR a.actor_user IS NULL THEN 'anonymous'
   WHEN ug.is_bot = 1 THEN 'bot'
   WHEN ug.is_high = 1 THEN 'high_privilege'
   WHEN ug.is_sysop = 1 THEN 'sysop'
@@ -144,7 +144,7 @@ def sql_daily_group_hour(start, end):
     return f"""
 SELECT
   x.d, {GROUP_CASE.strip()} AS grp, x.h,
-  COUNT(*) AS edits,
+  SUM(x.edits) AS edits,
   SUM(x.creations) AS creations,
   SUM(x.added) AS added,
   SUM(x.net) AS net
@@ -152,6 +152,7 @@ FROM (
   SELECT r.rev_actor,
     DATE(r.rev_timestamp) AS d,
     HOUR(r.rev_timestamp) AS h,
+    COUNT(*) AS edits,
     SUM(r.rev_parent_id = 0) AS creations,
     SUM(GREATEST({delta}, 0)) AS added,
     SUM({delta}) AS net
