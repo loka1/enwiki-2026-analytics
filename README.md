@@ -32,6 +32,8 @@ Static HTML + JSON analytics site for **English Wikipedia (enwiki)** covering th
 | `groups.html` | Yearly user-group analysis: tier table, comparison charts, creation gaps, per-group user distributions/histograms, monthly trends, hourly heatmap |
 | `case-study.html` | Long cross-wiki research-style case study (English default) comparing English and Arabic Wikipedia, normalized per 100,000 active users, same-population scaling, content-footprint normalization, creation dynamics, groups, monthly/activity rhythms, bot sensitivity, limitations, links to all analytics pages, and expanded research analyses: a plain-language reading guide, interpretive FAQ, comparative scorecard, deep top-editor and top-creator profiles, monthly leaderboard turnover and recurring top users, top-20 article concentration, within-group user distributions, editing-frequency participation pyramid, monthly Pearson correlations, December-exclusion robustness checks, namespace footprint context and data-quality reconciliation notes. Topbar language switch goes to the Arabic version |
 | `arwiki/case-study.html` | Arabic RTL version of the same cross-wiki case study, with matching charts, formulas and English/Arabic topbar switch |
+| `blocks.html` | English Wikipedia 2026 block-log analytics: block volumes, monthly/weekly/weekday/hourly timing, reason categories, target types, durations/scope, and AI-related blocks |
+| `arwiki/blocks.html` | Arabic Wikipedia 2026 block-log analytics with the same categories, timing charts and AI-related block section |
 
 ## User groups (exclusive primary tiers)
 
@@ -93,7 +95,10 @@ python3 -m http.server 8080
 | `generate_pages.py` | Generates all static HTML shells from one template |
 | `app.js` | Client-side rendering, charts, tables, heatmaps, routing for all English/Arabic analytics pages |
 | `case-study.js` | Client-side renderer for the English `case-study.html`; fetches all four cross-wiki datasets, renders normalized comparison, charts and toggle behavior |
-| `arwiki/case-study-ar.js` | Arabic renderer for `arwiki/case-study.html`; same four datasets and charts with Arabic RTL prose |
+| `arwiki/case-study-ar.js` | Arabic renderer for `arwiki/case-study.html`; same datasets and charts with Arabic RTL prose |
+| `fetch_blocks.py` | Fetches 2026 block-log events (`logging` + `comment`) for enwiki and arwiki from Toolforge into `raw/blocks_*.tsv` |
+| `build_blocks.py` | Builds categorized block analytics (`blocks.json`, `arwiki/blocks.json`): reasons, monthly/weekly time series, targets, durations, unblocks and AI-related blocks |
+| `blocks.js` | Shared renderer for both block analytics pages (`blocks.html`, `arwiki/blocks.html`) |
 | `style.css` | Shared dark theme and responsive layout |
 | `raw/` | Raw TSV query outputs |
 | `data.json` | Complete site dataset (bots included) |

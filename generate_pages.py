@@ -29,6 +29,7 @@ TEMPLATE = """<!DOCTYPE html>
         <a href="index.html" data-nav="index">Home</a>
         <a href="all.html" data-nav="all">All Year</a>
         <a href="groups.html" data-nav="groups">Groups</a>
+        <a href="blocks.html" data-nav="blocks">Blocks</a>
         <a href="top-2026.html" data-nav="top-year">Top Users</a>
         <a href="case-study.html" data-nav="case-study">Case Study</a>
         <a href="arwiki/index.html">Arabic Wikipedia</a>{langswitch}
@@ -76,7 +77,8 @@ def main():
     write_page("groups.html", "User Groups", "English Wikipedia 2026 contributor analysis by user group tier.", "groups")
     write_page("top-2026.html", "Top Users 2026", "Top 10 English Wikipedia users of 2026 by edits, articles created and bytes added.", "top-year")
     write_page("case-study.html", "English vs Arabic Wikipedia 2026", "Cross-wiki 2026 case study comparing English and Arabic Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
-    count += 5
+    write_page("blocks.html", "Blocked Users & Moderation", "English Wikipedia 2026 block log analytics: block reasons, timing by month/week, targets, durations and AI-related blocks.", "blocks", script="blocks.js")
+    count += 6
 
     for ym in months:
         y, m = map(int, ym.split("-"))

@@ -9,6 +9,7 @@ Static analytics site for **Arabic Wikipedia (arwiki)** covering the **2026 full
 - **Other namespaces:** reported separately in the namespace breakdown section only; they do not enter core statistics.
 - **UI language:** English LTR, same theme/layout as enwiki site.
 - **Bot toggle:** header switch **Include bots** (default OFF) switches every page between `data-nobot.json` (bot-excluded) and `data.json` (all accounts).
+- **Block log analytics:** `blocks.html` (rendered by `blocks.js` from `blocks.json`) covers the 2026 block log for Arabic Wikipedia: monthly/ISO-week/weekday/UTC-hour timing, reason categories, top cleaned summaries, target types, duration buckets, scope, unblocks and a dedicated AI-related block section. The shared pipeline lives at the repository root in `fetch_blocks.py` and `build_blocks.py`; the cross-wiki case study has matching `blocks` and `ai-blocks` sections.
 - **Cross-wiki case study:** every Arabic page header links to `../case-study.html` (English default, LTR research-style comparison of Arabic and English Wikipedia, normalized per 100,000 active users and per article-edited footprint, with links to both sites' pages and charts). The Arabic RTL version is `arwiki/case-study.html`, rendered by `arwiki/case-study-ar.js`, with the same expanded analyses (plain-language guide, FAQ, scorecard, top editors/creators, monthly leaders, top articles, distributions, participation pyramid, correlations/robustness, namespaces and reconciliation notes); both case-study pages have an **English / العربية** switch in the topbar, with English as the default header target.
 - **User groups:** mutually exclusive primary tiers (highest role) to prevent double counting.
 - **Top user leaderboards:** separate HTML pages per month (and one yearly page). Group pages show averages/distributions, not user profiles.
@@ -137,4 +138,4 @@ python3 generate_pages.py
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 390 HTML pages (389 standard analytics pages + `case-study.html` Arabic RTL case study) + `data.json`, `data-nobot.json`, `app.js`, `case-study-ar.js`, `style.css`.
+Open `http://localhost:8080` (HTTP is needed because `data.json` is fetched). Generated files: 391 HTML pages (389 standard analytics pages + `case-study.html` Arabic RTL case study + `blocks.html`) + `data.json`, `data-nobot.json`, `blocks.json`, `app.js`, `blocks.js`, `case-study-ar.js`, `style.css`.

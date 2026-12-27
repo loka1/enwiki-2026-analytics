@@ -464,6 +464,7 @@
       ['group-dist', 'Within-group inequality & user-level distributions'], ['productivity', 'Editing-frequency pyramid — participation tiers'],
       ['correlations', 'Monthly correlations & robustness checks'], ['namespaces', 'Namespace footprint — informational context'],
       ['scorecard', 'Comparative scorecard — all key measures'], ['bots', 'Bot sensitivity — excluded vs included'],
+      ['blocks', 'Blocked users & moderation — block logs, reasons and timing'], ['ai-blocks', 'AI-related blocks — LLM misuse, AI agents and generated content'],
       ['faq', 'Interpretive FAQ — common questions'], ['reconciliation', 'Data quality & reconciliation notes'],
       ['limitations', 'Limitations & threats to validity'], ['conclusion', 'Conclusion & synthesis'],
       ['pages', 'Explore all site pages'], ['appendix', 'Appendix — formulas & definitions']
@@ -2135,6 +2136,252 @@
       'reconciliation');
   }
 
+  const MONTH_SHORT_CS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const HOURS_CS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  function blockCatLabel(B, key) {
+    const c = ((B.reasons && B.reasons.categories) || []).find((x) => x.key === key)
+      || ((B.ai && B.ai.categories) || []).find((x) => x.key === key);
+    return c ? c.label : key;
+  }
+  function blockAiCatLabel(B, key) {
+    const c = ((B.ai && B.ai.categories) || []).find((x) => x.key === key);
+    return c ? c.label : key;
+  }
+  function blockTargetLabel(B, key) {
+    const c = ((B.target_types) || []).find((x) => x.key === key)
+      || ((B.ai && B.ai.target_types) || []).find((x) => x.key === key);
+    return c ? c.label : key;
+  }
+  function renderBlocks(ctx) {
+    const be = ctx.blocks.en, ba = ctx.blocks.ar;
+    const se = be.summary, sa = ba.summary;
+    const ae = ctx.dE.active, aa = ctx.dA.active;
+    const perE = div(se.block_actions, ae) * 100000, perA = div(sa.block_actions, aa) * 100000;
+    const aiE = be.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const aiA = ba.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const topE = (be.reasons.categories || [])[0] || { label: '—', share: 0, count: 0 };
+    const topA = (ba.reasons.categories || [])[0] || { label: '—', share: 0, count: 0 };
+    const tempE = ((be.target_types || []).find((x) => x.key === 'temporary_account') || { share: 0, count: 0 });
+    const tempA = ((ba.target_types || []).find((x) => x.key === 'temporary_account') || { share: 0, count: 0 });
+    const ipE = ((be.target_types || []).find((x) => x.key === 'ip_address') || { count: 0 }).count + ((be.target_types || []).find((x) => x.key === 'ip_range') || { count: 0 }).count;
+    const ipA = ((ba.target_types || []).find((x) => x.key === 'ip_address') || { count: 0 }).count + ((ba.target_types || []).find((x) => x.key === 'ip_range') || { count: 0 }).count;
+    const cards = statGrid([
+      statCard('Block actions (raw)', `${f0(se.block_actions)} EN · ${f0(sa.block_actions)} AR`, `New blocks: ${f0(se.new_blocks)} EN · ${f0(sa.new_blocks)} AR`, 'gold', 'Block-log actions block + reblock in 2026.'),
+      statCard('Block actions per 100k active users', `${f0(perE)} EN · ${f0(perA)} AR`, `${ratioFmt(div(perA, perE))} AR ÷ EN · active-user denominator ${ctx.modeLabel.toLowerCase()}`, 'teal'),
+      statCard('Unblocks per new block', `${pct(se.unblocks_per_new_block, 2)} EN · ${pct(sa.unblocks_per_new_block, 2)} AR`, `${f0(se.unblocks)} vs ${f0(sa.unblocks)} unblocks`, 'blue'),
+      statCard('Unique blocked targets per 100k active users', `${f0(div(se.unique_block_targets, ae) * 100000)} EN · ${f0(div(sa.unique_block_targets, aa) * 100000)} AR`, `${f0(se.unique_block_targets)} vs ${f0(sa.unique_block_targets)} unique targets`, 'purple'),
+      statCard('Temporary accounts share of block actions', `${pct(tempE.share, 1)} EN · ${pct(tempA.share, 1)} AR`, `${f0(tempE.count)} vs ${f0(tempA.count)} blocks`, 'green'),
+      statCard('IP addresses + IP ranges share', `${pct(div(ipE, se.block_actions), 1)} EN · ${pct(div(ipA, sa.block_actions), 1)} AR`, `${f0(ipE)} vs ${f0(ipA)} IP/range block actions`, 'pink'),
+      statCard('Top reason category share', `${pct(topE.share, 1)} EN · ${pct(topA.share, 1)} AR`, `EN: ${topE.label} · AR: ${topA.label}`, 'orange'),
+      statCard('AI-related block actions', `${f0(aiE.count)} EN · ${f0(aiA.count)} AR`, `${pct(aiE.share_of_block_actions, 2)} vs ${pct(aiA.share_of_block_actions, 2)} of block actions`, 'gold')
+    ]);
+    const metricDefs = [
+      ['Block actions (block + reblock)', f0(se.block_actions), f0(sa.block_actions), 'EN raw ÷ AR raw = ' + ratioFmt(div(se.block_actions, sa.block_actions))],
+      ['New blocks (action = block)', f0(se.new_blocks), f0(sa.new_blocks), ''],
+      ['Reblocks (action = reblock)', f0(se.reblocks), f0(sa.reblocks), ''],
+      ['Unblocks (action = unblock)', f0(se.unblocks), f0(sa.unblocks), ''],
+      ['Hidden / other / NULL action', f0(se.other_actions), f0(sa.other_actions), ''],
+      ['Unique blocked targets', f0(se.unique_block_targets), f0(sa.unique_block_targets), 'EN ÷ AR = ' + ratioFmt(div(se.unique_block_targets, sa.unique_block_targets))],
+      ['Block actions per day', f2(se.block_actions_per_day), f2(sa.block_actions_per_day), ''],
+      ['Block actions per 100k active users', f0(perE), f0(perA), 'AR ÷ EN = ' + ratioFmt(div(perA, perE))],
+      ['Partial blocks', `${f0(se.partial_blocks)} (${pct(div(se.partial_blocks, se.block_actions), 1)})`, `${f0(sa.partial_blocks)} (${pct(div(sa.partial_blocks, sa.block_actions), 1)})`, ''],
+      ['Indefinite blocks', `${f0(se.indefinite_blocks)} (${pct(div(se.indefinite_blocks, se.block_actions), 1)})`, `${f0(sa.indefinite_blocks)} (${pct(div(sa.indefinite_blocks, sa.block_actions), 1)})`, ''],
+      ['Temporary accounts blocked', `${f0(tempE.count)} (${pct(tempE.share, 1)})`, `${f0(tempA.count)} (${pct(tempA.share, 1)})`, ''],
+      ['Registered accounts blocked', `${f0(((be.target_types || []).find((x) => x.key === 'registered_account') || { count: 0 }).count)}`, `${f0(((ba.target_types || []).find((x) => x.key === 'registered_account') || { count: 0 }).count)}`, ''],
+      ['AI-related block actions', `${f0(aiE.count)} (${pct(aiE.share_of_block_actions, 2)})`, `${f0(aiA.count)} (${pct(aiA.share_of_block_actions, 2)})`, `Per 100k active: ${f1(div(aiE.count, ae) * 100000)} EN vs ${f1(div(aiA.count, aa) * 100000)} AR`]
+    ];
+    const summaryTable = tableBox(['Block-log metric', { label: 'English Wikipedia', num: true }, { label: 'Arabic Wikipedia', num: true }, 'Interpretation'], metricDefs.map((r) => [`<b>${esc(r[0])}</b>`, h(r[1]), h(r[2]), esc(r[3])]));
+    const monthLbls = be.monthly.map((m) => MONTH_SHORT_CS[Number(m.month.split('-')[1]) - 1] || m.month);
+    const monthShareE = be.monthly.map((m) => div(m.block_actions, se.block_actions) * 100);
+    const monthShareA = ba.monthly.map((m) => div(m.block_actions, sa.block_actions) * 100);
+    const weekKeys = [];
+    const eWmap = {}, aWmap = {};
+    be.weekly.forEach((w) => { eWmap[w.iso_week] = w; weekKeys.push(w.iso_week); });
+    ba.weekly.forEach((w) => { aWmap[w.iso_week] = w; if (!weekKeys.includes(w.iso_week)) weekKeys.push(w.iso_week); });
+    weekKeys.sort((x, y) => x - y);
+    const weekLabels = weekKeys.map((w) => 'W' + String(w).padStart(2, '0'));
+    const weekShareE = weekKeys.map((w) => div((eWmap[w] || {}).block_actions || 0, se.block_actions) * 100);
+    const weekShareA = weekKeys.map((w) => div((aWmap[w] || {}).block_actions || 0, sa.block_actions) * 100);
+    const wdShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const wdShareE = be.weekday.map((d) => div(d.block_actions, se.block_actions) * 100);
+    const wdShareA = ba.weekday.map((d) => div(d.block_actions, sa.block_actions) * 100);
+    const hrShareE = be.hourly.map((d) => div(d.block_actions, se.block_actions) * 100);
+    const hrShareA = ba.hourly.map((d) => div(d.block_actions, sa.block_actions) * 100);
+    const timeCharts = chartGrid([
+      lineBox('Monthly share of annual block actions', 'Each month’s block actions ÷ annual total; shape compares moderation seasonality', [
+        { name: 'English Wikipedia', values: monthShareE, color: COL_EN, fill: true },
+        { name: 'Arabic Wikipedia', values: monthShareA, color: COL_AR, fill: true }
+      ], monthLbls, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'monthly block share' }),
+      lineBox('Weekly share of annual block actions', 'Each ISO week’s block actions ÷ annual total; 52 ISO weeks of 2026', [
+        { name: 'English Wikipedia', values: weekShareE, color: COL_EN, fill: false },
+        { name: 'Arabic Wikipedia', values: weekShareA, color: COL_AR, fill: false }
+      ], weekLabels, { fmtY: (v) => f1(v) + '%', maxLabels: 18, aria: 'weekly block share' }),
+      lineBox('Share of block actions by weekday (UTC)', 'Monday-start weeks; each day’s block actions ÷ annual total', [
+        { name: 'English Wikipedia', values: wdShareE, color: COL_EN, fill: false },
+        { name: 'Arabic Wikipedia', values: wdShareA, color: COL_AR, fill: false }
+      ], wdShort, { fmtY: (v) => f1(v) + '%', maxLabels: 7, aria: 'weekday block share' }),
+      lineBox('Share of block actions by UTC hour', 'Each hour’s block actions ÷ annual total', [
+        { name: 'English Wikipedia', values: hrShareE, color: COL_EN, fill: true },
+        { name: 'Arabic Wikipedia', values: hrShareA, color: COL_AR, fill: true }
+      ], HOURS_CS, { fmtY: (v) => f2(v) + '%', maxLabels: 24, aria: 'hourly block share' })
+    ], 2);
+    const monthRows = be.monthly.map((em, i) => {
+      const am = ba.monthly[i] || {};
+      return [
+        `<b>${esc(em.label)}</b>`,
+        h(f0(em.new_blocks)), h(f0(em.reblocks)), h(f0(em.block_actions)), h(f0(div(em.block_actions, ae) * 100000)), h(f0(em.ai_blocks || 0)),
+        h(f0(am.new_blocks || 0)), h(f0(am.block_actions || 0)), h(f0(div((am.block_actions || 0), aa) * 100000)), h(f0(am.ai_blocks || 0))
+      ];
+    });
+    const monthTable = tableBox([
+      'Month', { label: 'EN new blocks', num: true }, { label: 'EN reblocks', num: true }, { label: 'EN block actions', num: true }, { label: 'EN per 100k active', num: true }, { label: 'EN AI blocks', num: true },
+      { label: 'AR new blocks', num: true }, { label: 'AR block actions', num: true }, { label: 'AR per 100k active', num: true }, { label: 'AR AI blocks', num: true }
+    ], monthRows);
+    const catKeys = [];
+    const catMapE = {}, catMapA = {};
+    (be.reasons.categories || []).forEach((c) => { catMapE[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    (ba.reasons.categories || []).forEach((c) => { catMapA[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    catKeys.sort((a, b) => Math.max((catMapA[b] || { share: 0 }).share, (catMapE[b] || { share: 0 }).share) - Math.max((catMapA[a] || { share: 0 }).share, (catMapE[a] || { share: 0 }).share));
+    const catLabels = catKeys.map((k) => blockCatLabel(be, k));
+    const reasonChart = groupedHorizontalBox('Block reason categories — share of block actions', 'Primary automated reason category; share of all block + reblock actions', catLabels.slice(0, 12), [
+      { name: 'English Wikipedia', color: COL_EN, values: catKeys.slice(0, 12).map((k) => ((catMapE[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: catKeys.slice(0, 12).map((k) => ((catMapA[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' }
+    ]);
+    const reasonRows = catKeys.map((k) => {
+      const e = catMapE[k] || { count: 0, share: 0 }, a = catMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(blockCatLabel(be, k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    });
+    const reasonTable = tableBox(['Reason category', { label: 'EN block actions', num: true }, { label: 'EN share', num: true }, { label: 'AR block actions', num: true }, { label: 'AR share', num: true }], reasonRows);
+    const rawTopTable = (B, title) => {
+      const rows = (B.reasons.top_raw || []).slice(0, 8).map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<span title="${esc(x.reason)}">${esc(x.reason)}</span>`,
+        c(esc(blockCatLabel(B, x.category))),
+        h(f0(x.count)), h(pct(x.share, 2))
+      ]);
+      return chartCard(title, 'Top cleaned block summaries and their category', tableBox(['#', 'Block summary (cleaned)', 'Category', { label: 'Count', num: true }, { label: 'Share', num: true }], rows));
+    };
+    const reasonRawGrid = chartGrid([rawTopTable(be, 'Top block reasons — English Wikipedia'), rawTopTable(ba, 'Top block reasons — Arabic Wikipedia')], 1);
+    const targetKeys = ['registered_account', 'temporary_account', 'ip_address', 'ip_range', 'unknown'];
+    const targetMapE = {}, targetMapA = {};
+    (be.target_types || []).forEach((t) => { targetMapE[t.key] = t; });
+    (ba.target_types || []).forEach((t) => { targetMapA[t.key] = t; });
+    const targetChart = groupedHorizontalBox('Who is blocked — target type shares', 'Share of block actions by inferred target type', targetKeys.map((k) => blockTargetLabel(be, k)), [
+      { name: 'English Wikipedia', color: COL_EN, values: targetKeys.map((k) => ((targetMapE[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: targetKeys.map((k) => ((targetMapA[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' }
+    ]);
+    const targetTable = tableBox(['Target type', { label: 'EN count', num: true }, { label: 'EN share', num: true }, { label: 'AR count', num: true }, { label: 'AR share', num: true }], targetKeys.map((k) => {
+      const e = targetMapE[k] || { count: 0, share: 0 }, a = targetMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(blockTargetLabel(be, k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    const durKeys = ['indefinite', 'up_to_1_day', '2_to_7_days', '8_to_31_days', '32_to_365_days', 'over_1_year', 'unknown'];
+    const durMapE = {}, durMapA = {};
+    (be.durations || []).forEach((t) => { durMapE[t.key] = t; });
+    (ba.durations || []).forEach((t) => { durMapA[t.key] = t; });
+    const durLabel = (key) => ((be.durations || []).find((x) => x.key === key) || { label: key }).label;
+    const durationTable = tableBox(['Duration bucket', { label: 'EN block actions', num: true }, { label: 'EN share', num: true }, { label: 'AR block actions', num: true }, { label: 'AR share', num: true }], durKeys.map((k) => {
+      const e = durMapE[k] || { count: 0, share: 0 }, a = durMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(durLabel(k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    const aiMonthlyE = (aiE.monthly || []).map((m, i) => div(m.count || 0, (be.monthly[i] || {}).block_actions || 1) * 100);
+    const aiMonthlyA = (aiA.monthly || []).map((m, i) => div(m.count || 0, (ba.monthly[i] || {}).block_actions || 1) * 100);
+    const aiCatKeys = [];
+    const aiCatE = {}, aiCatA = {};
+    (aiE.categories || []).forEach((c) => { aiCatE[c.key] = c; if (!aiCatKeys.includes(c.key)) aiCatKeys.push(c.key); });
+    (aiA.categories || []).forEach((c) => { aiCatA[c.key] = c; if (!aiCatKeys.includes(c.key)) aiCatKeys.push(c.key); });
+    aiCatKeys.sort((a, b) => Math.max((aiCatE[b] || { count: 0 }).count, (aiCatA[b] || { count: 0 }).count) - Math.max((aiCatE[a] || { count: 0 }).count, (aiCatA[a] || { count: 0 }).count));
+    const aiCatLabel = (k) => { const c = (aiE.categories || []).find((x) => x.key === k) || (aiA.categories || []).find((x) => x.key === k); return c ? c.label : k; };
+    const aiReasonFromData = (B) => ((B.ai && B.ai.top_raw) || []).slice(0, 8);
+    const aiRawTable = (B, title) => {
+      const rows = aiReasonFromData(B).map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<span title="${esc(x.reason)}">${esc(x.reason)}</span>`,
+        c(esc(blockAiCatLabel(B, x.category))),
+        h(f0(x.count)), h(pct(x.share, 2))
+      ]);
+      return chartCard(title, 'Top cleaned AI-related block summaries', tableBox(['#', 'AI-related block summary (cleaned)', 'AI subcategory', { label: 'Count', num: true }, { label: 'Share of AI blocks', num: true }], rows));
+    };
+    return section('Blocked users & moderation — block logs, reasons and timing',
+      `MediaWiki block-log analysis for both wikis in 2026. Counts are raw log events (<code>block</code> + <code>reblock</code> = block actions; unblocks and hidden entries separate). Per-100k rates use the currently selected active-user denominator (${ctx.modeLabel.toLowerCase()}: ${f0(ae)} EN, ${f0(aa)} AR). Full dedicated pages: <a href="blocks.html">English Wikipedia blocks</a> and <a href="arwiki/blocks.html">Arabic Wikipedia blocks</a>.`,
+      `${cards}
+      <div class="mt14">${summaryTable}</div>
+      <div class="panel cs-note mt14"><p><b>Key block-log findings.</b> English Wikipedia records <b>${f0(se.block_actions)}</b> block actions versus <b>${f0(sa.block_actions)}</b> on Arabic Wikipedia — <b>${ratioFmt(div(se.block_actions, sa.block_actions))}</b> more raw block actions. Once normalized by active users, the gap narrows dramatically: <b>${f0(perE)}</b> vs <b>${f0(perA)}</b> block actions per 100,000 active users (<b>${ratioFmt(div(perA, perE))}</b> Arabic ÷ English). The reason mix differs: the top English category is <b>${esc(topE.label)}</b> (${pct(topE.share, 1)}), while the top Arabic category is <b>${esc(topA.label)}</b> (${pct(topA.share, 1)}). Target composition is very different: temporary accounts are <b>${pct(tempE.share, 1)}</b> of English block actions vs <b>${pct(tempA.share, 1)}</b> of Arabic, while IP addresses/ranges are <b>${pct(div(ipE, se.block_actions), 1)}</b> vs <b>${pct(div(ipA, sa.block_actions), 1)}</b>.</p></div>
+      <div class="mt14">${timeCharts}</div>
+      <div class="mt14">${monthTable}</div>
+      <div class="mt14">${reasonChart}</div>
+      <div class="mt14">${reasonTable}</div>
+      <div class="mt14">${reasonRawGrid}</div>
+      <div class="mt14">${chartGrid([targetChart, chartCard('Target type table', 'Counts and shares of block actions', targetTable)], 2)}</div>
+      <div class="mt14">${chartCard('Duration buckets comparison', 'Parsed duration buckets for block + reblock actions', durationTable)}</div>`,
+      'blocks');
+  }
+
+  function renderAiBlocks(ctx) {
+    const be = ctx.blocks.en, ba = ctx.blocks.ar;
+    const ae = ctx.dE.active, aa = ctx.dA.active;
+    const aiE = be.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const aiA = ba.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const peakE = (aiE.monthly || []).slice().sort((x, y) => y.count - x.count)[0] || { label: '—', count: 0 };
+    const peakA = (aiA.monthly || []).slice().sort((x, y) => y.count - x.count)[0] || { label: '—', count: 0 };
+    const topAiE = (aiE.categories || [])[0] || { label: '—', share: 0, count: 0 };
+    const topAiA = (aiA.categories || [])[0] || { label: '—', share: 0, count: 0 };
+    const cards = statGrid([
+      statCard('AI-related block actions (raw)', `${f0(aiE.count)} EN · ${f0(aiA.count)} AR`, `Total in 2026; English raw ÷ Arabic = ${ratioFmt(div(aiE.count, aiA.count))}`, 'pink'),
+      statCard('Share of all block actions', `${pct(aiE.share_of_block_actions, 2)} EN · ${pct(aiA.share_of_block_actions, 2)} AR`, `${f0(be.summary.block_actions)} vs ${f0(ba.summary.block_actions)} total block actions`, 'gold'),
+      statCard('AI-related blocks per 100k active users', `${f1(div(aiE.count, ae) * 100000)} EN · ${f1(div(aiA.count, aa) * 100000)} AR`, `${ratioFmt(div(div(aiE.count, ae), div(aiA.count, aa)))} English vs Arabic`, 'teal'),
+      statCard('Peak AI-related month', `${esc(peakE.label)} EN · ${esc(peakA.label)} AR`, `${f0(peakE.count)} vs ${f0(peakA.count)} AI-related blocks`, 'purple'),
+      statCard('Top AI subcategory', `${pct(topAiE.share, 1)} EN · ${pct(topAiA.share, 1)} AR`, `EN: ${topAiE.label} · AR: ${topAiA.label}`, 'blue'),
+      statCard('AI-related target mix', `${f0(((aiE.target_types || []).find((x) => x.key === 'registered_account') || { share: 0 }).count)} EN · ${f0(((aiA.target_types || []).find((x) => x.key === 'registered_account') || { share: 0 }).count)} AR`, `Registered-account AI blocks; see tables for other target types`, 'green')
+    ]);
+    const monthLbls = be.monthly.map((m) => MONTH_SHORT_CS[Number(m.month.split('-')[1]) - 1] || m.month);
+    const aiMonthShareE = (aiE.monthly || []).map((m, i) => div(m.count || 0, (be.monthly[i] || {}).block_actions || 1) * 100);
+    const aiMonthShareA = (aiA.monthly || []).map((m, i) => div(m.count || 0, (ba.monthly[i] || {}).block_actions || 1) * 100);
+    const monthChart = lineBox('AI-related blocks as a share of monthly block actions', 'AI-related block actions ÷ all block actions in the same month (UTC)', [
+      { name: 'English Wikipedia', values: aiMonthShareE, color: COL_EN, fill: true },
+      { name: 'Arabic Wikipedia', values: aiMonthShareA, color: COL_AR, fill: true }
+    ], monthLbls, { fmtY: (v) => f2(v) + '%', maxLabels: 12, aria: 'AI-related block share by month' });
+    const catKeys = [];
+    const catE = {}, catA = {};
+    (aiE.categories || []).forEach((c) => { catE[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    (aiA.categories || []).forEach((c) => { catA[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    const aiCatLabel = (k) => { const c = (aiE.categories || []).find((x) => x.key === k) || (aiA.categories || []).find((x) => x.key === k); return c ? c.label : k; };
+    const aiCatChart = groupedHorizontalBox('AI-related block subcategories', 'Share of all block actions in that wiki (both on same % scale)', catKeys.map(aiCatLabel), [
+      { name: 'English Wikipedia', color: COL_EN, values: catKeys.map((k) => div((catE[k] || { count: 0 }).count, be.summary.block_actions) * 100), fmt: (v) => f2(v) + '%' },
+      { name: 'Arabic Wikipedia', color: COL_AR, values: catKeys.map((k) => div((catA[k] || { count: 0 }).count, ba.summary.block_actions) * 100), fmt: (v) => f2(v) + '%' }
+    ]);
+    const aiCatRows = catKeys.map((k) => {
+      const e = catE[k] || { count: 0, share: 0 }, a = catA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(aiCatLabel(k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    });
+    const aiCatTable = tableBox(['AI-related subcategory', { label: 'EN count', num: true }, { label: 'EN share of EN AI blocks', num: true }, { label: 'AR count', num: true }, { label: 'AR share of AR AI blocks', num: true }], aiCatRows);
+    const aiRawCard = (B, title) => {
+      const rows = ((B.ai && B.ai.top_raw) || []).slice(0, 8).map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<span title="${esc(x.reason)}">${esc(x.reason)}</span>`,
+        c(esc(blockAiCatLabel(B, x.category))),
+        h(f0(x.count)), h(pct(x.share, 2))
+      ]);
+      return chartCard(title, 'Top cleaned AI-related block summaries', tableBox(['#', 'AI-related block summary (cleaned)', 'AI subcategory', { label: 'Count', num: true }, { label: 'Share of AI blocks', num: true }], rows));
+    };
+    const targetRowsFor = (B) => (B.ai.target_types || []).map((t) => ({ label: t.label, count: t.count, share: t.share }));
+    const aiTargetTable = tableBox(['AI target type', { label: 'EN count', num: true }, { label: 'EN share', num: true }, { label: 'AR count', num: true }, { label: 'AR share', num: true }], ['registered_account', 'temporary_account', 'ip_address', 'ip_range', 'unknown'].map((key) => {
+      const e = (aiE.target_types || []).find((x) => x.key === key) || { count: 0, share: 0 };
+      const a = (aiA.target_types || []).find((x) => x.key === key) || { count: 0, share: 0 };
+      const label = ((aiE.target_types || []).find((x) => x.key === key) || (aiA.target_types || []).find((x) => x.key === key) || { label: key }).label;
+      return [`<b>${esc(label)}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    const diffCats = (aiE.categories || []).map((c) => `${c.label}: ${f0(c.count)}`).slice(0, 5);
+    return section('AI-related blocks — LLM misuse, AI agents and AI-generated content',
+      `Dedicated analysis of block actions whose summaries mention AI, LLMs / large language models, ChatGPT / OpenAI, AI agents, AI bots, AI slop/spam or AI-generated content, in either English or Arabic wording. Keyword matching is recall-oriented and depends on what the blocking administrator wrote in the summary; it cannot detect undocumented AI use. Full block-log page: <a href="blocks.html#ai">English Wikipedia blocks — AI section</a> / <a href="arwiki/blocks.html#ai">Arabic Wikipedia blocks — AI section</a>.`,
+      `${cards}
+      <div class="mt14">${monthChart}</div>
+      <div class="mt14">${chartGrid([aiCatChart, chartCard('AI subcategory comparison', 'Counts and shares of each wiki’s AI-related block actions', aiCatTable)], 1)}</div>
+      <div class="mt14">${chartCard('AI-related target types', 'Target mix of AI-related block actions', aiTargetTable)}</div>
+      <div class="mt14">${chartGrid([aiRawCard(be, 'Top AI-related block reasons — English Wikipedia'), aiRawCard(ba, 'Top AI-related block reasons — Arabic Wikipedia')], 1)}</div>
+      <div class="panel cs-note mt14"><p><b>AI-block reading.</b> English Wikipedia has <b>${f0(aiE.count)}</b> AI-related block actions (<b>${pct(aiE.share_of_block_actions, 2)}</b> of block actions; <b>${f1(div(aiE.count, ae) * 100000)}</b> per 100k active users), peaking in <b>${esc(peakE.label)}</b> (${f0(peakE.count)} blocks). Its top AI subcategory is <b>${esc(topAiE.label)}</b> (${pct(topAiE.share, 1)} of AI blocks). Arabic Wikipedia has <b>${f0(aiA.count)}</b> AI-related block actions (<b>${pct(aiA.share_of_block_actions, 2)}</b>; <b>${f1(div(aiA.count, aa) * 100000)}</b> per 100k active users), peaking in <b>${esc(peakA.label)}</b> (${f0(peakA.count)}). Because block summaries are free text, these counts reflect both the incidence of AI-related abuse <i>and</i> whether administrators mention AI in block rationales; Arabic Wikipedia’s small count (${f0(aiA.count)}) should be interpreted as documented AI-related block rationales in 2026, not proof of lower underlying AI abuse.</p></div>`,
+      'ai-blocks');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -2185,7 +2432,8 @@
       mode, modeLabel: mode === 'all' ? 'Bots included' : 'Bots excluded (default)',
       en, ar, sE, sA, dE, dA, activeRatio,
       botShareAll, botEffect,
-      topStats: { en: topStats(en), ar: topStats(ar) }
+      topStats: { en: topStats(en), ar: topStats(ar) },
+      blocks: ALL.blocks
     };
   }
 
@@ -2221,6 +2469,8 @@
       renderNamespaces(ctx),
       renderScorecard(ctx),
       renderBots(ctx),
+      renderBlocks(ctx),
+      renderAiBlocks(ctx),
       renderFaq(ctx),
       renderReconciliation(ctx),
       renderLimitations(ctx),
@@ -2275,7 +2525,8 @@
     if (ALL) return Promise.resolve(ALL);
     const urls = {
       enAll: 'data.json', enNo: 'data-nobot.json',
-      arAll: 'arwiki/data.json', arNo: 'arwiki/data-nobot.json'
+      arAll: 'arwiki/data.json', arNo: 'arwiki/data-nobot.json',
+      blocksEn: 'blocks.json', blocksAr: 'arwiki/blocks.json'
     };
     return Promise.all(Object.entries(urls).map(([key, url]) => fetch(url).then((r) => {
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -2284,7 +2535,8 @@
       const o = Object.fromEntries(entries);
       ALL = {
         en: { all: o.enAll, nobots: o.enNo },
-        ar: { all: o.arAll, nobots: o.arNo }
+        ar: { all: o.arAll, nobots: o.arNo },
+        blocks: { en: o.blocksEn, ar: o.blocksAr }
       };
       return ALL;
     });

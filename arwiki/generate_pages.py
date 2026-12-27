@@ -29,6 +29,7 @@ TEMPLATE = """<!DOCTYPE html>
         <a href="index.html" data-nav="index">Home</a>
         <a href="all.html" data-nav="all">All Year</a>
         <a href="groups.html" data-nav="groups">Groups</a>
+        <a href="blocks.html" data-nav="blocks">Blocks</a>
         <a href="top-2026.html" data-nav="top-year">Top Users</a>
         <a href="../case-study.html">Case Study</a>
         <a href="../index.html">English Wikipedia</a>
@@ -45,7 +46,7 @@ TEMPLATE = """<!DOCTYPE html>
     <main id="main" style="display:none"></main>
     <footer id="footer" class="footer"></footer>
   </div>
-  <script src="app.js"></script>
+  <script src="{script}"></script>
 </body>
 </html>
 """
@@ -53,13 +54,14 @@ TEMPLATE = """<!DOCTYPE html>
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
-def write_page(filename, title, description, page, month="", date=""):
+def write_page(filename, title, description, page, month="", date="", script="app.js"):
     html = TEMPLATE.format(
         title=title,
         description=description,
         page=page,
         month=month,
         date=date,
+        script=script,
     )
     (ROOT / filename).write_text(html, encoding="utf-8")
 
@@ -87,6 +89,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
         <a href="groups.html">المجموعات</a>
         <a href="top-2026.html">أفضل المستخدمين</a>
         <a href="case-study.html" class="active" data-nav="case-study">دراسة الحالة</a>
+        <a href="blocks.html">سجل المنع</a>
         <a href="../index.html">ويكيبيديا الإنجليزية</a>
         <span class="lang-switch" aria-label="اللغة"><a href="../case-study.html" hreflang="en">English</a><span class="active">العربية</span></span>
         <label class="bot-toggle" title="تبديل تضمين حسابات البوتات في جميع الإحصائيات (افتراضيًا: مستبعدة)">
@@ -121,7 +124,8 @@ def main():
     write_page("all.html", "All Year 2026", "Full-year 2026 analysis of Arabic Wikipedia article namespace edits, creations, groups and distributions.", "all")
     write_page("groups.html", "User Groups", "Arabic Wikipedia 2026 contributor analysis by user group tier.", "groups")
     write_page("top-2026.html", "Top Users 2026", "Top 10 Arabic Wikipedia users of 2026 by edits, articles created and bytes added.", "top-year")
-    count += 4
+    write_page("blocks.html", "Blocked Users & Moderation", "Arabic Wikipedia 2026 block log analytics: block reasons, timing by month/week, targets, durations and AI-related blocks.", "blocks", script="blocks.js")
+    count += 5
 
     for ym in months:
         y, m = map(int, ym.split("-"))

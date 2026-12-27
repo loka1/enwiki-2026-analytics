@@ -464,6 +464,7 @@
       ['group-dist', 'عدم المساواة داخل المجموعات وتوزيعات المستخدمين'], ['productivity', 'هرم كثافة التحرير — فئات المشاركة'],
       ['correlations', 'الارتباطات الشهرية وفحوص المتانة'], ['namespaces', 'بصمة النطاقات — سياق معلوماتي'],
       ['scorecard', 'بطاقة المقارنة — جميع المقاييس الرئيسية'], ['bots', 'حساسية البوتات — مستبعدة مقابل مُضمَّنة'],
+      ['blocks', 'المستخدمون الممنوعون والإشراف — سجلات المنع والأسباب والتوقيت'], ['ai-blocks', 'المنع المتعلق بالذكاء الاصطناعي — إساءة النماذج والوكلاء والمحتوى المولد'],
       ['faq', 'الأسئلة الشائعة التفسيرية — أسئلة متكررة'], ['reconciliation', 'جودة البيانات وملاحظات المطابقة'],
       ['limitations', 'القيود ومهددات الصلاحية'], ['conclusion', 'الخلاصة والتركيب'],
       ['pages', 'استكشاف جميع صفحات الموقع'], ['appendix', 'الملحق — الصيغ والتعريفات']
@@ -2152,6 +2153,235 @@
       'reconciliation');
   }
 
+  const MONTH_SHORT_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function blockCatLabel(B, key) {
+    const c = ((B.reasons && B.reasons.categories) || []).find((x) => x.key === key)
+      || ((B.ai && B.ai.categories) || []).find((x) => x.key === key);
+    return c ? (c.label_ar || c.label) : key;
+  }
+  function blockAiCatLabel(B, key) {
+    const c = ((B.ai && B.ai.categories) || []).find((x) => x.key === key);
+    return c ? (c.label_ar || c.label) : key;
+  }
+  function blockTargetLabel(B, key) {
+    const c = ((B.target_types) || []).find((x) => x.key === key)
+      || ((B.ai && B.ai.target_types) || []).find((x) => x.key === key)
+      || ((B.ai && B.ai.target_types) || []).find((x) => x.key === key);
+    return c ? (c.label_ar || c.label) : key;
+  }
+  function blockDurationLabel(B, key) {
+    const c = ((B.durations) || []).find((x) => x.key === key);
+    return c ? (c.label_ar || c.label) : key;
+  }
+  function renderBlocks(ctx) {
+    const be = ctx.blocks.en, ba = ctx.blocks.ar;
+    const se = be.summary, sa = ba.summary;
+    const ae = ctx.dE.active, aa = ctx.dA.active;
+    const perE = div(se.block_actions, ae) * 100000, perA = div(sa.block_actions, aa) * 100000;
+    const aiE = be.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const aiA = ba.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const topE = (be.reasons.categories || [])[0] || { label_ar: '—', share: 0, count: 0 };
+    const topA = (ba.reasons.categories || [])[0] || { label_ar: '—', share: 0, count: 0 };
+    const tempE = ((be.target_types || []).find((x) => x.key === 'temporary_account') || { share: 0, count: 0 });
+    const tempA = ((ba.target_types || []).find((x) => x.key === 'temporary_account') || { share: 0, count: 0 });
+    const ipE = ((be.target_types || []).find((x) => x.key === 'ip_address') || { count: 0 }).count + ((be.target_types || []).find((x) => x.key === 'ip_range') || { count: 0 }).count;
+    const ipA = ((ba.target_types || []).find((x) => x.key === 'ip_address') || { count: 0 }).count + ((ba.target_types || []).find((x) => x.key === 'ip_range') || { count: 0 }).count;
+    const cards = statGrid([
+      statCard('إجراءات المنع (خام)', `${f0(se.block_actions)} إنجليزية · ${f0(sa.block_actions)} عربية`, `منع جديد: ${f0(se.new_blocks)} إنجليزية · ${f0(sa.new_blocks)} عربية`, 'gold', 'إجراءات سجل المنع: block + reblock في 2026.'),
+      statCard('إجراءات المنع لكل 100 ألف مستخدم نشط', `${f0(perE)} إنجليزية · ${f0(perA)} عربية`, `${ratioFmt(div(perA, perE))} العربية ÷ الإنجليزية · المقام: ${ctx.modeLabel}`, 'teal'),
+      statCard('رفع المنع لكل منع جديد', `${pct(se.unblocks_per_new_block, 2)} إنجليزية · ${pct(sa.unblocks_per_new_block, 2)} عربية`, `${f0(se.unblocks)} مقابل ${f0(sa.unblocks)} رفع منع`, 'blue'),
+      statCard('الأهداف الفريدة الممنوعة لكل 100 ألف مستخدم نشط', `${f0(div(se.unique_block_targets, ae) * 100000)} إنجليزية · ${f0(div(sa.unique_block_targets, aa) * 100000)} عربية`, `${f0(se.unique_block_targets)} مقابل ${f0(sa.unique_block_targets)} هدفًا فريدًا`, 'purple'),
+      statCard('حصة الحسابات المؤقتة من إجراءات المنع', `${pct(tempE.share, 1)} إنجليزية · ${pct(tempA.share, 1)} عربية`, `${f0(tempE.count)} مقابل ${f0(tempA.count)} منعًا`, 'green'),
+      statCard('حصة عناوين IP ونطاقاتها', `${pct(div(ipE, se.block_actions), 1)} إنجليزية · ${pct(div(ipA, sa.block_actions), 1)} عربية`, `${f0(ipE)} مقابل ${f0(ipA)} إجراء منع لعناوين/نطاقات`, 'pink'),
+      statCard('حصة أكبر فئة سبب', `${pct(topE.share, 1)} إنجليزية · ${pct(topA.share, 1)} عربية`, `الإنجليزية: ${topE.label_ar || topE.label} · العربية: ${topA.label_ar || topA.label}`, 'orange'),
+      statCard('إجراءات منع متعلقة بالذكاء الاصطناعي', `${f0(aiE.count)} إنجليزية · ${f0(aiA.count)} عربية`, `${pct(aiE.share_of_block_actions, 2)} مقابل ${pct(aiA.share_of_block_actions, 2)} من إجراءات المنع`, 'gold')
+    ]);
+    const metricDefs = [
+      ['إجراءات المنع (block + reblock)', f0(se.block_actions), f0(sa.block_actions), 'الإنجليزية الخام ÷ العربية = ' + ratioFmt(div(se.block_actions, sa.block_actions))],
+      ['منع جديد (action = block)', f0(se.new_blocks), f0(sa.new_blocks), ''],
+      ['إعادة منع (action = reblock)', f0(se.reblocks), f0(sa.reblocks), ''],
+      ['رفع المنع (action = unblock)', f0(se.unblocks), f0(sa.unblocks), ''],
+      ['مخفية / أخرى / إجراء NULL', f0(se.other_actions), f0(sa.other_actions), ''],
+      ['أهداف فريدة ممنوعة', f0(se.unique_block_targets), f0(sa.unique_block_targets), 'الإنجليزية ÷ العربية = ' + ratioFmt(div(se.unique_block_targets, sa.unique_block_targets))],
+      ['إجراءات المنع لكل يوم', f2(se.block_actions_per_day), f2(sa.block_actions_per_day), ''],
+      ['إجراءات المنع لكل 100 ألف مستخدم نشط', f0(perE), f0(perA), 'العربية ÷ الإنجليزية = ' + ratioFmt(div(perA, perE))],
+      ['المنع الجزئي', `${f0(se.partial_blocks)} (${pct(div(se.partial_blocks, se.block_actions), 1)})`, `${f0(sa.partial_blocks)} (${pct(div(sa.partial_blocks, sa.block_actions), 1)})`, ''],
+      ['المنع غير محدد المدة', `${f0(se.indefinite_blocks)} (${pct(div(se.indefinite_blocks, se.block_actions), 1)})`, `${f0(sa.indefinite_blocks)} (${pct(div(sa.indefinite_blocks, sa.block_actions), 1)})`, ''],
+      ['الحسابات المؤقتة الممنوعة', `${f0(tempE.count)} (${pct(tempE.share, 1)})`, `${f0(tempA.count)} (${pct(tempA.share, 1)})`, ''],
+      ['الحسابات المسجلة الممنوعة', `${f0(((be.target_types || []).find((x) => x.key === 'registered_account') || { count: 0 }).count)}`, `${f0(((ba.target_types || []).find((x) => x.key === 'registered_account') || { count: 0 }).count)}`, ''],
+      ['إجراءات منع متعلقة بالذكاء الاصطناعي', `${f0(aiE.count)} (${pct(aiE.share_of_block_actions, 2)})`, `${f0(aiA.count)} (${pct(aiA.share_of_block_actions, 2)})`, `لكل 100 ألف مستخدم نشط: ${f1(div(aiE.count, ae) * 100000)} إنجليزية مقابل ${f1(div(aiA.count, aa) * 100000)} عربية`]
+    ];
+    const summaryTable = tableBox(['مقياس سجل المنع', { label: 'ويكيبيديا الإنجليزية', num: true }, { label: 'ويكيبيديا العربية', num: true }, 'التفسير'], metricDefs.map((r) => [`<b>${esc(r[0])}</b>`, h(r[1]), h(r[2]), esc(r[3])]));
+    const monthLbls = be.monthly.map((m) => MONTH_SHORT_AR[Number(m.month.split('-')[1]) - 1] || m.month);
+    const monthShareE = be.monthly.map((m) => div(m.block_actions, se.block_actions) * 100);
+    const monthShareA = ba.monthly.map((m) => div(m.block_actions, sa.block_actions) * 100);
+    const weekKeys = [];
+    const eWmap = {}, aWmap = {};
+    be.weekly.forEach((w) => { eWmap[w.iso_week] = w; weekKeys.push(w.iso_week); });
+    ba.weekly.forEach((w) => { aWmap[w.iso_week] = w; if (!weekKeys.includes(w.iso_week)) weekKeys.push(w.iso_week); });
+    weekKeys.sort((x, y) => x - y);
+    const weekLabels = weekKeys.map((w) => 'الأسبوع ' + String(w).padStart(2, '0'));
+    const weekShareE = weekKeys.map((w) => div((eWmap[w] || {}).block_actions || 0, se.block_actions) * 100);
+    const weekShareA = weekKeys.map((w) => div((aWmap[w] || {}).block_actions || 0, sa.block_actions) * 100);
+    const wdShort = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+    const wdShareE = be.weekday.map((d) => div(d.block_actions, se.block_actions) * 100);
+    const wdShareA = ba.weekday.map((d) => div(d.block_actions, sa.block_actions) * 100);
+    const hrShareE = be.hourly.map((d) => div(d.block_actions, se.block_actions) * 100);
+    const hrShareA = ba.hourly.map((d) => div(d.block_actions, sa.block_actions) * 100);
+    const timeCharts = chartGrid([
+      lineBox('الحصة الشهرية من إجراءات المنع السنوية', 'إجراءات كل شهر ÷ الإجمالي السنوي؛ يوضح شكل الموسمية في الإشراف', [
+        { name: 'ويكيبيديا الإنجليزية', values: monthShareE, color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: monthShareA, color: COL_AR, fill: true }
+      ], monthLbls, { fmtY: (v) => f1(v) + '%', maxLabels: 12, aria: 'الحصة الشهرية للمنع' }),
+      lineBox('الحصة الأسبوعية من إجراءات المنع السنوية', 'إجراءات كل أسبوع ISO ÷ الإجمالي السنوي؛ 52 أسبوعًا في 2026', [
+        { name: 'ويكيبيديا الإنجليزية', values: weekShareE, color: COL_EN, fill: false },
+        { name: 'ويكيبيديا العربية', values: weekShareA, color: COL_AR, fill: false }
+      ], weekLabels, { fmtY: (v) => f1(v) + '%', maxLabels: 18, aria: 'الحصة الأسبوعية للمنع' }),
+      lineBox('حصة إجراءات المنع حسب يوم الأسبوع (UTC)', 'تبدأ الأسابيع من الإثنين؛ حصة كل يوم من الإجمالي السنوي', [
+        { name: 'ويكيبيديا الإنجليزية', values: wdShareE, color: COL_EN, fill: false },
+        { name: 'ويكيبيديا العربية', values: wdShareA, color: COL_AR, fill: false }
+      ], wdShort, { fmtY: (v) => f1(v) + '%', maxLabels: 7, aria: 'حصة أيام الأسبوع للمنع' }),
+      lineBox('حصة إجراءات المنع حسب ساعة UTC', 'حصة كل ساعة من الإجمالي السنوي', [
+        { name: 'ويكيبيديا الإنجليزية', values: hrShareE, color: COL_EN, fill: true },
+        { name: 'ويكيبيديا العربية', values: hrShareA, color: COL_AR, fill: true }
+      ], HOURS, { fmtY: (v) => f2(v) + '%', maxLabels: 24, aria: 'حصة الساعات للمنع' })
+    ], 2);
+    const monthRows = be.monthly.map((em, i) => {
+      const am = ba.monthly[i] || {};
+      return [
+        `<b>${esc(monthLbls[i])} 2026</b>`,
+        h(f0(em.new_blocks)), h(f0(em.reblocks)), h(f0(em.block_actions)), h(f0(div(em.block_actions, ae) * 100000)), h(f0(em.ai_blocks || 0)),
+        h(f0(am.new_blocks || 0)), h(f0(am.block_actions || 0)), h(f0(div((am.block_actions || 0), aa) * 100000)), h(f0(am.ai_blocks || 0))
+      ];
+    });
+    const monthTable = tableBox([
+      'الشهر', { label: 'منع جديد إنجليزي', num: true }, { label: 'إعادة منع إنجليزية', num: true }, { label: 'إجراءات منع إنجليزية', num: true }, { label: 'إنجليزية لكل 100 ألف', num: true }, { label: 'ذكاء اصطناعي إنجليزي', num: true },
+      { label: 'منع جديد عربي', num: true }, { label: 'إجراءات منع عربية', num: true }, { label: 'عربية لكل 100 ألف', num: true }, { label: 'ذكاء اصطناعي عربي', num: true }
+    ], monthRows);
+    const catKeys = [];
+    const catMapE = {}, catMapA = {};
+    (be.reasons.categories || []).forEach((c) => { catMapE[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    (ba.reasons.categories || []).forEach((c) => { catMapA[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    catKeys.sort((a, b) => Math.max((catMapA[b] || { share: 0 }).share, (catMapE[b] || { share: 0 }).share) - Math.max((catMapA[a] || { share: 0 }).share, (catMapE[a] || { share: 0 }).share));
+    const catLabels = catKeys.map((k) => blockCatLabel(be, k));
+    const reasonChart = groupedHorizontalBox('فئات أسباب المنع — الحصة من إجراءات المنع', 'فئة السبب الأساسية الآلية؛ الحصة من جميع إجراءات block + reblock', catLabels.slice(0, 12), [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: catKeys.slice(0, 12).map((k) => ((catMapE[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: catKeys.slice(0, 12).map((k) => ((catMapA[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' }
+    ]);
+    const reasonRows = catKeys.map((k) => {
+      const e = catMapE[k] || { count: 0, share: 0 }, a = catMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(blockCatLabel(be, k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    });
+    const reasonTable = tableBox(['فئة السبب', { label: 'إجراءات إنجليزية', num: true }, { label: 'حصة إنجليزية', num: true }, { label: 'إجراءات عربية', num: true }, { label: 'حصة عربية', num: true }], reasonRows);
+    const rawTopTable = (B, title) => {
+      const rows = (B.reasons.top_raw || []).slice(0, 8).map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<span title="${esc(x.reason)}">${esc(x.reason)}</span>`,
+        c(esc(blockCatLabel(B, x.category))),
+        h(f0(x.count)), h(pct(x.share, 2))
+      ]);
+      return chartCard(title, 'أعلى ملخصات المنع بعد التنظيف وفئتها', tableBox(['#', 'ملخص المنع (منظف)', 'الفئة', { label: 'العدد', num: true }, { label: 'الحصة', num: true }], rows));
+    };
+    const reasonRawGrid = chartGrid([rawTopTable(be, 'أعلى أسباب المنع — ويكيبيديا الإنجليزية'), rawTopTable(ba, 'أعلى أسباب المنع — ويكيبيديا العربية')], 1);
+    const targetKeys = ['registered_account', 'temporary_account', 'ip_address', 'ip_range', 'unknown'];
+    const targetMapE = {}, targetMapA = {};
+    (be.target_types || []).forEach((t) => { targetMapE[t.key] = t; });
+    (ba.target_types || []).forEach((t) => { targetMapA[t.key] = t; });
+    const targetChart = groupedHorizontalBox('من يُمنع — حصص أنواع الأهداف', 'الحصة من إجراءات المنع حسب نوع الهدف المُستنتج', targetKeys.map((k) => blockTargetLabel(be, k)), [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: targetKeys.map((k) => ((targetMapE[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: targetKeys.map((k) => ((targetMapA[k] || { share: 0 }).share) * 100), fmt: (v) => f1(v) + '%' }
+    ]);
+    const targetTable = tableBox(['نوع الهدف', { label: 'عدد إنجليزي', num: true }, { label: 'حصة إنجليزية', num: true }, { label: 'عدد عربي', num: true }, { label: 'حصة عربية', num: true }], targetKeys.map((k) => {
+      const e = targetMapE[k] || { count: 0, share: 0 }, a = targetMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(blockTargetLabel(be, k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    const durKeys = ['indefinite', 'up_to_1_day', '2_to_7_days', '8_to_31_days', '32_to_365_days', 'over_1_year', 'unknown'];
+    const durMapE = {}, durMapA = {};
+    (be.durations || []).forEach((t) => { durMapE[t.key] = t; });
+    (ba.durations || []).forEach((t) => { durMapA[t.key] = t; });
+    const durationTable = tableBox(['فئة المدة', { label: 'إجراءات إنجليزية', num: true }, { label: 'حصة إنجليزية', num: true }, { label: 'إجراءات عربية', num: true }, { label: 'حصة عربية', num: true }], durKeys.map((k) => {
+      const e = durMapE[k] || { count: 0, share: 0 }, a = durMapA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(blockDurationLabel(be, k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    return section('المستخدمون الممنوعون والإشراف — سجلات المنع والأسباب والتوقيت',
+      `تحليل سجل منع ميدياويكي للويكيبيديين في 2026. الأعداد أحداث سجل خام (<code>block</code> + <code>reblock</code> = إجراءات منع؛ ورفع المنع والإدخالات المخفية منفصلة). تستخدم معدلات لكل 100 ألف مقام المستخدمين النشطين المحدد حاليًا (${ctx.modeLabel}: ${f0(ae)} إنجليزية، ${f0(aa)} عربية). الصفحات المخصصة الكاملة: <a href="blocks.html">سجل منع ويكيبيديا العربية</a> و<a href="../blocks.html">سجل منع ويكيبيديا الإنجليزية</a>.`,
+      `${cards}
+      <div class="mt14">${summaryTable}</div>
+      <div class="panel cs-note mt14"><p><b>أبرز نتائج سجل المنع.</b> تسجل ويكيبيديا الإنجليزية <b>${f0(se.block_actions)}</b> إجراء منع مقابل <b>${f0(sa.block_actions)}</b> في ويكيبيديا العربية — أي <b>${ratioFmt(div(se.block_actions, sa.block_actions))}</b> إجراء خام أكثر. وبعد التطبيع حسب المستخدمين النشطين تضيق الفجوة بشدة: <b>${f0(perE)}</b> مقابل <b>${f0(perA)}</b> إجراء منع لكل 100,000 مستخدم نشط (<b>${ratioFmt(div(perA, perE))}</b> العربية ÷ الإنجليزية). وتختلف تركيبة الأسباب: أعلى فئة إنجليزية هي <b>${esc(topE.label_ar || topE.label)}</b> (${pct(topE.share, 1)})، وأعلى فئة عربية هي <b>${esc(topA.label_ar || topA.label)}</b> (${pct(topA.share, 1)}). وتركيبة الأهداف مختلفة جدًا: الحسابات المؤقتة <b>${pct(tempE.share, 1)}</b> من إجراءات المنع الإنجليزية مقابل <b>${pct(tempA.share, 1)}</b> في العربية، وعناوين IP/النطاقات <b>${pct(div(ipE, se.block_actions), 1)}</b> مقابل <b>${pct(div(ipA, sa.block_actions), 1)}</b>.</p></div>
+      <div class="mt14">${timeCharts}</div>
+      <div class="mt14">${monthTable}</div>
+      <div class="mt14">${reasonChart}</div>
+      <div class="mt14">${reasonTable}</div>
+      <div class="mt14">${reasonRawGrid}</div>
+      <div class="mt14">${chartGrid([targetChart, chartCard('جدول أنواع الأهداف', 'أعداد وحصص إجراءات المنع', targetTable)], 2)}</div>
+      <div class="mt14">${chartCard('مقارنة فئات مدة المنع', 'فئات المدة المحللة لإجراءات block + reblock', durationTable)}</div>`,
+      'blocks');
+  }
+
+  function renderAiBlocks(ctx) {
+    const be = ctx.blocks.en, ba = ctx.blocks.ar;
+    const ae = ctx.dE.active, aa = ctx.dA.active;
+    const aiE = be.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const aiA = ba.ai || { count: 0, share_of_block_actions: 0, categories: [], top_raw: [], monthly: [], target_types: [] };
+    const peakE = (aiE.monthly || []).slice().sort((x, y) => y.count - x.count)[0] || { label: '—', count: 0 };
+    const peakA = (aiA.monthly || []).slice().sort((x, y) => y.count - x.count)[0] || { label: '—', count: 0 };
+    const topAiE = (aiE.categories || [])[0] || { label_ar: '—', share: 0, count: 0 };
+    const topAiA = (aiA.categories || [])[0] || { label_ar: '—', share: 0, count: 0 };
+    const cards = statGrid([
+      statCard('إجراءات منع متعلقة بالذكاء الاصطناعي (خام)', `${f0(aiE.count)} إنجليزية · ${f0(aiA.count)} عربية`, `إجمالي 2026؛ الإنجليزية الخام ÷ العربية = ${ratioFmt(div(aiE.count, aiA.count))}`, 'pink'),
+      statCard('الحصة من جميع إجراءات المنع', `${pct(aiE.share_of_block_actions, 2)} إنجليزية · ${pct(aiA.share_of_block_actions, 2)} عربية`, `${f0(be.summary.block_actions)} مقابل ${f0(ba.summary.block_actions)} إجمالي إجراءات المنع`, 'gold'),
+      statCard('منع متعلق بالذكاء الاصطناعي لكل 100 ألف مستخدم نشط', `${f1(div(aiE.count, ae) * 100000)} إنجليزية · ${f1(div(aiA.count, aa) * 100000)} عربية`, `${ratioFmt(div(div(aiE.count, ae), div(aiA.count, aa)))} إنجليزية مقابل العربية`, 'teal'),
+      statCard('شهر الذروة للمنع المتعلق بالذكاء الاصطناعي', `${esc(peakE.label)} إنجليزية · ${esc(peakA.label)} عربية`, `${f0(peakE.count)} مقابل ${f0(peakA.count)} إجراء منع`, 'purple'),
+      statCard('أعلى فئة فرعية للذكاء الاصطناعي', `${pct(topAiE.share, 1)} إنجليزية · ${pct(topAiA.share, 1)} عربية`, `الإنجليزية: ${topAiE.label_ar || topAiE.label} · العربية: ${topAiA.label_ar || topAiA.label}`, 'blue'),
+      statCard('مزيج أهداف المنع المتعلق بالذكاء الاصطناعي', `${f0(((aiE.target_types || []).find((x) => x.key === 'registered_account') || { share: 0 }).count)} إنجليزية · ${f0(((aiA.target_types || []).find((x) => x.key === 'registered_account') || { share: 0 }).count)} عربية`, `منع الحسابات المسجلة المتعلقة بالذكاء الاصطناعي؛ انظر الجداول للأنواع الأخرى`, 'green')
+    ]);
+    const monthLbls = be.monthly.map((m) => MONTH_SHORT_AR[Number(m.month.split('-')[1]) - 1] || m.month);
+    const aiMonthShareE = (aiE.monthly || []).map((m, i) => div(m.count || 0, (be.monthly[i] || {}).block_actions || 1) * 100);
+    const aiMonthShareA = (aiA.monthly || []).map((m, i) => div(m.count || 0, (ba.monthly[i] || {}).block_actions || 1) * 100);
+    const monthChart = lineBox('المنع المتعلق بالذكاء الاصطناعي كنسبة من إجراءات المنع الشهرية', 'إجراءات المنع المتعلقة بالذكاء الاصطناعي ÷ جميع إجراءات المنع في الشهر نفسه (UTC)', [
+      { name: 'ويكيبيديا الإنجليزية', values: aiMonthShareE, color: COL_EN, fill: true },
+      { name: 'ويكيبيديا العربية', values: aiMonthShareA, color: COL_AR, fill: true }
+    ], monthLbls, { fmtY: (v) => f2(v) + '%', maxLabels: 12, aria: 'حصة المنع المتعلق بالذكاء الاصطناعي شهريًا' });
+    const catKeys = [];
+    const catE = {}, catA = {};
+    (aiE.categories || []).forEach((c) => { catE[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    (aiA.categories || []).forEach((c) => { catA[c.key] = c; if (!catKeys.includes(c.key)) catKeys.push(c.key); });
+    const aiCatLabel = (k) => { const c = (aiE.categories || []).find((x) => x.key === k) || (aiA.categories || []).find((x) => x.key === k); return c ? (c.label_ar || c.label) : k; };
+    const aiCatChart = groupedHorizontalBox('الفئات الفرعية للمنع المتعلق بالذكاء الاصطناعي', 'الحصة من جميع إجراءات المنع في تلك الويكيبيديا (المقياسان على النسبة نفسها)', catKeys.map(aiCatLabel), [
+      { name: 'ويكيبيديا الإنجليزية', color: COL_EN, values: catKeys.map((k) => div((catE[k] || { count: 0 }).count, be.summary.block_actions) * 100), fmt: (v) => f2(v) + '%' },
+      { name: 'ويكيبيديا العربية', color: COL_AR, values: catKeys.map((k) => div((catA[k] || { count: 0 }).count, ba.summary.block_actions) * 100), fmt: (v) => f2(v) + '%' }
+    ]);
+    const aiCatRows = catKeys.map((k) => {
+      const e = catE[k] || { count: 0, share: 0 }, a = catA[k] || { count: 0, share: 0 };
+      return [`<b>${esc(aiCatLabel(k))}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    });
+    const aiCatTable = tableBox(['فئة الذكاء الاصطناعي الفرعية', { label: 'عدد إنجليزي', num: true }, { label: 'حصة إنجليزية من منع الذكاء', num: true }, { label: 'عدد عربي', num: true }, { label: 'حصة عربية من منع الذكاء', num: true }], aiCatRows);
+    const aiRawCard = (B, title) => {
+      const rows = ((B.ai && B.ai.top_raw) || []).slice(0, 8).map((x, i) => [
+        c(`<span class="rank">${i + 1}</span>`),
+        `<span title="${esc(x.reason)}">${esc(x.reason)}</span>`,
+        c(esc(blockAiCatLabel(B, x.category))),
+        h(f0(x.count)), h(pct(x.share, 2))
+      ]);
+      return chartCard(title, 'أعلى ملخصات المنع المتعلقة بالذكاء الاصطناعي بعد التنظيف', tableBox(['#', 'ملخص المنع (منظف)', 'الفئة الفرعية', { label: 'العدد', num: true }, { label: 'الحصة من منع الذكاء', num: true }], rows));
+    };
+    const aiTargetTable = tableBox(['نوع هدف الذكاء الاصطناعي', { label: 'عدد إنجليزي', num: true }, { label: 'حصة إنجليزية', num: true }, { label: 'عدد عربي', num: true }, { label: 'حصة عربية', num: true }], ['registered_account', 'temporary_account', 'ip_address', 'ip_range', 'unknown'].map((key) => {
+      const e = (aiE.target_types || []).find((x) => x.key === key) || { count: 0, share: 0 };
+      const a = (aiA.target_types || []).find((x) => x.key === key) || { count: 0, share: 0 };
+      const label = blockTargetLabel(be, key);
+      return [`<b>${esc(label)}</b>`, h(f0(e.count)), h(pct(e.share, 2)), h(f0(a.count)), h(pct(a.share, 2))];
+    }));
+    return section('المنع المتعلق بالذكاء الاصطناعي — إساءة استخدام النماذج والوكلاء والمحتوى المولد',
+      `تحليل مخصص لإجراءات المنع التي تذكر ملخصاتها الذكاء الاصطناعي أو LLM/النماذج اللغوية الكبيرة أو ChatGPT/OpenAI أو وكلاء الذكاء الاصطناعي أو بوتات/سبام الذكاء الاصطناعي أو المحتوى المولد بالذكاء الاصطناعي، بالصياغتين الإنجليزية والعربية. مطابقة الكلمات المفتاحية تميل إلى الاستدعاء وتعتمد على ما كتبه الإداري في ملخص المنع؛ ولا تستطيع كشف استخدام الذكاء الاصطناعي غير الموثق. صفحة سجل المنع الكاملة: <a href="blocks.html#ai">سجل منع ويكيبيديا العربية — قسم الذكاء الاصطناعي</a> / <a href="../blocks.html#ai">سجل منع ويكيبيديا الإنجليزية — قسم الذكاء الاصطناعي</a>.`,
+      `${cards}
+      <div class="mt14">${monthChart}</div>
+      <div class="mt14">${chartGrid([aiCatChart, chartCard('مقارنة الفئات الفرعية للذكاء الاصطناعي', 'أعداد وحصص كل ويكيبيديا من إجراءات المنع المتعلقة بالذكاء الاصطناعي', aiCatTable)], 1)}</div>
+      <div class="mt14">${chartCard('أنواع أهداف المنع المتعلقة بالذكاء الاصطناعي', 'مزيج الأهداف لإجراءات المنع المتعلقة بالذكاء', aiTargetTable)}</div>
+      <div class="mt14">${chartGrid([aiRawCard(be, 'أعلى أسباب المنع المتعلقة بالذكاء الاصطناعي — ويكيبيديا الإنجليزية'), aiRawCard(ba, 'أعلى أسباب المنع المتعلقة بالذكاء الاصطناعي — ويكيبيديا العربية')], 1)}</div>
+      <div class="panel cs-note mt14"><p><b>قراءة منع الذكاء الاصطناعي.</b> في ويكيبيديا الإنجليزية يوجد <b>${f0(aiE.count)}</b> إجراء منع متعلق بالذكاء الاصطناعي (<b>${pct(aiE.share_of_block_actions, 2)}</b> من إجراءات المنع؛ <b>${f1(div(aiE.count, ae) * 100000)}</b> لكل 100 ألف مستخدم نشط)، ويبلغ الذروة في <b>${esc(peakE.label)}</b> (${f0(peakE.count)} منعًا). أعلى فئة فرعية لديها هي <b>${esc(topAiE.label_ar || topAiE.label)}</b> (${pct(topAiE.share, 1)} من منع الذكاء الاصطناعي). وفي ويكيبيديا العربية يوجد <b>${f0(aiA.count)}</b> إجراء منع متعلق بالذكاء الاصطناعي (<b>${pct(aiA.share_of_block_actions, 2)}</b>؛ <b>${f1(div(aiA.count, aa) * 100000)}</b> لكل 100 ألف مستخدم نشط)، ويبلغ الذروة في <b>${esc(peakA.label)}</b> (${f0(peakA.count)}). لأن ملخصات المنع نص حر، تعكس هذه الأعداد كلا من انتشار الإساءة المتعلقة بالذكاء الاصطناعي <i>و</i> ما إذا كان الإداريون يذكرون الذكاء الاصطناعي في أسباب المنع؛ لذا فإن العدد العربي الصغير (${f0(aiA.count)}) يجب تفسيره كمبررات منع موثقة متعلقة بالذكاء الاصطناعي في 2026، وليس دليلًا على انخفاض الإساءة الفعلية.</p></div>`,
+      'ai-blocks');
+  }
+
   /* ---------- context, render, load ---------- */
   function buildContext() {
     const mode = INCLUDE_BOTS ? 'all' : 'nobots';
@@ -2202,7 +2432,8 @@
       mode, modeLabel: mode === 'all' ? 'البوتات مُضمَّنة' : 'البوتات مستبعدة (افتراضيًا)',
       en, ar, sE, sA, dE, dA, activeRatio,
       botShareAll, botEffect,
-      topStats: { en: topStats(en), ar: topStats(ar) }
+      topStats: { en: topStats(en), ar: topStats(ar) },
+      blocks: ALL.blocks
     };
   }
 
@@ -2238,6 +2469,8 @@
       renderNamespaces(ctx),
       renderScorecard(ctx),
       renderBots(ctx),
+      renderBlocks(ctx),
+      renderAiBlocks(ctx),
       renderFaq(ctx),
       renderReconciliation(ctx),
       renderLimitations(ctx),
@@ -2292,7 +2525,8 @@
     if (ALL) return Promise.resolve(ALL);
     const urls = {
       enAll: '../data.json', enNo: '../data-nobot.json',
-      arAll: 'data.json', arNo: 'data-nobot.json'
+      arAll: 'data.json', arNo: 'data-nobot.json',
+      blocksEn: '../blocks.json', blocksAr: 'blocks.json'
     };
     return Promise.all(Object.entries(urls).map(([key, url]) => fetch(url).then((r) => {
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -2301,7 +2535,8 @@
       const o = Object.fromEntries(entries);
       ALL = {
         en: { all: o.enAll, nobots: o.enNo },
-        ar: { all: o.arAll, nobots: o.arNo }
+        ar: { all: o.arAll, nobots: o.arNo },
+        blocks: { en: o.blocksEn, ar: o.blocksAr }
       };
       return ALL;
     });
