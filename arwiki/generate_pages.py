@@ -84,7 +84,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دراسة حالة — خمس ويكيبيديات 2026</title>
+  <title>خمس ويكيبيديات في 2026 — دراسة حالة مقابل المرجع العربي</title>
   <meta name="description" content="دراسة حالة بحثية تقارن ويكيبيديا الإنجليزية والعربية والإيطالية والأوكرانية والصينية في 2026 بعد تطبيع الأرقام حسب المستخدمين النشطين وحجم المحتوى." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -94,7 +94,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
 <body data-page="case-study" data-lang="ar">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><span class="dot">📊</span> دراسة حالة · ويكيبيديا الإنجليزية والعربية 2026</div>
+      <div class="brand"><span class="dot">📊</span> دراسة حالة · خمس ويكيبيديات 2026</div>
       <nav class="topnav" aria-label="التنقل الرئيسي">
         <a href="index.html">الرئيسية</a>
         <a href="all.html">العام كامل</a>
@@ -129,6 +129,7 @@ CASE_AR_TEMPLATE = """<!DOCTYPE html>
     <main id="main" style="display:none"></main>
     <footer id="footer" class="footer"></footer>
   </div>
+  <script src="../five-wiki-case.js"></script>
   <script src="case-study-ar.js"></script>
 </body>
 </html>

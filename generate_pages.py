@@ -58,7 +58,7 @@ TEMPLATE = """<!DOCTYPE html>
     <main id="main" style="display:none"></main>
     <footer id="footer" class="footer"></footer>
   </div>
-  <script src="{script}"></script>
+  {extra_scripts}<script src="{script}"></script>
 </body>
 </html>
 """
@@ -66,7 +66,7 @@ TEMPLATE = """<!DOCTYPE html>
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
-def write_page(filename, title, description, page, month="", date="", script="app.js", langswitch="", brand="English Wikipedia · 2026 Analytics", sitename="English Wikipedia 2026 Analytics"):
+def write_page(filename, title, description, page, month="", date="", script="app.js", langswitch="", brand="English Wikipedia · 2026 Analytics", sitename="English Wikipedia 2026 Analytics", extra_scripts=""):
     html = TEMPLATE.format(
         title=title,
         sitename=sitename,
@@ -77,6 +77,7 @@ def write_page(filename, title, description, page, month="", date="", script="ap
         date=date,
         script=script,
         langswitch=langswitch,
+        extra_scripts=extra_scripts,
     )
     (ROOT / filename).write_text(html, encoding="utf-8")
 
@@ -90,7 +91,7 @@ def main():
     write_page("all.html", "All Year 2026", "Full-year 2026 analysis of English Wikipedia article namespace edits, creations, groups and distributions.", "all")
     write_page("groups.html", "User Groups", "English Wikipedia 2026 contributor analysis by user group tier.", "groups")
     write_page("top-2026.html", "Top Users 2026", "Top 10 English Wikipedia users of 2026 by edits, articles created and bytes added.", "top-year")
-    write_page("case-study.html", "Five Wikipedias in 2026", "Cross-wiki 2026 case study comparing English, Arabic, Italian, Ukrainian and Chinese Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
+    write_page("case-study.html", "Five Wikipedias in 2026", "Cross-wiki 2026 case study comparing English, Arabic, Italian, Ukrainian and Chinese Wikipedia, normalized by active users and content footprint.", "case-study", script="case-study.js", extra_scripts='<script src="five-wiki-case.js"></script>\n  ', langswitch='<span class="lang-switch" aria-label="Language"><span class="active">English</span><a href="arwiki/case-study.html" hreflang="ar">العربية</a></span>')
     write_page("blocks.html", "Blocked Users & Moderation", "English Wikipedia 2026 block log analytics: block reasons, timing by month/week, targets, durations and AI-related blocks.", "blocks", script="blocks.js")
     write_page("wikis.html", "All Wikis — 5-Wiki Overview", "Cross-wiki 2026 overview of English, Arabic, Italian, Ukrainian and Chinese Wikipedia analytics.", "wikis", script="wikis.js", brand="Wikipedia 2026 Analytics · Five-Wiki Overview", sitename="Wikipedia 2026 Analytics")
     count += 7

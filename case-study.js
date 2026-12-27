@@ -438,117 +438,19 @@
 
   /* ---------- section renderers ---------- */
   function renderHero(ctx) {
-    const modeLabel = ctx.mode === 'all' ? 'Bots included (all accounts)' : 'Bots excluded (default view)';
-    const pills = [
-      `Snapshot: 2026 YTD through ${esc(ctx.en.meta.latest_date || ctx.sE.last_date || '')}`,
-      'UTC everywhere',
-      'Namespace 0 (articles) only',
-      modeLabel,
-      'Normalized by active users, content footprint and population scaling',
-      'Links to all generated analytics pages'
-    ];
-    return `<header class="hero cs-hero" id="top">
-      <div class="eyebrow">Cross-wiki case study · 2026 · Five Wikipedias</div>
-      <h1>Case Study — Five Wikipedias in 2026</h1>
-      <p class="subtitle">A research-style, scale-adjusted comparison of article-namespace editing, new-article production, byte growth, contributor composition, temporal rhythms, moderation and top-user concentration on <b>English</b>, <b>Arabic</b>, <b>Italian</b>, <b>Ukrainian</b> and <b>Chinese</b> Wikipedia. The newly added <b>five-wiki sections</b> integrate all five projects on common raw and per-active-user footprints, while the deep-dive sections retain the original <b>English vs Arabic</b> comparison (where English Wikipedia has roughly <b>${ratioFmt(ctx.activeRatio)}</b> as many active users as Arabic Wikipedia: ${f0(ctx.dE.active)} vs ${f0(ctx.dA.active)} in this snapshot). Every comparison is shown as raw, per-user, per-100,000-active-user, same-population counterfactual, or per-1,000-articles-edited, with links to the underlying site pages.</p>
-      <div class="pills">${pills.map((p) => `<span class="pill">${p}</span>`).join('')}</div>
-    </header>`;
+    return window.FiveWikiCase.hero(ctx, 'en');
   }
 
   function renderToc() {
-    const items = [
-      ['abstract', 'Abstract & executive summary'], ['guide', 'How to read this case study — plain-language guide'],
-      ['methodology', 'Data, scope & methodology'], ['five-wikis', 'Five-wiki overview — English, Arabic, Italian, Ukrainian & Chinese'], ['headline', 'Headline comparison — raw volumes (English vs Arabic)'], ['normalization', 'Normalization at equal user base'],
-      ['intensity', 'Intensity, efficiency & scale-free metrics'], ['content-size', 'Content footprint & site-size normalization'],
-      ['creations', 'Article creation dynamics'], ['groups', 'Editor groups & composition'],
-      ['monthly', 'Monthly dynamics & seasonality'], ['activity', 'Activity rhythm — UTC hour & weekday'],
-      ['concentration', 'Top-user concentration'], ['top-editors', 'Top editors — deep profile'], ['top-creators', 'Top article creators — deep profile'],
-      ['monthly-top', 'Monthly leaders & recurring top users'], ['top-articles', 'Top edited articles — where page edits concentrate'],
-      ['group-dist', 'Within-group inequality & user-level distributions'], ['productivity', 'Editing-frequency pyramid — participation tiers'],
-      ['correlations', 'Monthly correlations & robustness checks'], ['namespaces', 'Namespace footprint — informational context'],
-      ['scorecard', 'Comparative scorecard — all key measures'], ['bots', 'Bot sensitivity — excluded vs included'],
-      ['blocks', 'Blocked users & moderation — block logs, reasons and timing (English vs Arabic)'], ['ai-blocks', 'AI-related blocks — LLM misuse, AI agents and generated content (English vs Arabic)'], ['five-wiki-blocks', 'Five-wiki block logs & AI-related blocks'],
-      ['faq', 'Interpretive FAQ — common questions'], ['reconciliation', 'Data quality & reconciliation notes'],
-      ['limitations', 'Limitations & threats to validity'], ['conclusion', 'Conclusion & synthesis'],
-      ['pages', 'Explore all site pages'], ['appendix', 'Appendix — formulas & definitions']
-    ];
-    return `<nav class="cs-toc panel" aria-label="Case study contents">
-      <div class="cs-toc-title">Contents of this case study</div>
-      <ol class="cs-toc-list">${items.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ol>
-    </nav>`;
+    return window.FiveWikiCase.toc('en');
   }
 
   function renderAbstract(ctx) {
-    const e = ctx.dE, a = ctx.dA;
-    const scale = ctx.activeRatio;
-    const cards = [
-      statCard('Active-user scale (raw)', ratioFmt(scale), `EN ${f0(e.active)} vs AR ${f0(a.active)} active accounts`, 'gold', 'Ratio of active users in 2026: English Wikipedia ÷ Arabic Wikipedia.'),
-      statCard('Edit volume (raw)', ratioFmt(div(e.edits, a.edits)), `EN ${compact(e.edits)} vs AR ${compact(a.edits)} edits`, 'teal'),
-      statCard('Edits per active user', ratioFmt(div(a.editsPerUser, e.editsPerUser)) + ' AR', `AR ${f2(a.editsPerUser)} vs EN ${f2(e.editsPerUser)} edits/user`, 'blue'),
-      statCard('New articles per active user', ratioFmt(div(a.creationsPerUser, e.creationsPerUser)) + ' AR', `AR ${f2(a.creationsPerUser)} vs EN ${f3(e.creationsPerUser)}/user`, 'purple'),
-      statCard('Bytes added per active user', ratioFmt(div(a.addedPerUser, e.addedPerUser)) + ' AR', `AR ${bytes(a.addedPerUser)} vs EN ${bytes(e.addedPerUser)} per user`, 'green'),
-      statCard('Mean article length', ratioFmt(div(e.avgRev, a.avgRev)) + ' EN', `EN ${f1(e.avgRev)} B vs AR ${f1(a.avgRev)} B`, 'pink'),
-      statCard('Average creation gap', ratioFmt(div(e.gapAvg, a.gapAvg)) + ' EN', `EN ${f1(e.gapAvg)} vs AR ${f1(a.gapAvg)} min`, 'orange')
-    ];
-    const findings = [
-      `<b>Scale is unequal by a large factor.</b> In the ${ctx.modeLabel.toLowerCase()} snapshot, English Wikipedia has <b>${f0(e.active)}</b> active article-namespace users versus <b>${f0(a.active)}</b> on Arabic Wikipedia — <b>${ratioFmt(scale)}</b> more active accounts. Raw edit totals differ by <b>${ratioFmt(div(e.edits, a.edits))}</b>, and distinct articles edited differ by <b>${ratioFmt(div(e.pages, a.pages))}</b>.`,
-      `<b>Raw output understates Arabic per-editor intensity.</b> Once active users are the denominator, Arabic Wikipedia editors average <b>${f2(a.editsPerUser)}</b> edits versus <b>${f2(e.editsPerUser)}</b> on English Wikipedia (<b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b> Arabic).`,
-      `<b>Article creation is the sharpest divergence.</b> Arabic Wikipedia produces <b>${f2(a.creationsPerUser)}</b> non-redirect new articles per active user versus <b>${f3(e.creationsPerUser)}</b> on English Wikipedia — <b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b> higher per active user. Creators are <b>${pct(a.creatorsShare, 2)}</b> of Arabic active users vs <b>${pct(e.creatorsShare, 2)}</b> of English active users, and Arabic creators make <b>${ratioFmt(div(a.creationsPerCreator, e.creationsPerCreator))}</b> more articles each.`,
-      `<b>Arabic editors add far more bytes per editor and create larger new articles.</b> Bytes added per active user are <b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b> higher on Arabic Wikipedia (${bytes(a.addedPerUser)} vs ${bytes(e.addedPerUser)}), and average new-article size is <b>${f1(a.avgCre)} B</b> vs <b>${f1(e.avgCre)} B</b> (<b>${ratioFmt(div(a.avgCre, e.avgCre))}</b>). English articles are longer on average after edits (<b>${f1(e.avgRev)} B</b> vs <b>${f1(a.avgRev)} B</b>, <b>${ratioFmt(div(e.avgRev, a.avgRev))}</b> English) and receive more edits per article edited (<b>${ratioFmt(e.editsPerPage ? div(e.editsPerPage, a.editsPerPage) : 0)}</b> English).`,
-      `<b>Arabic editors create articles much faster.</b> The average gap between consecutive non-redirect creations is <b>${f1(a.gapAvg)} min</b> on Arabic Wikipedia vs <b>${f1(e.gapAvg)} min</b> on English Wikipedia (${ratioFmt(div(e.gapAvg, a.gapAvg))} shorter); the median gap is <b>${f1(a.gapMedian)} min</b> vs <b>${f1(e.gapMedian)} min</b> (${ratioFmt(div(e.gapMedian, a.gapMedian))} shorter).`,
-      `<b>Bot policy is a material sensitivity.</b> Moving from bots excluded to bots included adds <b>${signed(ctx.botEffect.en.editsPct * 100, 1)}%</b> edits on English Wikipedia but <b>${signed(ctx.botEffect.ar.editsPct * 100, 1)}%</b> edits on Arabic Wikipedia. In the all-accounts view bots account for <b>${pct(ctx.botShareAll.en.edits, 2)}</b> of English edits and <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> of Arabic edits. The default site view excludes bots; the header toggle switches every page and this case study between both worlds.`,
-      `<b>Normalization changes conclusions, not just magnitudes.</b> On raw totals English Wikipedia dominates every output volume; on a per-active-user basis Arabic Wikipedia leads on edits, article creation, bytes added and creator intensity, while English Wikipedia leads on mean article length and edits per edited article. This case study treats both as descriptive facts about a single 2026 snapshot, not as a ranking.`,
-      `<b>Top editors and top edited articles carry substantial, measurable shares.</b> The top 10 editors account for <b>${pct(ctx.topStats.en[0].top10Share, 2)}</b> of English namespace 0 edits and <b>${pct(ctx.topStats.ar[0].top10Share, 2)}</b> of Arabic edits; the top-10 English panel’s average edits per user is <b>${ratioFmt(topEditorsData(ctx.en, ctx.dE).multipleOfOverallAvg)}</b> the overall active-user average (Arabic: <b>${ratioFmt(topEditorsData(ctx.ar, ctx.dA).multipleOfOverallAvg)}</b>). The top-20 monthly edited articles capture on average <b>${pct(topArticlesData(ctx.en).avgTop20Share, 2)}</b> of monthly English edits and <b>${pct(topArticlesData(ctx.ar).avgTop20Share, 2)}</b> of monthly Arabic edits. Dedicated sections profile top editors, recurring monthly leaders, top-20 article persistence, and within-group inequality.`
-    ];
-    return section('Abstract & executive summary',
-      `Research question: how do English and Arabic Wikipedia compare once unequal active-user populations and site footprint are accounted for? Snapshot: 2026 year-to-date, ${esc(ctx.modeLabel)}.`,
-      `<div class="cs-abstract panel">
-        <p><b>Objective.</b> Compare two Wikimedia projects of very different scale using identical definitions and transparent normalization. The source data are the site's own namespace-0 2026 aggregates: edits, distinct articles edited, creations, bytes added/net, user groups, monthly and hourly activity, and top-user leaderboards. All figures are UTC and cover 2026-01-01 through the latest available replica day (${esc(ctx.en.meta.latest_date || '')}).</p>
-        <p><b>Method in one sentence.</b> For count variables we compute both raw values and values per 100,000 active users; for rates and averages we compare directly because they are already scale-free; for site-size effects we divide by distinct articles edited; and we express raw totals at a common active-user population (scaling Arabic Wikipedia up to English Wikipedia's active-user base and English Wikipedia down to Arabic Wikipedia's base) to match the user's requested comparison.</p>
-        <p><b>Headline result.</b> English Wikipedia's active-user base is <b>${ratioFmt(scale)}</b> larger and its raw edit volume is <b>${ratioFmt(div(e.edits, a.edits))}</b> larger, yet Arabic Wikipedia produces <b>${ratioFmt(div(a.creationsPerUser, e.creationsPerUser))}</b> more non-redirect articles per active user and adds <b>${ratioFmt(div(a.addedPerUser, e.addedPerUser))}</b> more bytes per active user. English Wikipedia's articles are longer and more heavily edited per article, while Arabic Wikipedia's creator class is larger, more concentrated among creators (${pct(a.creatorsShare, 2)} vs ${pct(e.creatorsShare, 2)} of active users) and faster between creations.</p>
-      </div>
-      ${statGrid(cards)}
-      <div class="cs-finding-grid">${findings.map((x, i) => `<div class="cs-finding"><span class="cs-finding-num">F${i + 1}</span><div>${x}</div></div>`).join('')}</div>`,
-      'abstract');
+    return window.FiveWikiCase.abstract(ctx, 'en');
   }
 
   function renderMethodology(ctx) {
-    const e = ctx.en, a = ctx.ar, sE = ctx.sE, sA = ctx.sA;
-    const snapshotRows = [
-      ['Project', 'English Wikipedia (enwiki)', 'Arabic Wikipedia (arwiki)'],
-      ['Analytics database', esc(e.meta.source.database), esc(a.meta.source.database)],
-      ['Year / period', '2026 YTD', '2026 YTD'],
-      ['Latest revision day', esc(e.meta.latest_date || sE.last_date || ''), esc(a.meta.latest_date || sA.last_date || '')],
-      ['Days loaded', f0(e.meta.days_covered || sE.days), f0(a.meta.days_covered || sA.days)],
-      ['Namespace scope', 'Namespace 0 (articles) only', 'Namespace 0 (articles) only'],
-      ['Timezone', 'UTC', 'UTC'],
-      ['Account filter in this view', ctx.mode === 'all' ? 'Bots included' : 'Bots excluded (default)', ctx.mode === 'all' ? 'Bots included' : 'Bots excluded (default)'],
-      ['Bot definition', 'bot/flow-bot flag OR username contains bot / بوت (case-insensitive)', 'bot/flow-bot flag OR username contains bot / بوت (case-insensitive)'],
-      ['Active user', 'Distinct actor with ≥1 namespace 0 edit in period', 'Distinct actor with ≥1 namespace 0 edit in period'],
-      ['Source access', `Toolforge via ${esc(e.meta.source.tool || 'lokasbot')}`, `Toolforge via ${esc(a.meta.source.tool || 'lokasbot')}`]
-    ];
-    const snapshot = tableBox(['Dimension', 'English Wikipedia', 'Arabic Wikipedia'], snapshotRows.map((r) => [esc(r[0]), esc(r[1]), esc(r[2])]));
-    const formulas = [
-      ['Per-100,000 active users', 'per_100k(M) = M / active_users × 100,000', 'Removes the size of the active-editor population from count metrics; directly comparable across wikis.'],
-      ['Arabic at English user base', 'AR_scaled = M_AR × (active_users_EN / active_users_AR)', 'Counterfactual linear scaling: "what would Arabic Wikipedia\'s observed rate imply with English Wikipedia\'s active-user population?"'],
-      ['English at Arabic user base', 'EN_scaled = M_EN × (active_users_AR / active_users_EN)', 'The reverse counterfactual, matching the same-population comparison.'],
-      ['Scale-adjusted ratio', 'R = (M_AR / active_users_AR) / (M_EN / active_users_EN)', 'For count metrics only; R > 1 means Arabic Wikipedia has a higher per-active-user rate; R = 1 is parity.'],
-      ['Scale-free ratio', 'R = M_AR / M_EN', 'For rates, averages, shares, gaps and sizes that are already independent of active-user count.'],
-      ['Per-1,000 articles edited', 'per_1k_pages(M) = M / distinct_articles_edited × 1,000', 'Site-content-footprint normalization using distinct namespace 0 pages edited in 2026 as the observed footprint proxy.']
-    ];
-    const formulaTable = tableBox(['Normalization', 'Formula', 'Interpretation'], formulas.map((r) => [`<b>${esc(r[0])}</b>`, `<code class="cs-code">${esc(r[1])}</code>`, esc(r[2])]));
-    return section('Data, scope & methodology',
-      'Same source, same definitions, two projects. The methodology separates raw scale, per-user intensity, and content-footprint normalization so no single denominator silently drives the conclusion.',
-      `${snapshot}
-      <div class="mt14">${formulaTable}</div>
-      <div class="cs-method-grid mt14">
-        <div class="panel cs-note"><h3>Why active users are the primary denominator</h3><p>Active users are the most comparable measure of the contributing population available in the dataset: distinct actors with at least one namespace-0 edit in 2026. Normalizing by active users answers: <i>given a fixed pool of 100,000 active editors, how much editing, article creation and byte growth does each project generate?</i> This is the denominator the comparison brief asks for (English numbers at 100k users vs Arabic numbers at their user base, scaled accordingly).</p></div>
-        <div class="panel cs-note"><h3>Why site size needs a second lens</h3><p>The dataset does not contain total article counts or full XML-dump size. It does contain <b>distinct namespace-0 pages edited in 2026</b>, <b>bytes added</b>, <b>net bytes</b>, and <b>mean revision length after edit</b>. We therefore use distinct articles edited as an <i>observed 2026 content footprint</i>, not as total wiki size, and report per-1,000-articles-edited metrics alongside per-user metrics. This avoids pretending that active articles are the same thing as all existing articles.</p></div>
-        <div class="panel cs-note"><h3>Definitions used throughout</h3><ul class="cs-list"><li><b>Edit:</b> one revision in namespace 0 (articles) in 2026 UTC.</li><li><b>Active user:</b> distinct actor with ≥1 namespace 0 edit in the period.</li><li><b>Articles edited:</b> distinct namespace 0 pages with ≥1 edit in the period.</li><li><b>Article created (non-redirect):</b> namespace 0 revision with parent id 0 and current page not a redirect.</li><li><b>New pages incl. redirects:</b> all namespace 0 creations regardless of redirect status.</li><li><b>Bytes added:</b> sum of positive byte deltas; <b>net bytes:</b> sum of all signed byte deltas.</li><li><b>Mean article length after edit:</b> sum of revision lengths ÷ edits (bytes).</li><li><b>Creation gap:</b> UTC minutes between consecutive non-redirect creations by the same user; median, average, same-day average and P90 are reported.</li></ul></div>
-        <div class="panel cs-note"><h3>User-group mapping and bots</h3><p>Both projects assign one exclusive primary tier per account (highest role) to prevent double counting. English Wikipedia has an <code>extended_confirmed</code> tier while Arabic Wikipedia has an <code>editor</code> tier; in cross-wiki group charts they are shown together as <b>Extended-confirmed / Editor</b> and explicitly flagged as not identical rights definitions. Bots are excluded by default; bot status = <code>bot</code>/<code>flow-bot</code> group flag <b>or</b> username containing <code>bot</code> or <code>بوت</code> (case-insensitive), even without a bot flag. The header toggle switches both wikis simultaneously.</p></div>
-      </div>
-      <div class="panel cs-callout mt14"><b>Reproducibility.</b> The underlying datasets are <code>data.json</code> (all accounts), <code>data-nobot.json</code> (bots excluded), <code>arwiki/data.json</code> and <code>arwiki/data-nobot.json</code>. Query logic lives in <code>fetch_data.py</code> / <code>arwiki/fetch_data.py</code>, aggregation in <code>build_data.py</code> / <code>arwiki/build_data.py</code>, and page generation in <code>generate_pages.py</code> / <code>arwiki/generate_pages.py</code>. See <a href="DOCUMENTATION.md">English documentation</a> and <a href="arwiki/DOCUMENTATION.md">Arabic documentation</a>.</div>`,
-      'methodology');
+    return window.FiveWikiCase.methodology(ctx, 'en');
   }
 
   function renderHeadline(ctx) {
@@ -1863,33 +1765,7 @@
   }
 
   function renderGuide(ctx) {
-    const e = ctx.dE, a = ctx.dA, scale = ctx.activeRatio;
-    const cards = [
-      ['What is being compared?', `This case study compares <b>English Wikipedia (enwiki)</b> and <b>Arabic Wikipedia (arwiki)</b> for the 2026 year to date (${esc(ctx.en.meta.latest_date || '')} in this snapshot, ${f0(ctx.en.meta.days_covered || 361)} loaded days). Core metrics count only <b>namespace 0 — articles</b>: revisions to article pages, distinct articles edited, new articles created, and bytes added or removed in those article edits. Other namespaces appear only in the separate namespace-context section. Everything uses <b>UTC</b>. Hover the <span class="help">?</span> icon on any statistic card for its definition.`],
-      ['What is an “active user”?', `An active user is a distinct account or actor with at least one namespace 0 edit during the period. In this snapshot there are <b>${f0(e.active)}</b> active users on English Wikipedia and <b>${f0(a.active)}</b> on Arabic Wikipedia. It is <b>not</b> the number of registered accounts, not the number of readers, and not a measure of community membership or retention. Anonymous and temporary accounts count as active users when they edit; bots are excluded by default and can be included with the header switch.`],
-      ['Why raw totals mislead', `English Wikipedia has <b>${ratioFmt(scale)}</b> times as many active users as Arabic Wikipedia. A large project naturally produces larger raw totals: English Wikipedia has <b>${f0(e.edits)}</b> edits versus <b>${f0(a.edits)}</b> on Arabic Wikipedia. If you stop there, you have measured project size more than editor behaviour. That is why this study reports both raw totals and normalized numbers side by side.`],
-      ['How to read “per 100,000 active users”', `Dividing by active users puts both projects on the same demographic scale. English Wikipedia has <b>${f0(div(e.edits, e.active) * 100000)}</b> edits per 100,000 active users; Arabic Wikipedia has <b>${f0(div(a.edits, a.active) * 100000)}</b> edits per 100,000 active users. Equivalently, an average English active user made <b>${f2(e.editsPerUser)}</b> edits and an average Arabic active user made <b>${f2(a.editsPerUser)}</b> edits. The ratio is <b>${ratioFmt(div(a.editsPerUser, e.editsPerUser))}</b> in Arabic Wikipedia’s favour on this measure.`],
-      ['The equal-user-base thought experiment', `Think of it this way: Arabic Wikipedia has <b>${f0(a.active)}</b> active users; English Wikipedia has <b>${f0(e.active)}</b>. If Arabic Wikipedia had English Wikipedia’s active-user base (${f2(scale)} times larger) and its current per-user rates continued, its 2026 output would imply about <b>${compact(a.edits * scale)} edits</b>, <b>${compact(a.n * scale)} non-redirect new articles</b> and <b>${bytes(a.added * scale)} added</b>. In the other direction, English Wikipedia’s raw totals divided by ${f2(scale)} describe what its observed rates imply at Arabic Wikipedia’s active-user base: about <b>${compact(e.edits / scale)} edits</b> and <b>${compact(e.n / scale)} new articles</b>. This is linear arithmetic for comparability, not a forecast or a causal model.`],
-      ['What “site size” means here', `The dataset does not contain the total number of articles or the size of an XML dump. Instead, it contains <b>distinct namespace 0 articles edited in 2026</b>: <b>${f0(e.pages)}</b> on English Wikipedia and <b>${f0(a.pages)}</b> on Arabic Wikipedia in this snapshot. We treat this as the <i>observed 2026 content footprint</i>, and also divide metrics by it (for example, edits per 1,000 articles edited). Mean article length after edits is shown in bytes. A longer or more heavily edited article is not automatically better; content quality is not measured here.`],
-      ['How groups and top users are treated', `For group analysis, every account is placed in exactly one primary tier (the highest role it holds) so group averages do not double-count multi-rights accounts. Individual usernames appear only in leaderboard and top-user sections — top 10 by yearly edits, bytes, active days and creations, monthly top-10 lists, and top-20 edited articles. The group pages and the rest of the study report aggregates and distributions. Pro-rata leaderboards help answer “how concentrated is the work?”, not “who is the most valuable editor?”.`],
-      ['How bots are handled', `By default, bot accounts are excluded from every page. A bot is any account in a <code>bot</code> or <code>flow-bot</code> group, or any account whose username contains <code>bot</code> or <code>بوت</code> (case-insensitive), even without a bot flag. The header switch flips all pages and this study between bot-excluded and all-accounts datasets. Bot inclusion is a sensitivity analysis, not a footnote: in the all-accounts data bots account for <b>${pct(ctx.botShareAll.en.edits, 2)}</b> of English edits and <b>${pct(ctx.botShareAll.ar.edits, 2)}</b> of Arabic edits.`],
-      ['What the numbers cannot tell you', `This is editing activity in namespace 0 for one year-to-date snapshot. It contains no pageviews, readership, article-quality scores, editor retention, reversion rates or demographic information. Correlations across 12 months are descriptive and small-sample. Ratios are ratios of aggregates, not claims about every individual account. Higher is not automatically better: projects differ in size, language, community norms, automation and content stage. Read the limitations and robustness sections before drawing broad conclusions.`]
-    ];
-    const map = [
-      ['Is one project bigger in total activity?', '#headline', 'Headline comparison — raw volumes'],
-      ['Who contributes more per active editor?', '#intensity', 'Intensity, efficiency & scale-free metrics'],
-      ['How many new articles are created?', '#creations', 'Article creation dynamics'],
-      ['Who are the top editors and creators?', '#top-editors', 'Top editors — deep profile and Top creators'],
-      ['Which articles receive the most edits?', '#top-articles', 'Top edited articles'],
-      ['Are bots driving the difference?', '#bots', 'Bot sensitivity — excluded vs included'],
-      ['Are results stable and correlated?', '#correlations', 'Monthly correlations & robustness checks'],
-      ['What are the caveats?', '#limitations', 'Limitations & threats to validity']
-    ];
-    return section('How to read this case study — plain-language guide',
-      'A short orientation for readers who want the logic before the tables. Each section is self-contained, but this guide explains the denominators and conventions used anywhere in the study.',
-      `<div class="cs-method-grid">${cards.map(([h, p]) => `<div class="panel cs-note"><h3>${esc(h)}</h3><p>${p}</p></div>`).join('')}</div>
-      <div class="panel cs-callout mt14"><b>Quick reading map.</b> ${map.map(([q, href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ')}</div>`,
-      'guide');
+    return window.FiveWikiCase.guide(ctx, 'en');
   }
 
   function renderTopCreators(ctx) {
@@ -2656,7 +2532,7 @@
     const ctx = buildContext();
     const brand = document.querySelector('.brand');
     if (brand) brand.innerHTML = '<span class="dot">📊</span> Five-Wiki Case Study · 2026';
-    document.title = 'Five Wikipedias 2026 — Cross-Wiki Case Study';
+    document.title = 'Five Wikipedias 2026 — Arabic-Baseline Case Study';
     const navLink = document.querySelector('.topnav a[data-nav="case-study"]');
     if (navLink) navLink.classList.add('active');
     const html = [
@@ -2665,7 +2541,8 @@
       renderAbstract(ctx),
       renderGuide(ctx),
       renderMethodology(ctx),
-      renderFiveWikis(ctx),
+      window.FiveWikiCase.part1(ctx, 'en'),
+      window.FiveWikiCase.part2Divider('en'),
       renderHeadline(ctx),
       renderNormalization(ctx),
       renderIntensity(ctx),
@@ -2687,7 +2564,6 @@
       renderBots(ctx),
       renderBlocks(ctx),
       renderAiBlocks(ctx),
-      renderFiveWikiBlocks(ctx),
       renderFaq(ctx),
       renderReconciliation(ctx),
       renderLimitations(ctx),
@@ -2711,7 +2587,7 @@
     if (!el) return;
     const mode = ctx.mode === 'all' ? 'bots included' : 'bots excluded (default)';
     el.innerHTML = `<div><b>Cross-wiki case study — English, Arabic, Italian, Ukrainian & Chinese Wikipedia 2026</b> · generated ${esc(ctx.en.meta.generated_at || '')} / ${esc(ctx.ar.meta.generated_at || '')} · UTC · namespace 0 (articles) · <b>${mode}</b></div>
-      <div>Data: ${esc(ctx.en.meta.source.database || '')} and ${esc(ctx.ar.meta.source.database || '')} analytics replicas via Toolforge · static HTML/JSON · open through HTTP, not file://</div>`;
+      <div>Data: ${['en', 'ar', 'it', 'uk', 'zh'].map((k) => (ctx.datasets[k].meta.source || {}).database || (k + 'wiki')).join(', ')} analytics replicas via Toolforge · static HTML/JSON · open through HTTP, not file://</div>`;
   }
 
   function renderNav() {
